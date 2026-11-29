@@ -1,10 +1,10 @@
 ---
 title: "Node.js 권한 모델"
 concept: "Node.js Permission Model"
-summary: "Node.js 권한 모델은 --permission으로 켜며, 파일 시스템·네트워크·자식 프로세스·워커·애드온·WASI·인스펙터를 기본 차단하고 --allow-* 플래그로 필요한 만큼만 연다. 플래그와 경로 규칙, process.permission.has·drop, 경고만 남기는 감사 모드(--permission-audit), 워커·심볼릭 링크·파일 디스크립터 같은 한계, 악성 코드를 막는 샌드박스가 아니라 안전벨트라는 위치, Deno 권한과의 차이를 정리한다."
+summary: "Node.js 권한 모델은 --permission으로 켜며, 파일 시스템·네트워크·자식 프로세스·워커·애드온·WASI·FFI·인스펙터를 기본 차단하고 --allow-* 플래그로 필요한 만큼만 연다. 플래그와 경로 규칙, process.permission.has·drop, 경고만 남기는 감사 모드(--permission-audit), 워커·심볼릭 링크·파일 디스크립터 같은 한계, 악성 코드를 막는 샌드박스가 아니라 안전벨트라는 위치, Deno 권한과의 차이를 정리한다."
 tags: ["nodejs", "backend", "security", "cli"]
 source: other
-date: "2026-11-25"
+date: "2026-11-29"
 sources: ["https://nodejs.org/api/permissions.html", "https://nodejs.org/api/cli.html", "https://nodejs.org/en/blog/release/v25.8.0", "https://docs.deno.com/runtime/fundamentals/security/"]
 ---
 
@@ -46,6 +46,8 @@ Error: Access to this API has been restricted
 | 워커 스레드 | `--allow-worker` | |
 | 네이티브 애드온 | `--allow-addons` | 없으면 `ERR_DLOPEN_DISABLED` |
 | WASI | `--allow-wasi` | |
+| FFI | `--allow-ffi` | 26.1에서 추가. `node:ffi`가 들어 있는 빌드에서만 해당한다 |
+| OpenSSL STORE 로더 | `--allow-openssl-store` | 26.7에서 추가 |
 | 인스펙터 | `--allow-inspector` | 없으면 `SIGUSR1` 리스너도 만들지 않는다 |
 
 ```bash
@@ -108,7 +110,7 @@ diagnostics_channel.channel('node:permission-model:fs').subscribe((msg) => {
 })
 ```
 
-채널은 범위마다 따로 있다: `node:permission-model:fs`, `:net`, `:child`, `:worker`, `:inspector`, `:wasi`, `:addon`. `--allow-*`와 함께 주면 허용하지 않은 범위만 기록하고, `--permission`과 함께 주면 `--permission`이 이겨 강제 모드가 된다.
+채널은 범위마다 따로 있다: `node:permission-model:fs`, `:net`, `:child`, `:worker`, `:inspector`, `:wasi`, `:addon`, `:ffi`. `--allow-*`와 함께 주면 허용하지 않은 범위만 기록하고, `--permission`과 함께 주면 `--permission`이 이겨 강제 모드가 된다.
 
 ## 한계
 
@@ -137,7 +139,7 @@ Node의 권한 모델은 기존 생태계를 깨지 않으려고 **옵트인**�
 
 ## 정리
 
-- `--permission`은 파일·네트워크·프로세스·워커·애드온·WASI·인스펙터를 막고, `--allow-*`로 필요한 것만 연다.
+- `--permission`은 파일·네트워크·프로세스·워커·애드온·WASI·FFI·인스펙터를 막고, `--allow-*`로 필요한 것만 연다.
 - 악성 코드 방어용 샌드박스가 아니라 믿는 코드의 실수를 막는 안전벨트다. 신뢰할 수 없는 코드는 OS 수준에서 격리한다.
 - 기존 앱은 `--permission-audit`(25.8+)로 위반을 모아 허용 목록을 만든 뒤 강제 모드로 옮긴다.
 - 시작 때만 필요한 권한은 `process.permission.drop`으로 버리고, 워커의 `execArgv`·심볼릭 링크·기존 디스크립터 같은 빈틈을 따로 챙긴다.
