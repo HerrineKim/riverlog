@@ -89,13 +89,13 @@ async function processBatch(useLock) {
 - **브라우저·프론트엔드**: `addEventListener`/`removeEventListener` 쌍, `AbortController` 취소, `IntersectionObserver.disconnect()`, Web Locks(`navigator.locks`), Web Streams 리더/라이터 잠금 해제에 맞는다.
 - **Node.js (v24.2.0부터 안정화)**: `fs/promises`의 `FileHandle`, `fs.Dir`, `Timeout`·`Immediate`, `ChildProcess`, `http.Server`, `stream.Readable`·`Writable`, `events.addAbortListener`가 `Symbol.dispose` 또는 `Symbol.asyncDispose`를 내장 구현한다.
 
-## 2026년 지원 현황과 한계
+## 지원 현황과 한계
 
 | 환경 | 지원 상태 (2026년 11월 기준) | 비고 |
 | --- | --- | --- |
 | Chrome / Edge | 134+ 네이티브 지원 | - |
 | Firefox | 141+ 네이티브 지원 | - |
-| Safari / iOS Safari | 미지원 (Technology Preview만 지원) | 퍼블릭 웹 앱에서는 트랜스파일·폴리필 필요 |
+| Safari / iOS Safari | 정식판(27.2) 미지원. 27.3 베타에서 지원 | 퍼블릭 웹 앱에서는 트랜스파일·폴리필 필요 |
 | Node.js | 24+ 네이티브 지원 | Node 22는 `Symbol.dispose`만 있고 `using` 문법은 `SyntaxError` |
 | TypeScript | 5.2+ 다운레벨 컴파일 지원 | `tsconfig.json` `lib`에 `esnext.disposable` 추가 필요 |
 

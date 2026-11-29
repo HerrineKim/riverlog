@@ -5,10 +5,10 @@ summary: "LLM이 새 컴퓨팅 스택이 되면서 운영체제처럼 고유한 
 tags: ["ai", "llm", "security", "agent"]
 source: other
 date: "2026-10-20"
-sources: ["https://www.youtube.com/watch?v=zjkBMFhNj_g", "https://www.anthropic.com/research/small-samples-poison", "https://genai.owasp.org/llm-top-10/"]
+sources: ["https://www.youtube.com/watch?v=zjkBMFhNj_g", "https://www.anthropic.com/research/small-samples-poison", "https://genai.owasp.org/top-10-for-llm-applications-2026/"]
 ---
 
-> Andrej Karpathy의 강연 「[Intro to Large Language Models](https://www.youtube.com/watch?v=zjkBMFhNj_g)」(2023.11) 후반부를 바탕으로, 데이터 중독은 Anthropic의 연구(2025.10), 위험 분류는 OWASP Top 10 for LLM Applications 2025로 확인해 재구성한 노트다.
+> Andrej Karpathy의 강연 「[Intro to Large Language Models](https://www.youtube.com/watch?v=zjkBMFhNj_g)」(2023.11) 후반부를 바탕으로, 데이터 중독은 Anthropic의 연구(2025.10), 위험 분류는 OWASP Top 10 for LLM Applications 2026으로 확인해 재구성한 노트다.
 
 ## 새 컴퓨팅 스택, 새 보안 문제
 
@@ -20,7 +20,7 @@ LLM은 도구와 메모리를 조율하는 운영체제의 커널처럼 쓰인�
 | **프롬프트 인젝션**(prompt injection) | 제3자가 모델이 읽을 데이터(웹 페이지, 이미지, 문서)에 지시를 숨긴다 | 모델이 사용자 대신 공격자의 지시를 따른다 |
 | **데이터 중독**(data poisoning)·백도어 | 공격자가 학습 데이터에 문서를 심는다 | 특정 트리거가 나오면 모델이 오작동한다 |
 
-OWASP의 LLM 애플리케이션 위험 목록(2025)에서도 프롬프트 인젝션이 1위(LLM01)이고, 데이터·모델 중독도 목록에 있다.
+OWASP의 LLM 애플리케이션 위험 목록(2026년판)에서도 프롬프트 인젝션이 1위(LLM01)이고, 데이터·모델 중독도 목록(LLM05)에 있다.
 
 ## 탈옥: 안전 학습의 빈틈
 

@@ -149,7 +149,7 @@ if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
 
 ### 스크롤 타임라인
 
-`timeline` 옵션에 `ScrollTimeline`·`ViewTimeline`을 주면 시간 대신 스크롤 위치가 진행률이 된다. 아직 Baseline이 아니므로(일부 주요 브라우저 미지원) CSS `animation-timeline: scroll()`과 같이 점진적 향상으로 쓴다.
+`timeline` 옵션에 `ScrollTimeline`·`ViewTimeline`을 주면 시간 대신 스크롤 위치가 진행률이 된다. Chrome 115, Safari 26에 이어 Firefox 159(2026.10)가 지원하면서 Baseline(Newly available)이 됐다. 그보다 옛 브라우저에서는 동작하지 않으므로 CSS `animation-timeline: scroll()`과 같이 점진적 향상으로 쓴다.
 
 ```js
 el.animate({ rotate: ['0deg', '360deg'] },

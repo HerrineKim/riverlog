@@ -5,7 +5,7 @@ summary: "FDE는 고객 현장에 들어가 업무 병목을 찾고, 고객의 �
 tags: ["career", "ai", "job-search", "communication", "product"]
 source: other
 date: "2026-11-25"
-sources: ["https://newsletter.pragmaticengineer.com/p/forward-deployed-engineers"]
+sources: ["https://newsletter.pragmaticengineer.com/p/forward-deployed-engineers", "https://www.eweek.com/news/openai-anthropic-cohere-ai-hiring/"]
 ---
 
 > 팩플(FACTPL)의 「채용 800% 폭발! 'AI 특공대' FDE가 돈 버는 법」(2026.04)을 바탕으로, 직무의 기원과 회사별 운영은 Gergely Orosz(The Pragmatic Engineer)의 「[What are Forward Deployed Engineers, and why are they so in demand?](https://newsletter.pragmaticengineer.com/p/forward-deployed-engineers)」(2025.08)로 보강해 재구성한 노트다.
@@ -20,7 +20,7 @@ sources: ["https://newsletter.pragmaticengineer.com/p/forward-deployed-engineers
 
 - 팔란티어가 2010년대 초에 만든 직무다. 사내에서는 「Delta」라 불렀다. 정부·대기업 고객 현장에 엔지니어를 붙여 데이터 분석 플랫폼을 고객 업무에 맞췄다.
 - 한때 팔란티어에는 일반 소프트웨어 엔지니어보다 FDE가 더 많았다. 이후 플랫폼(Foundry)이 성숙하면서 많은 FDE가 제품 개발로 옮겨 현장에서 배운 것을 제품에 넣었다.
-- 생성형 AI 이후 OpenAI, Anthropic 같은 AI 기업과 AX 스타트업, 사내 AX를 위해 내부 FDE를 두는 기업까지 같은 직무를 뽑기 시작했다. 채용 공고 수가 1년 사이 몇 배로 늘었다는 집계가 여럿 있다.
+- 생성형 AI 이후 OpenAI, Anthropic 같은 AI 기업과 AX 스타트업, 사내 AX를 위해 내부 FDE를 두는 기업까지 같은 직무를 뽑기 시작했다. 구인 사이트 Indeed 집계로 FDE 채용 공고는 2025년 1월에서 9월 사이 800% 넘게 늘었다. 출발점이 작았던 영향이 크다.
 
 ## 하는 일
 

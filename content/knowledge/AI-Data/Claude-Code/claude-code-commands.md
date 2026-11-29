@@ -176,7 +176,7 @@ claude -p "summarize this codebase" --output-format=stream-json --verbose --bare
 | 예약 작업 | `/loop`, `/schedule` | 세션 안 주기 실행, 클라우드 예약 실행 |
 | 에이전트 뷰 | `claude agents`, `--bg`, `/bg` | 백그라운드 에이전트 관리 |
 | 세션 간 메시지 | `SendMessage`, `/list-agents` | 다른 세션에 메시지 보내기 |
-| 에이전트 팀(베타) | `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` | 독립 세션 여럿이 공유 작업 목록으로 협업 |
+| 에이전트 팀(실험 기능, 기본 꺼짐) | `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` | 독립 세션 여럿이 공유 작업 목록으로 협업 |
 | 동적 워크플로 | `/workflows`, `ultracode` 키워드, `.claude/workflows/` | 다중 에이전트 워크플로를 작성·실행 |
 | 원격 제어 | `/remote-control` | 폰·웹에서 로컬 세션 조종 |
 | 웹·데스크톱·모바일 | `claude.ai/code`, 데스크톱 Code 탭, iOS·Android Code 탭 | 같은 에이전트를 다른 화면에서 |

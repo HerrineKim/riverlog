@@ -228,7 +228,7 @@ Claude Code의 동작(시작 모델, 묻지 않고 실행할 것, 읽으면 안 
 | 맥락 | `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` | 자동 압축 시점(기본 약 95%, 예 `50`) |
 | | `CLAUDE_CODE_DISABLE_1M_CONTEXT`, `DISABLE_AUTO_COMPACT` | |
 | MCP | `MCP_TIMEOUT`, `MCP_TOOL_TIMEOUT`, `MAX_MCP_OUTPUT_TOKENS`(25000) | 시작·실행 시간 제한, 출력 상한 |
-| | `ENABLE_TOOL_SEARCH`(예 `auto:5`) | MCP 도구 지연 로딩 임계값(맥락 %) |
+| | `ENABLE_TOOL_SEARCH` | MCP 도구 지연 로딩. 기본은 전부 미룸, `auto`·`auto:N`은 정의 합계가 맥락의 10%·N% 미만이면 미리 올림, `false`는 전부 미리 올림 |
 | Bash | `BASH_DEFAULT_TIMEOUT_MS`, `BASH_MAX_OUTPUT_LENGTH` | |
 | | `CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR=1` | 명령마다 원래 작업 폴더로 복귀 |
 | 안전 | `CLAUDE_CODE_SAFE_MODE=1` | `--safe-mode`와 같음. CLAUDE.md·스킬·플러그인·훅·MCP를 읽지 않는다 |

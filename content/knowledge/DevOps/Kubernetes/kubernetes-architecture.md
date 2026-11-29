@@ -1,6 +1,6 @@
 ---
 title: "쿠버네티스 구조와 핵심 개념"
-concept: "Kubernetes"
+concept: "Kubernetes Architecture"
 summary: "쿠버네티스는 원하는 상태를 선언하면 컨트롤 플레인이 노드의 컨테이너를 그 상태로 계속 맞추는 오케스트레이터다. 컨트롤 플레인(API 서버·etcd·스케줄러·컨트롤러 매니저)과 노드(kubelet·kube-proxy·런타임)의 역할, 파드와 워크로드 리소스, 서비스 네 가지 유형, 쿠버네티스 디자인 패턴, 자주 쓰는 kubectl 명령, 생태계 도구 지도를 정리한다."
 tags: ["devops", "kubernetes", "infra", "container", "design-pattern"]
 source: other

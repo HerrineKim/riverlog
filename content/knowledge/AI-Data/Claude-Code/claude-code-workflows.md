@@ -155,7 +155,7 @@ flowchart LR
 
 ## 에이전트 팀
 
-에이전트 팀(베타)은 **독립된 Claude Code 세션 여럿이 공유 작업 목록(shared task list)으로 조율**하는 구조다. 한 세션 안에서 맥락만 포크하는 서브에이전트와 달리, 팀원마다 CLAUDE.md·MCP·스킬이 로드된 온전한 세션이다.
+에이전트 팀(실험 기능)은 **독립된 Claude Code 세션 여럿이 공유 작업 목록(shared task list)으로 조율**하는 구조다. 한 세션 안에서 맥락만 포크하는 서브에이전트와 달리, 팀원마다 CLAUDE.md·MCP·스킬이 로드된 온전한 세션이다.
 
 ```bash
 tmux new -s dev

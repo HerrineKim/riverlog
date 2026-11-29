@@ -66,7 +66,7 @@ mkcert -cert-file example.dev.pem -key-file example.dev-key.pem \
 | Node.js | `https.createServer({ key, cert }, handler)` |
 | http-server | `http-server -S -C cert.pem -K key.pem` |
 | Next.js | `next dev --experimental-https` (아래) |
-| Nuxt 3 | `devServer.https`에 key·cert 경로 |
+| Nuxt (3·4) | `devServer.https`에 key·cert 경로 |
 
 ```js
 // Node.js

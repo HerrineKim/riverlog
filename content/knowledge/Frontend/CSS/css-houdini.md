@@ -1,14 +1,14 @@
 ---
 title: "CSS Houdini: 렌더링 엔진에 끼어드는 API"
 concept: "CSS Houdini"
-summary: "브라우저 CSS 엔진의 파싱·스타일·레이아웃·페인트·합성 단계에 개발자 코드를 걸 수 있게 하려는 저수준 API 묶음. CSS 폴리필이 왜 어려운지에서 출발해 워크릿, Properties and Values(@property), Typed OM, Paint·Layout·Animation Worklet의 역할과 2026년 기준 지원 상태를 정리한다. 모든 브라우저에 들어간 것은 @property와 일부 Typed OM뿐이다."
+summary: "브라우저 CSS 엔진의 파싱·스타일·레이아웃·페인트·합성 단계에 개발자 코드를 걸 수 있게 하려는 저수준 API 묶음. CSS 폴리필이 왜 어려운지에서 출발해 워크릿, Properties and Values(@property), Typed OM, Paint·Layout·Animation Worklet의 역할과 2026년 기준 지원 상태를 정리한다. 모든 주요 브라우저에 들어간 것은 @property와 Typed OM뿐이다."
 tags: ["css", "browser", "rendering", "frontend"]
 source: other
-date: "2026-10-21"
-sources: ["https://developer.chrome.com/docs/css-ui/houdini", "https://www.smashingmagazine.com/2016/03/houdini-maybe-the-most-exciting-development-in-css-youve-never-heard-of/", "https://developer.mozilla.org/en-US/docs/Web/API/Houdini_APIs", "https://developer.mozilla.org/en-US/docs/Web/CSS/@property", "https://developer.mozilla.org/en-US/docs/Web/API/CSS_Typed_OM_API", "https://webkit.org/?p=17862"]
+date: "2026-11-29"
+sources: ["https://developer.chrome.com/docs/css-ui/houdini", "https://www.smashingmagazine.com/2016/03/houdini-maybe-the-most-exciting-development-in-css-youve-never-heard-of/", "https://developer.mozilla.org/en-US/docs/Web/API/Houdini_APIs", "https://developer.mozilla.org/en-US/docs/Web/CSS/@property", "https://developer.mozilla.org/en-US/docs/Web/API/CSS_Typed_OM_API", "https://webkit.org/?p=17862", "https://developer.mozilla.org/en-US/docs/Mozilla/Firefox/Releases/161"]
 ---
 
-> 「[Houdini - Demystifying CSS](https://developer.chrome.com/docs/css-ui/houdini)」와 「[Houdini: Maybe The Most Exciting Development In CSS You've Never Heard Of](https://www.smashingmagazine.com/2016/03/houdini-maybe-the-most-exciting-development-in-css-youve-never-heard-of/)」을 바탕으로, 지원 상태는 MDN 문서와 browser-compat-data(2026.10)로 확인해 재구성한 노트다.
+> 「[Houdini - Demystifying CSS](https://developer.chrome.com/docs/css-ui/houdini)」와 「[Houdini: Maybe The Most Exciting Development In CSS You've Never Heard Of](https://www.smashingmagazine.com/2016/03/houdini-maybe-the-most-exciting-development-in-css-youve-never-heard-of/)」을 바탕으로, 지원 상태는 MDN 문서와 browser-compat-data(2026.11)로 확인해 재구성한 노트다.
 
 ## Houdini란
 
@@ -44,7 +44,7 @@ CSS.paintWorklet.addModule('checkerboard.js')   // 워크릿 모듈 등록
 | API | 끼어드는 단계 | 하는 일 | 지원 |
 | --- | --- | --- | --- |
 | **Properties and Values** (`@property`, `CSS.registerProperty()`) | 스타일 | 커스텀 속성에 타입·상속 여부·초깃값을 준다 | **모든 주요 브라우저**(Chrome 85, Safari 16.4, Firefox 128, Baseline 2024) |
-| **Typed OM** | 스타일 | CSS 값을 문자열이 아니라 타입 있는 객체로 읽고 쓴다 | Chromium 66, Safari 16.4. Firefox는 미지원 |
+| **Typed OM** | 스타일 | CSS 값을 문자열이 아니라 타입 있는 객체로 읽고 쓴다 | **모든 주요 브라우저**(Chrome 66, Safari 16.4, Firefox 161). Firefox는 2026년 11월에 합류했다 |
 | **Paint API** (`paint()`) | 페인트 | 배경·테두리·마스크 이미지를 캔버스 코드로 그린다 | Chromium 65만. Firefox·Safari 미지원 |
 | Layout API (`display: layout(…)`) | 레이아웃 | 자식 배치를 직접 계산한다(예: 메이슨리) | 출시된 브라우저 없음(Chromium 실험 플래그) |
 | Animation Worklet | 합성 | 스크롤·시간에 묶인 애니메이션을 합성 스레드에서 | 출시된 브라우저 없음 |
@@ -112,12 +112,12 @@ Houdini가 꿈꾼 "모든 단계를 개발자에게 연다"는 그대로 이뤄�
 | 커스텀 속성 애니메이션 | `@property`(모든 브라우저) |
 | 툴팁 위치 계산 | 앵커 위치 지정([[popover-anchor-positioning\|팝오버와 앵커 위치 지정]]) |
 
-실무에서는 `@property`를 어디서나 쓰고, Typed OM과 Paint API는 점진적 향상으로 쓴다.
+실무에서는 `@property`를 어디서나 쓴다. Typed OM은 Firefox 161(2026년 11월)에서야 들어왔으므로 `'attributeStyleMap' in el`로 감지해 쓰고, Paint API는 점진적 향상으로 쓴다.
 
 ## 정리
 
 - Houdini는 CSS 엔진의 각 단계에 훅을 달아, CSS도 JS처럼 폴리필·확장할 수 있게 하려는 API 묶음이다.
-- 모든 주요 브라우저에 들어간 것은 `@property`(타입 있는 커스텀 속성)뿐이고, Typed OM은 Firefox가 지원하지 않고, Paint API는 Chromium만 지원한다.
+- 모든 주요 브라우저에 들어간 것은 `@property`(타입 있는 커스텀 속성)와 Typed OM(Firefox는 161부터)이고, Paint API는 Chromium만 지원한다.
 - Layout·Animation Worklet이 노린 문제는 스크롤 기반 애니메이션·앵커 위치 지정 같은 네이티브 기능이 대신 풀고 있다.
 
 관련 노트: [[browser-rendering|브라우저 렌더링 과정]], [[css-color-variables|CSS 커스텀 속성으로 색상 체계 짜기]], [[css-progressive-enhancement|CSS 점진적 향상: 폴백과 피처 쿼리]], [[how-css-works|CSS가 동작하는 방식: 핵심 개념과 픽셀이 되기까지]]

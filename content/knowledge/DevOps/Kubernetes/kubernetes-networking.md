@@ -51,9 +51,9 @@ kube-proxy 자체는 패킷을 중계하지 않는다. 커널에 규칙만 심�
 
 | 모드 | 방식 | 특징 |
 | --- | --- | --- |
-| `iptables` | 서비스·엔드포인트마다 iptables 체인을 만들고 확률 규칙으로 파드를 무작위로 고른다 | 오래된 기본값. 서비스가 수만 개면 규칙이 선형으로 늘어 갱신이 느려진다 |
-| `nftables` | 리눅스 nftables의 맵(map)·집합으로 규칙을 표현 | 1.33에서 정식 기능. 대규모에서 갱신과 처리가 빠르다. 리눅스 노드의 권장 모드 |
-| `ipvs` | 커널의 L4 로드 밸런서 IPVS의 해시 테이블 사용, rr·lc 같은 분배 알고리즘 선택 | 1.35에서 폐기 예정(deprecated)이 됐다. 새 클러스터는 nftables를 쓴다 |
+| `iptables` | 서비스·엔드포인트마다 iptables 체인을 만들고 확률 규칙으로 파드를 무작위로 고른다 | 모드를 지정하지 않으면 쓰이는 기본값(1.37 기준)이고, 앞으로 nftables로 바뀔 예정이다. 서비스가 수만 개면 규칙이 선형으로 늘어 갱신이 느려진다 |
+| `nftables` | 리눅스 nftables의 맵(map)·집합으로 규칙을 표현 | 1.33에서 정식 기능. 대규모에서 갱신과 처리가 빠르다. 커널 5.13 이상이 필요하다. iptables·ipvs 모드의 후속이다 |
+| `ipvs` | 커널의 L4 로드 밸런서 IPVS의 해시 테이블 사용, rr·lc 같은 분배 알고리즘 선택 | 1.35에서 폐기 예정(deprecated)이 됐다. 1.40부터 기본으로 꺼지고 1.43에서 제거된다. nftables로 옮긴다 |
 | kube-proxy 대체 (Cilium 등) | eBPF 프로그램이 소켓·패킷 단계에서 직접 변환 | kube-proxy 없이 서비스 로드 밸런싱을 처리한다 |
 
 ### 서비스 유형별 세부 동작
@@ -269,7 +269,7 @@ kubectl run dnstest --rm -it --image=busybox:1.37 -- nslookup kubernetes.default
 ## 정리
 
 - 쿠버네티스는 「모든 파드가 NAT 없이 서로 통신」이라는 모델만 정하고 구현은 CNI에 맡긴다.
-- 서비스의 ClusterIP는 가상 IP다. kube-proxy가 EndpointSlice를 보고 커널에 DNAT 규칙을 심는다. 새 클러스터는 nftables 모드를 쓰고, IPVS는 폐기 예정이다.
+- 서비스의 ClusterIP는 가상 IP다. kube-proxy가 EndpointSlice를 보고 커널에 DNAT 규칙을 심는다. 기본 모드는 iptables이고 nftables가 그 후속이며, IPVS는 폐기 예정이다.
 - 이름 해석은 CoreDNS가 맡고, `ndots:5` 때문에 외부 이름 조회에 질의가 늘 수 있다.
 - Ingress는 컨트롤러가 있어야 동작하는 L7 규칙이고, 후속 표준은 역할별로 나뉜 Gateway API다.
 - NetworkPolicy는 기본 허용에서 출발하는 허용 목록 방화벽이며, CNI가 지원해야 효과가 있다.
