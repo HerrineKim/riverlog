@@ -4,8 +4,8 @@ concept: "Venture Investment Terms"
 summary: "VC는 7년 안팎의 펀드 수명과 LP에 대한 의무 안에서 움직인다. 그래서 돈이 급한 회사일수록 투자받기 어렵고, 모든 사업에 VC가 맞지도 않는다. 투자계약에서 창업자가 확인할 조항(사전동의권, 주식매수청구권, 상환권, 리픽싱, 연대보증·위약벌)과 2026년 표준계약서 개정, 자기주식 소각 의무, K-GAAP·K-IFRS 차이, 매각 준비, 2021년 과열에서 혹한기로 이어진 투자 사이클을 정리한다."
 tags: ["startup", "investment", "business", "career"]
 source: other
-date: "2026-11-21"
-sources: ["https://outstanding.kr/understandingvc20260720", "https://outstanding.kr/foundersvc20261029", "https://outstanding.kr/vc20260428", "https://outstanding.kr/zero20260224", "https://outstanding.kr/drypowder20260930", "https://outstanding.kr/coldmail20260818", "https://outstanding.kr/codebox20260220", "https://outstanding.kr/founderrisk20260306", "https://outstanding.kr/venturecon20260716", "https://outstanding.kr/newcontract20260824", "https://outstanding.kr/guarantee20260907", "https://outstanding.kr/shareretirement20260401", "https://outstanding.kr/kgaapvskifrs20260303", "https://outstanding.kr/selling20260916"]
+date: "2026-11-29"
+sources: ["https://outstanding.kr/understandingvc20260720", "https://outstanding.kr/foundersvc20261029", "https://outstanding.kr/vc20260428", "https://outstanding.kr/zero20260224", "https://outstanding.kr/drypowder20260930", "https://outstanding.kr/coldmail20260818", "https://outstanding.kr/codebox20260220", "https://outstanding.kr/founderrisk20260306", "https://outstanding.kr/venturecon20260716", "https://outstanding.kr/newcontract20260824", "https://outstanding.kr/guarantee20260907", "https://outstanding.kr/shareretirement20260401", "https://outstanding.kr/kgaapvskifrs20260303", "https://outstanding.kr/selling20260916", "https://www.mt.co.kr/article/2026063013503162492"]
 ---
 
 > 아웃스탠딩의 벤처투자 기고·기사(「[왜 '돈이 급한 회사'일수록 투자받기 어려운가](https://outstanding.kr/understandingvc20260720)」, 「[연대책임은 막았다는데 창업자는 왜 그대로 위험할까요?](https://outstanding.kr/founderrisk20260306)」, 「[달라진 벤처투자 표준계약서 핵심 6가지](https://outstanding.kr/venturecon20260716)」 등, 2026)를 바탕으로 재구성한 노트다.
@@ -81,7 +81,7 @@ timeline
 
 ### 2026년 벤처투자 표준계약서 개정
 
-중소벤처기업부와 한국벤처투자가 8년 만에 표준계약서를 개정했다. 모태펀드 출자를 받은 VC에 사용이 권고된다.
+중소벤처기업부와 한국벤처투자가 2026년 6월 30일, 2023년 개정 이후 3년 만에 표준계약서를 개정해 공개했다. 계약서도 투자계약서와 주주간계약서로 나뉘었다. 모태펀드 출자를 받은 VC에 사용이 권고된다.
 
 | 항목 | 이전 관행 | 개정안 |
 | --- | --- | --- |

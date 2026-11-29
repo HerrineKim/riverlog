@@ -4,8 +4,8 @@ concept: "AI SaaS Pricing"
 summary: "AI 에이전트가 사람의 일을 대신하면 사용자 수(좌석)에 비례하던 SaaS 매출이 제품 가치와 반대로 움직인다는 것이 2026년 「사스포칼립스」 우려의 핵심이다. 좌석·사용량(토큰·크레딧)·결과 기반·하이브리드 가격 모델의 과금 단위와 위험, Intercom Fin과 Salesforce Agentforce의 예, 매 요청 추론 비용이 총이익률을 누르는 구조와 파워 유저 문제, 크레딧 설계, 고객 쪽의 토큰 비용 관리, 모델을 고르는 기준을 정리한다."
 tags: ["business", "product", "startup", "ai", "pricing"]
 source: other
-date: "2026-11-25"
-sources: ["https://stripe.com/customers/fin-ai", "https://www.salesforce.com/news/press-releases/2025/05/15/agentforce-flexible-pricing-news/", "https://www.theregister.com/2026/04/16/anthropic_ejects_bundled_tokens_enterprise/", "https://www.bvp.com/atlas/the-state-of-ai-2025"]
+date: "2026-11-29"
+sources: ["https://stripe.com/customers/fin-ai", "https://fin.ai/help/en/articles/13975800-fin-pricing-outcomes", "https://www.salesforce.com/news/press-releases/2025/05/15/agentforce-flexible-pricing-news/", "https://www.theregister.com/2026/04/16/anthropic_ejects_bundled_tokens_enterprise/", "https://www.bvp.com/atlas/the-state-of-ai-2025"]
 ---
 
 > 미라클레터의 「사스포칼립스의 본질: AI는 SW를 죽일까, 진화시킬까」(2026.02)와 팩플의 「챗GPT는 1000만원 청구했다 “쓴 만큼 내라” AI발 요금 폭탄」(2026.08)을 바탕으로, 가격 사례는 Stripe의 [Intercom Fin 사례](https://stripe.com/customers/fin-ai), Salesforce의 [Agentforce 가격 발표](https://www.salesforce.com/news/press-releases/2025/05/15/agentforce-flexible-pricing-news/), 총이익률은 Bessemer의 「[The State of AI 2025](https://www.bvp.com/atlas/the-state-of-ai-2025)」로 확인해 재구성한 노트다.
@@ -37,7 +37,7 @@ sources: ["https://stripe.com/customers/fin-ai", "https://www.salesforce.com/new
 
 | 회사 | 방식 | 내용 |
 | --- | --- | --- |
-| Intercom Fin | 결과 기반 | AI 상담 에이전트가 **해결 1건당 0.99달러**. 고객이 답이 해결됐다고 확인하거나, 마지막 답 뒤에 추가 도움을 요청하지 않으면 해결로 센다. 좌석 과금은 Fin이 일을 많이 할수록 상담원 좌석이 줄어 가치와 반대로 움직였고, 대화당 과금은 가치를 반영하지 못했다 |
+| Intercom Fin | 결과 기반 | AI 상담 에이전트가 **성과(outcome) 1건당 0.99달러**이고 대화 하나에 한 번만 과금한다. 성과는 해결과, 상담원에게 넘기도록 설정한 절차(Procedure)를 끝까지 수행한 인계 두 가지다. 고객이 답이 해결됐다고 확인하거나, 마지막 답 뒤에 추가 도움을 요청하지 않으면 해결로 센다. 좌석 과금은 Fin이 일을 많이 할수록 상담원 좌석이 줄어 가치와 반대로 움직였고, 대화당 과금은 가치를 반영하지 못했다 |
 | Salesforce Agentforce | 대화당 → 행동당 크레딧 | 대화당 2달러로 시작해, 에이전트의 행동(action) 하나에 20크레딧(0.10달러)을 쓰는 Flex Credits를 더했다. 결과가 아니라 에이전트가 수행한 단계를 센다 |
 | Anthropic Claude Enterprise | 좌석 + 사용량 | 좌석 요금에 사용량 한도를 묶어 주던 방식에서, 좌석 요금과 별도로 사용량을 청구하는 방식으로 바꾸고 기존 고객은 갱신 때 옮겨 갔다 |
 
