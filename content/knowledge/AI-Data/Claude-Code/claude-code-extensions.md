@@ -73,7 +73,7 @@ sources: ["https://github.com/shanraisshan/claude-code-best-practice/blob/main/r
 | --- | --- |
 | `name`, `description` | 필수. 소문자·하이픈 이름, 언제 부를지. description에 `PROACTIVELY`를 넣으면 자동 호출을 유도한다 |
 | `tools`, `disallowedTools` | 허용 목록(생략하면 전부 상속)과 제외 목록. `Agent(agent_type)`로 띄울 수 있는 하위 에이전트를 제한한다 |
-| `model` | `sonnet`, `opus`, `haiku`, 전체 모델 ID, `inherit`(기본) |
+| `model` | `sonnet`, `opus`, `haiku`, `fable`, 전체 모델 ID, `inherit`. 생략하면 띄운 대화의 모델을 따른다(`CLAUDE_CODE_SUBAGENT_MODEL`이 있으면 그 모델) |
 | `permissionMode` | `default`, `acceptEdits`, `auto`, `dontAsk`, `bypassPermissions`, `plan` |
 | `maxTurns` | 최대 턴 수 |
 | `skills` | 시작할 때 **본문 전체를 주입**할 스킬 |
@@ -93,7 +93,7 @@ sources: ["https://github.com/shanraisshan/claude-code-best-practice/blob/main/r
 | 에이전트 | 모델 | 도구 | 용도 |
 | --- | --- | --- | --- |
 | `general-purpose` | inherit | 전부 | 기본. 복잡한 다단계 작업 |
-| `Explore` | haiku | 읽기 전용 | 빠른 코드베이스 탐색 |
+| `Explore` | inherit(부모가 Fable이면 구독·Console에서는 Opus) | 읽기 전용 | 빠른 코드베이스 탐색. 싼 모델로 돌리려면 같은 이름의 사용자·프로젝트 에이전트를 `model: haiku`로 정의해 덮어쓴다 |
 | `Plan` | inherit | 읽기 전용 | 계획 모드의 사전 조사·설계 |
 | `statusline-setup` | sonnet | Read, Edit | 상태줄 설정 |
 | `claude-code-guide` | haiku | Glob, Grep, Read, WebFetch, WebSearch | Claude Code·Agent SDK·API 질문 |

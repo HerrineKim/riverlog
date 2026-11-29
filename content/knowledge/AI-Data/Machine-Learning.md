@@ -1,6 +1,6 @@
 ---
 title: "머신 러닝"
-concept: "Machine Learning"
+concept: "Machine Learning Topic"
 summary: "데이터에서 패턴을 학습하는 모델의 기초, 신경망과 트리 앙상블, 강화 학습, 비전·자연어, 평가 지표, 서빙과 MLOps."
 tags: ["ai","machine-learning","data-science"]
 source: mixed

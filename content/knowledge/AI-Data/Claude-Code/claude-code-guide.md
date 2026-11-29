@@ -177,7 +177,7 @@ claude mcp add playwright npx @playwright/mcp@latest
 - `.mcp.json` 서버는 자동 승인되지 않는다. `.claude/settings.json`의 `enableAllProjectMcpServers`(전부 승인) 또는 `enabledMcpjsonServers`·`disabledMcpjsonServers`(이름 목록)로 고른다.
 - 토큰은 커밋하지 말고 환경변수로 펼친다: `"url": "https://mcp.example.com/mcp?token=${MCP_API_TOKEN}"`.
 - 서버 연결 방식은 로컬 프로세스(stdio: `npx`, `python`, 바이너리)와 원격 URL(http) 두 가지다.
-- MCP 도구 설명이 맥락의 일정 비율을 넘으면 Claude Code가 정의를 미뤄 두고 필요할 때 검색해 불러온다(도구 검색). 원리는 [[claude-advanced-tool-use|Claude API 고급 도구 사용]]에 있다.
+- Claude Code는 기본으로 MCP 도구 정의를 미뤄 두고 이름만 실은 뒤 필요할 때 검색해 불러온다(도구 검색). 원리는 [[claude-advanced-tool-use|Claude API 고급 도구 사용]]에 있다.
 
 ### MCP 응답이 클 때
 
@@ -429,14 +429,14 @@ alias claude-work='CLAUDE_CONFIG_DIR=~/.claude-work claude'
 
 구독(Pro·Max·Ultra·Team·Enterprise)으로 쓰거나, CI/CD·파이프라인처럼 자동화 용도면 API 사용량 과금으로 쓴다. Amazon Bedrock·Google Cloud Gemini Enterprise Agent Platform(구 Vertex AI)·Microsoft Foundry를 통해서도 쓸 수 있다. 플랜별 요금과 한도는 자주 바뀌므로 [공식 요금 안내](https://claude.com/pricing)에서 확인하고, 세션 안에서는 `/usage`로 사용량을 본다.
 
-구독 한도와 과금은 세 갈래로 나뉜다(2026-11 기준. 2026-10-30에 Max 20x는 Ultra, Max 5x는 Max로 이름이 바뀌었다).
+구독 한도와 과금은 네 갈래로 나뉜다(2026-11 기준. 옛 Max 20x 플랜은 Ultra로 이름이 바뀌었다).
 
 | 갈래 | 내용 | 확인·설정 |
 | --- | --- | --- |
 | 플랜 한도 | 주간 한도 + 대부분 플랜의 5시간 세션 한도. 계정 단위라 웹·터미널이 같이 쓴다 | `/usage` |
 | 무료 한도 리셋 | 출시·보상 때 지급되는 일회성 리셋. 웹·데스크톱·모바일의 Settings > Usage에서만 누를 수 있지만 Claude Code에도 바로 적용된다 | 한도에 걸리면 결제 전에 먼저 확인 |
 | 월간 API 크레딧 | Max $100, Ultra $200, Team 좌석별. Console 조직을 연결하면 받는다. Agent SDK와 API 키로 쓰는 `claude -p`에만 쓰이고 대화형 Claude Code에는 안 쓰인다. 이월 없음 | Settings > Billing |
-| 사용량 크레딧(usage credits) | 한도를 넘긴 뒤 표준 API 단가로 계속 쓰기. 월 지출 상한을 둘 수 있고 하루 상한은 $2,000. `/fast`는 처음부터 항상 여기서 과금된다 | `/usage-credits`(옛 `/extra-usage`), `/rate-limit-options` |
+| 사용량 크레딧(usage credits) | 한도를 넘긴 뒤 표준 API 단가로 계속 쓰기. 월 지출 상한을 둘 수 있다. `/fast`는 처음부터 항상 여기서 과금된다 | `/usage-credits`(옛 `/extra-usage`), `/rate-limit-options` |
 
 플랜으로 로그인한 `claude -p`는 플랜 한도를 깎는다. API 키 사용자는 `/cost`로 세션 비용을 보고, print 모드에서 `--max-budget-usd`·`--max-turns`로 상한을 건다.
 
