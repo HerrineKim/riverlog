@@ -116,7 +116,7 @@ Node.js의 JS 코드는 싱글 스레드지만 런타임은 아니다. libuv는 
 
 ### Go와 Tokio: M:N 스케줄러와 작업 훔치기
 
-고루틴(Go)과 태스크(Rust Tokio)는 **논리 코어 수만큼의 실행 슬롯(Go의 P, Tokio의 워커 스레드) 위에 수많은 가벼운 작업을 올리는** M:N 구조다. Go의 `GOMAXPROCS`(기본 논리 코어 수)는 동시에 Go 코드를 실행하는 스레드 수를 제한할 뿐이고, 시스템 콜에 막힌 스레드는 이 수와 별개로 늘어난다. Tokio도 블로킹 작업은 별도 스레드 풀(`spawn_blocking`)에서 돈다.
+고루틴(Go)과 태스크(Rust Tokio)는 **논리 코어 수만큼의 실행 슬롯(Go의 P, Tokio의 워커 스레드) 위에 수많은 가벼운 작업을 올리는** M:N 구조다. Go의 `GOMAXPROCS`(기본 논리 코어 수. Go 1.25부터 리눅스에서는 cgroup CPU 상한이 더 낮으면 그 값)는 동시에 Go 코드를 실행하는 스레드 수를 제한할 뿐이고, 시스템 콜에 막힌 스레드는 이 수와 별개로 늘어난다. Tokio도 블로킹 작업은 별도 스레드 풀(`spawn_blocking`)에서 돈다.
 
 ```mermaid
 flowchart TB

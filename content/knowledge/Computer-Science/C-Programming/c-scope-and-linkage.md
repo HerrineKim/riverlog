@@ -33,6 +33,8 @@ sources: ["https://80000coding.notion.site/353fe98e21a54b1889f294192257551f", "h
 스코프가 겹치면 **안쪽 선언이 바깥 선언을 가린다(shadowing).** 가려진 대상은 사라지지 않고, 안쪽 블록을 나오면 다시 보인다. 같은 스코프에서 같은 이름을 두 번 정의하는 것은 오류다.
 
 ```c
+#include <stdio.h>
+
 int a = 0;            /* 파일 스코프 */
 int main(void)
 {

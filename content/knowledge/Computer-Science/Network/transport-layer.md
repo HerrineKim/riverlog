@@ -129,8 +129,11 @@ Telnet(23), FTP(21), SMB(445), RDP(3389)처럼 평문이거나 공격이 잦은 
 # Windows
 netstat -ano
 
+# Linux (iproute2. netstat은 net-tools를 따로 설치해야 있다)
+ss -tlnp                        # LISTEN 중인 TCP 포트와 프로세스
+
 # macOS / Linux
-netstat -an | grep LISTEN       # LISTEN 중인 포트
+netstat -an | grep LISTEN       # LISTEN 중인 포트 (macOS 기본)
 lsof -i -n -P | grep TCP        # TCP 세션과 프로세스
 sudo lsof -i :8080              # 특정 포트를 쓰는 프로세스
 lsof -t -i :8080                # PID만 출력
