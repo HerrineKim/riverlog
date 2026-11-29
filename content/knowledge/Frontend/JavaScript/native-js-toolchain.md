@@ -5,7 +5,7 @@ summary: "JavaScript 도구(파서·린터·포매터·번들러·타입 검사�
 tags: ["javascript", "frontend", "tooling", "build", "performance"]
 source: other
 date: "2026-11-25"
-sources: ["https://oxc.rs/blog/2026-02-24-oxfmt-beta", "https://oxc.rs/blog/2026-03-11-oxlint-js-plugins-alpha", "https://oxc.rs/blog/2026-07-22-type-aware-linting-stable", "https://voidzero.dev/posts/announcing-rolldown-1-0", "https://vite.dev/blog/announcing-vite8", "https://voidzero.dev/posts/announcing-vite-plus-alpha", "https://bytes.dev/archives/468", "https://biomejs.dev/blog/"]
+sources: ["https://oxc.rs/blog/2026-02-24-oxfmt-beta", "https://oxc.rs/blog/2026-03-11-oxlint-js-plugins-alpha", "https://oxc.rs/blog/2026-07-22-type-aware-linting-stable", "https://voidzero.dev/posts/announcing-rolldown-1-0", "https://vite.dev/blog/announcing-vite8", "https://voidzero.dev/posts/announcing-vite-plus-alpha", "https://voidzero.dev/posts/announcing-vite-plus-1-0", "https://bytes.dev/archives/468", "https://biomejs.dev/blog/"]
 ---
 
 > ui.dev Bytes의 「Stop, Drop and Rolldown」(2026.01), 「Another Prettier killer has entered the villa」(2026.03), 「Vite+ enters the Matrix」(2026.03), 「Smoking that Rspack」(2026.04)와 JavaScript Weekly의 Oxfmt 베타·TypeScript 7.0 RC 소식을 바탕으로, 각 도구의 상태는 Oxc·VoidZero·Vite·Biome 공식 블로그로 확인해 재구성한 노트다.
@@ -69,7 +69,7 @@ flowchart TB
   vitest["Vitest (테스트)"] --> vp
 ```
 
-**Vite+** 는 VoidZero가 MIT로 공개한 통합 툴체인이다. `vp` 명령 하나가 Vite·Vitest·Oxlint·Oxfmt·Rolldown·tsdown을 묶는다. `vp env`(Node 버전), `vp install`(패키지 매니저 선택), `vp check`(린트+포맷+타입 검사 한 번에), `vp build`, 입력 지문으로 캐시하는 태스크 러너, `vp migrate`가 있다. 2026년 11월 기준 1.0 전 단계다. Biome도 린터와 포매터를 한 설정 파일로 묶는 같은 방향이다.
+**Vite+** 는 VoidZero가 MIT로 공개한 통합 툴체인이다. `vp` 명령 하나가 Vite·Vitest·Oxlint·Oxfmt·Rolldown·tsdown을 묶는다. `vp env`(Node 버전), `vp install`(패키지 매니저 선택), `vp check`(린트+포맷+타입 검사 한 번에), `vp build`, 입력 지문으로 캐시하는 태스크 러너, `vp migrate`가 있다. 2026년 9월에 1.0 안정판이 나왔다. Biome도 린터와 포매터를 한 설정 파일로 묶는 같은 방향이다.
 
 ## 고르고 옮기는 순서
 
@@ -94,7 +94,7 @@ ESLint·Prettier 자체의 설정과 역할 분담은 [[eslint-prettier|ESLint�
 
 ## 한계
 
-- **0.x와 알파가 섞여 있다.** Oxfmt는 베타, Oxlint JS 플러그인은 알파, Vite+는 1.0 전이다. 기본 경로는 안정이어도 가장자리 기능은 바뀐다.
+- **0.x와 알파가 섞여 있다.** Oxfmt는 0.x 베타, Oxlint JS 플러그인은 알파다. 기본 경로는 안정이어도 가장자리 기능은 바뀐다.
 - **호환 「100%」는 테스트 기준이다.** 적합성 테스트를 통과해도 플러그인·설정 조합에 따라 출력이 다를 수 있으니 전체 포맷 diff로 확인한다.
 - **도구 다양성이 줄어든다.** 한 회사(VoidZero)의 스택이 파서부터 번들러까지 이어지는 구조는 일관성을 주는 대신 의존을 모은다.
 - **빠른 것이 문제를 풀지는 않는다.** 느린 빌드의 원인이 거대한 의존성이나 과한 타입 계산이면 도구를 바꿔도 비율만 줄어든다([[typescript-performance|타입스크립트 타입 검사 성능 진단]]).

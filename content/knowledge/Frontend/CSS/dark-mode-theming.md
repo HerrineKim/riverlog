@@ -4,7 +4,7 @@ concept: "Theming"
 summary: "테마는 페이지 색만이 아니라 브라우저 UI(theme-color), 브라우저가 그리는 폼·스크롤바(color-scheme), 체크박스·라디오 강조색(accent-color), 아이콘과 사진까지 함께 바꿔야 완성된다. 색 값은 커스텀 속성에 모아 한 번만 재정의하고, 사진은 밝기를 낮추거나 picture로 바꿔 끼운다."
 tags: ["css", "frontend", "design", "responsive", "pwa"]
 source: other
-date: "2026-10-17"
+date: "2026-11-29"
 sources: ["https://web.dev/learn/design/theming", "https://web.dev/learn/design/media-features", "https://developer.mozilla.org/en-US/docs/Web/CSS/color-scheme", "https://developer.mozilla.org/en-US/docs/Web/CSS/accent-color"]
 ---
 
@@ -98,7 +98,7 @@ CSS가 내려오기 전부터 적용하려면 meta로도 선언한다. 과거 �
 :root { accent-color: var(--accent); }
 ```
 
-체크박스, 라디오 버튼, `<input type="range">`, `<progress>`의 강조색을 한 줄로 브랜드 색에 맞춘다. 컨트롤을 직접 다시 만들지 않아도 된다. 브라우저는 강조색에 맞춰 체크 표시 색을 대비가 나게 고른다. Baseline 2022다.
+체크박스, 라디오 버튼, `<input type="range">`, `<progress>`의 강조색을 한 줄로 브랜드 색에 맞춘다. 컨트롤을 직접 다시 만들지 않아도 된다. 브라우저는 강조색에 맞춰 체크 표시 색을 대비가 나게 고른다. 모든 주요 브라우저가 지원하지만 Baseline은 아니다. Android용 Chrome은 강조색에 맞춰 대비를 지키지 않는 부분 구현이고, Safari도 26.2에서야 대비를 지키게 됐다. 그래서 체크 표시가 묻히지 않도록 강조색 자체를 흰색·검은색 어느 쪽과도 대비가 나는 색으로 고른다.
 
 ## 5. 아이콘과 이미지
 

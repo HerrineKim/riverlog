@@ -53,7 +53,7 @@ sources: ["https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/
 - **모듈보다 먼저 와야 한다.** 어떤 이름이 한 번 해석되면 뒤에 온 맵은 그 결과를 바꾸지 못한다.
 - **인라인만 된다.** `<script type="importmap" src="…">`는 표준에 없다(명세에서 빠진 뒤 진척이 없다). 그래서 맵을 **페이지마다** HTML에 반복해 넣어야 한다.
 - **문서의 모듈에만 적용된다.** `<script src>`, CSS `@import`, 워커·워클릿에서 불러오는 모듈에는 적용되지 않는다.
-- **여러 맵은 하나로 합쳐진다.** 충돌하면 먼저 온 쪽이 이긴다. Chromium 133+와 Safari 18.4+가 지원하고, 그 전 브라우저는 맵을 하나만 받는다. Firefox 지원은 2026년 11월 기준 caniuse에서 확인한다. 못 쓰는 환경은 `es-module-shims` 폴리필로 채운다.
+- **여러 맵은 하나로 합쳐진다.** 충돌하면 먼저 온 쪽이 이긴다. Chromium 133+와 Safari 18.4+가 지원하고, 그 전 브라우저는 맵을 하나만 받는다. Firefox는 150부터 구현이 들어 있지만 `dom.multiple_import_maps.enabled` 설정을 켜야 동작해 기본으로는 맵을 하나만 받는다(2026년 11월 MDN 호환성 데이터 기준). 못 쓰는 환경은 `es-module-shims` 폴리필로 채운다.
 
 ## 외부 임포트 맵 흉내 내기
 

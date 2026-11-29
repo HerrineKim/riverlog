@@ -301,7 +301,7 @@ window.addEventListener('keydown', (event) => {
 ```
 
 - 기준 요소를 알 때는 `!panel.contains(event.target)`도 같은 판정이다. Shadow DOM 안쪽까지 따져야 하면 `event.composedPath().includes(panel)`를 쓴다.
-- 직접 구현하기 전에 플랫폼 기능을 먼저 본다. `popover` 속성(Baseline)은 바깥 클릭·Esc 닫기를 기본으로 한다. `<dialog>`를 `showModal()`로 열면 Esc 닫기와 포커스 가두기가 기본이고, `closedby="any"`를 주면 바깥 클릭으로도 닫힌다. `closedby`는 크롬 134·파이어폭스 141부터 지원하지만 2026년 10월 기준 사파리 정식판은 지원하지 않으므로, 사파리용 바깥 클릭 처리를 함께 둔다.
+- 직접 구현하기 전에 플랫폼 기능을 먼저 본다. `popover` 속성(Baseline)은 바깥 클릭·Esc 닫기를 기본으로 한다. `<dialog>`를 `showModal()`로 열면 Esc 닫기와 포커스 가두기가 기본이고, `closedby="any"`를 주면 바깥 클릭으로도 닫힌다. `closedby`는 크롬 134·파이어폭스 141부터 지원하지만 사파리는 27.3 베타에서야 지원을 넣어 2026년 11월 기준 정식판(27.2)에는 없으므로, 사파리용 바깥 클릭 처리를 함께 둔다.
 
 ## 정리
 

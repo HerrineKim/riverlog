@@ -4,7 +4,7 @@ concept: "CSS Custom Highlight API"
 summary: "검색어 강조나 구문 하이라이팅을 span으로 감싸지 않고, Range를 Highlight로 묶어 CSS.highlights에 이름으로 등록한 뒤 ::highlight()로 칠한다. DOM 노드가 늘지 않아 렌더링·메모리 비용이 줄고 편집기·프레임워크와 충돌하지 않는다. 쓸 수 있는 CSS 속성이 색·장식 계열로 제한되고, 텍스트가 바뀌면 Range를 다시 계산해야 한다. 2025년 6월부터 Baseline이다."
 tags: ["css", "dom", "browser", "performance", "frontend"]
 source: other
-date: "2026-11-25"
+date: "2026-11-29"
 sources: ["https://velog.io/@typo/high-performance-syntax-highlighting-with-css-highlights-api", "https://developer.mozilla.org/en-US/docs/Web/API/CSS_Custom_Highlight_API", "https://developer.mozilla.org/en-US/docs/Web/CSS/::highlight", "https://developer.mozilla.org/en-US/docs/Web/API/Highlight", "https://developer.mozilla.org/en-US/docs/Web/API/HighlightRegistry/highlightsFromPoint"]
 ---
 
@@ -142,7 +142,7 @@ React에서는 `useEffect` 안에서 `highlightCode`를 부르고 돌려받은 �
 
 ## 브라우저 지원
 
-Chrome·Edge 105, Safari 17.2에 이어 **Firefox 140(2025년 6월)이 지원하면서 Baseline 2025**가 됐다. 그 이전 브라우저까지 받쳐야 하면 `'highlights' in CSS`로 감지해 없을 때만 span 방식으로 되돌린다. `highlightsFromPoint()`는 Baseline에 들지 않았다.
+Chrome·Edge 105, Safari 17.2에 이어 **Firefox 140(2025년 6월)이 지원하면서 Baseline 2025**가 됐다. 다만 Firefox의 `::highlight()`는 146부터 `text-decoration`, 149(2026년 3월)부터 `text-shadow`를 적용한다. 그 전 버전에서는 색과 배경만 칠해진다. 그 이전 브라우저까지 받쳐야 하면 `'highlights' in CSS`로 감지해 없을 때만 span 방식으로 되돌린다. `highlightsFromPoint()`는 Baseline에 들지 않았다.
 
 ## 한계
 

@@ -4,7 +4,7 @@ concept: "BEM"
 summary: "전역 범위와 명시도 문제를 규칙으로 다스리는 CSS 방법론. 이름으로 관계를 드러내는 BEM(.block__element--modifier), 파일을 일반→구체 순서의 일곱 층으로 쌓는 ITCSS와 BEMIT 접두사, OOCSS·SMACSS와의 차이를 비교하고, 지금은 @layer·@scope·CSS Modules가 같은 일을 어떻게 나눠 맡는지 정리한다."
 tags: ["css", "architecture", "design-pattern", "frontend"]
 source: other
-date: "2026-10-21"
+date: "2026-11-29"
 sources: ["https://css-tricks.com/bem-101/", "https://csswizardry.com/2013/01/mindbemding-getting-your-head-round-bem-syntax/", "https://www.xfive.co/blog/itcss-scalable-maintainable-css-architecture/", "https://developer.mozilla.org/en-US/docs/Web/CSS/@layer", "https://developer.mozilla.org/en-US/docs/Web/CSS/@scope", "https://github.com/grab/front-end-guide"]
 ---
 
@@ -101,7 +101,7 @@ BEM에 층 접두사를 붙이면 클래스만 보고 어느 층인지 안다.
 | 방법론이 하던 일 | 지금의 수단 |
 | --- | --- |
 | ITCSS의 층 순서 | `@layer settings, generic, elements, objects, components, utilities;` 층 순서가 명시도보다 먼저 비교된다 |
-| BEM의 블록 이름으로 범위 흉내 | `@scope (.card) to (.card__body) { … }`로 하위 트리에 범위를 건다. 모든 주요 브라우저 지원(Firefox 146, 2025) |
+| BEM의 블록 이름으로 범위 흉내 | `@scope (.card) to (.card__body) { … }`로 하위 트리에 범위를 건다. Firefox 146(2025년 12월)으로 모든 주요 브라우저가 지원한다. Safari 26.0~26.3은 `<input>`·`<textarea>`에 적용하지 못하는 버그가 있어 Baseline은 2026년 3월(Safari 26.4)이다 |
 | 이름 충돌 방지 | CSS Modules가 빌드 때 클래스 이름을 고유하게 바꾼다([[css-in-js\|CSS-in-JS와 CSS Modules]]) |
 | 낮은 명시도 유지 | `:where()`로 명시도 0인 기본 스타일([[selectors\|선택자와 우선순위]]) |
 

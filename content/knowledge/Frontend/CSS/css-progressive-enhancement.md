@@ -4,7 +4,7 @@ concept: "Progressive Enhancement"
 summary: "새 CSS 기능을 지원하지 않는 브라우저를 '똑같이 보이게'가 아니라 '쓸 만하게' 지원하는 방식. 모르는 CSS는 무시된다는 규칙, 새 레이아웃이 옛 레이아웃을 덮어쓰는 규칙, @supports 피처 쿼리로 폴백을 정리하는 패턴, 브라우저 대신 컴포넌트에 매기는 지원 등급, 무거운 폴리필을 피하는 이유, 실제 브라우저 테스트까지."
 tags: ["css", "browser", "layout", "frontend"]
 source: other
-date: "2026-10-21"
+date: "2026-11-29"
 sources: ["https://webactually.com/2018/01/19/css-%ea%b7%b8%eb%a6%ac%eb%93%9c%eb%a1%9c-%eb%af%b8%ec%a7%80%ec%9b%90-%eb%b8%8c%eb%9d%bc%ec%9a%b0%ec%a0%80-%ec%a7%80%ec%9b%90%ed%95%98%ea%b8%b0/", "https://webactually.com/2017/11/30/css-%ea%b7%b8%eb%a6%ac%eb%93%9c-%eb%a0%88%ec%9d%b4%ec%95%84%ec%9b%83%ec%9d%84-%ec%a7%80%ea%b8%88-%ec%82%ac%ec%9a%a9%ed%95%b4%eb%8f%84-%ec%a0%95%eb%a7%90-%ea%b4%9c%ec%b0%ae%ec%9d%84%ea%b9%8c%ec%9a%94/", "https://webactually.com/2020/01/29/ie%EC%97%90%EC%84%9C%EC%9D%98-css-%EA%B7%B8%EB%A6%AC%EB%93%9C-%EC%82%AC%EC%9A%A9%ED%95%98%EA%B8%B0-%EC%9D%BC%EB%B0%98%EC%A0%81%EC%9D%B8-ie-%EA%B7%B8%EB%A6%AC%EB%93%9C-%EC%98%A4%ED%95%B4%EB%A5%BC/", "https://webactually.com/2018/10/02/ie%ec%97%90%ec%84%9c-css-%ea%b7%b8%eb%a6%ac%eb%93%9c-%ec%82%ac%ec%9a%a9%ed%95%98%ea%b8%b0-css-%ea%b7%b8%eb%a6%ac%eb%93%9c%ec%99%80-autoprefixer/", "https://webactually.com/2018/11/13/ie%ec%97%90%ec%84%9c-css-%ea%b7%b8%eb%a6%ac%eb%93%9c-%ec%82%ac%ec%9a%a9%ed%95%98%ea%b8%b0-%ea%b0%84%ea%b2%a9%ec%9c%bc%eb%a1%9c-%ec%9e%90%eb%8f%99-%eb%b0%b0%ec%b9%98/", "https://webactually.com/2020/07/27/ie%ec%97%90%ec%84%9c-css-%ea%b7%b8%eb%a6%ac%eb%93%9c-%ec%82%ac%ec%9a%a9%ed%95%98%ea%b8%b0-%ec%a4%91%eb%b3%b5%eb%90%9c-%ea%b7%b8%eb%a6%ac%eb%93%9c-%ec%98%81%ec%97%ad-%ec%9d%b4%eb%a6%84/", "https://web.dev/baseline", "https://web.dev/blog/same-document-view-transitions-are-now-baseline-newly-available", "https://developer.mozilla.org/en-US/docs/Web/CSS/anchor-name", "https://github.com/yui/yui3/wiki/Graded-Browser-Support", "https://www.filamentgroup.com/lab/grade-the-components.html", "https://www.frontendinterviewhandbook.com/css-questions"]
 ---
 
@@ -39,8 +39,8 @@ CSS 그리드·플렉스박스는 이제 모든 주요 브라우저가 지원한
 | 캐스케이드 레이어 `@layer` | 2022 |
 | 컨테이너 크기 쿼리 `@container`, 서브그리드, `:has()`, 네이티브 중첩, `oklch()`, `color-mix()` | 2023 |
 | 상대 색상 문법(`oklch(from …)`), `light-dark()`, `font-size-adjust`, `@property`, `@starting-style`·`transition-behavior`, `popover` 속성, 블록 레이아웃의 `align-content`, `round()` | 2024 |
-| 같은 문서 뷰 트랜지션(`document.startViewTransition()`, [[view-transitions\|View Transitions]]), `@scope`, `abs()`·`sign()` | 2025 |
-| 앵커 위치 지정([[popover-anchor-positioning\|팝오버와 앵커 위치 지정]]), `shape()`, `text-box-trim`, 스크롤 기반 애니메이션(`animation-timeline: scroll()`·`view()`), `sibling-index()`·`sibling-count()` | 2026 |
+| 같은 문서 뷰 트랜지션(`document.startViewTransition()`, [[view-transitions\|View Transitions]]), `abs()`·`sign()` | 2025 |
+| 앵커 위치 지정([[popover-anchor-positioning\|팝오버와 앵커 위치 지정]]), `@scope`, `shape()`, `text-box-trim`, 스크롤 기반 애니메이션(`animation-timeline: scroll()`·`view()`), `sibling-index()`·`sibling-count()` | 2026 |
 | `text-wrap: pretty`, 그리드 레인(`display: grid-lanes`, 메이슨리) | 아직 아님 (2026년 11월 기준 `pretty`는 Firefox 미지원, 그리드 레인은 Safari 26.4만 정식 지원) |
 
 최신 상태는 [web.dev Baseline](https://web.dev/baseline)과 [Can I use](https://caniuse.com/)에서 확인한다.

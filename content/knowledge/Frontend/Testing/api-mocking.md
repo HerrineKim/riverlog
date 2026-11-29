@@ -1,14 +1,14 @@
 ---
 title: "API 모킹: MSW와 json-server"
 concept: "API Mocking"
-summary: "백엔드 API가 없거나 불안정할 때 프론트엔드가 가짜 응답으로 개발·테스트하는 방법. 코드 속 가짜 데이터, json-server 같은 가짜 REST 서버, 네트워크 단에서 요청을 가로채는 MSW를 비교하고, MSW 2의 핸들러(http·HttpResponse)와 브라우저(Service Worker)·Node(setupServer) 설정, 테스트에서 핸들러를 바꿔 끼우는 법을 정리한다."
+summary: "백엔드 API가 없거나 불안정할 때 프론트엔드가 가짜 응답으로 개발·테스트하는 방법. 코드 속 가짜 데이터, json-server 같은 가짜 REST 서버, 네트워크 단에서 요청을 가로채는 MSW를 비교하고, MSW의 핸들러(http·HttpResponse)와 브라우저(Service Worker)·Node(setupServer) 설정, 테스트에서 핸들러를 바꿔 끼우는 법을 정리한다."
 tags: ["testing", "api", "mocking", "frontend"]
 source: other
 date: "2026-10-21"
-sources: ["https://github.com/AI-Dev-Lex-Kim/Frontend_TIL/blob/master/Tool/MSW.md", "https://github.com/AI-Dev-Lex-Kim/Frontend_TIL/blob/master/GIt/JSON%20server.md", "https://mswjs.io/docs/", "https://github.com/typicode/json-server"]
+sources: ["https://github.com/AI-Dev-Lex-Kim/Frontend_TIL/blob/master/Tool/MSW.md", "https://github.com/AI-Dev-Lex-Kim/Frontend_TIL/blob/master/GIt/JSON%20server.md", "https://mswjs.io/docs/", "https://mswjs.io/docs/migrations/2.x-to-3.x", "https://github.com/typicode/json-server"]
 ---
 
-> 「[Frontend_TIL: MSW](https://github.com/AI-Dev-Lex-Kim/Frontend_TIL/blob/master/Tool/MSW.md)」와 「[JSON server](https://github.com/AI-Dev-Lex-Kim/Frontend_TIL/blob/master/GIt/JSON%20server.md)」를 바탕으로, API는 MSW 2 공식 문서로 확인해 재구성한 노트다.
+> 「[Frontend_TIL: MSW](https://github.com/AI-Dev-Lex-Kim/Frontend_TIL/blob/master/Tool/MSW.md)」와 「[JSON server](https://github.com/AI-Dev-Lex-Kim/Frontend_TIL/blob/master/GIt/JSON%20server.md)」를 바탕으로, API는 MSW 3 공식 문서로 확인해 재구성한 노트다.
 
 ## API 모킹이란
 
@@ -72,7 +72,8 @@ Service Worker 자체는 [[pwa-service-worker|서비스 워커]]에 정리했다
 
 ```ts
 // src/mocks/handlers.ts
-import { http, HttpResponse, delay } from 'msw'
+import { http, HttpResponse } from 'msw/http'
+import { delay } from 'msw/utils/delay'
 
 export const handlers = [
   http.get('/api/user', async () => {
@@ -90,9 +91,9 @@ export const handlers = [
 ]
 ```
 
-- `http.get`·`post`·`put`·`delete`·`all`이 메서드와 경로를 맞춘다. 경로에는 `:id` 같은 매개변수와 와일드카드를 쓴다. GraphQL은 `graphql.query`·`graphql.mutation`.
+- `http.get`·`post`·`put`·`delete`·`all`이 메서드와 경로를 맞춘다. 경로에는 `:id` 같은 매개변수와 와일드카드를 쓴다. GraphQL은 `msw/graphql`의 `graphql.query`·`graphql.mutation`(`graphql` 패키지를 따로 설치한다).
 - 응답은 Fetch API의 `Response`를 그대로 쓰거나 `HttpResponse.json()`·`.text()` 같은 도우미를 쓴다.
-- 과거(MSW 1)에는 `rest.get(url, (req, res, ctx) => res(ctx.status(200), ctx.json(...)))` 꼴이었다. MSW 2(2023)에서 `rest`는 `http`로, `res`·`ctx`는 표준 `Response`로 바뀌었다. 옛 코드를 볼 때 이 대응만 알면 읽힌다.
+- 과거(MSW 1)에는 `rest.get(url, (req, res, ctx) => res(ctx.status(200), ctx.json(...)))` 꼴이었다. MSW 2(2023)에서 `rest`는 `http`로, `res`·`ctx`는 표준 `Response`로 바뀌었다. MSW 3(2026.09)에서는 진입점이 `msw/http`·`msw/graphql`·`msw/ws`·`msw/utils/delay`처럼 나뉘었고(MSW 2 코드는 전부 `'msw'`에서 가져온다), `onUnhandledRequest` 옵션이 `onUnhandledFrame`으로 이름이 바뀌었으며, Node.js 22 이상이 필요하다. 옛 코드를 볼 때 이 대응만 알면 읽힌다.
 
 ### 브라우저에서 켜기
 
@@ -127,7 +128,7 @@ import { setupServer } from 'msw/node'
 import { handlers } from '../src/mocks/handlers'
 
 export const server = setupServer(...handlers)
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
 afterEach(() => server.resetHandlers())   // 테스트에서 바꾼 핸들러를 되돌린다
 afterAll(() => server.close())
 ```
@@ -141,7 +142,7 @@ test('서버 오류면 안내 문구를 보여 준다', async () => {
 ```
 
 - 기본 핸들러는 성공 경로로 두고, 오류·빈 응답은 테스트 안에서 `server.use()`로 **덮어쓴다.**
-- `onUnhandledRequest: 'error'`로 핸들러가 없는 요청을 실패로 만들면 빠뜨린 모킹을 바로 안다.
+- `onUnhandledFrame: 'error'`로 핸들러가 없는 요청을 실패로 만들면 빠뜨린 모킹을 바로 안다.
 - 같은 `handlers`를 Storybook에도 붙인다([[storybook|Storybook]]).
 
 `fetch`를 직접 바꿔 끼우는 방식에서 MSW로 넘어가는 시점은 [[component-test-dependencies|의존성이 있는 컴포넌트 테스트하기]]에 있다.
@@ -156,7 +157,7 @@ test('서버 오류면 안내 문구를 보여 준다', async () => {
 
 - API 모킹은 서버 없이 개발하고, 테스트 결과를 고정하고, 드문 상황을 재현하려고 한다.
 - 앱 코드를 바꾸지 않는 방식이 낫다: 저장까지 되는 가짜 서버는 json-server, 개발·테스트·Storybook 공용은 MSW.
-- MSW 2는 `http.get(url, () => HttpResponse.json(...))`. 브라우저는 `setupWorker`, Node는 `setupServer`.
+- MSW는 `http.get(url, () => HttpResponse.json(...))`. 브라우저는 `setupWorker`, Node는 `setupServer`.
 - 테스트에서는 기본 핸들러 + `server.use()` 덮어쓰기 + `resetHandlers()`.
 
 관련 노트: [[frontend-test-types|프론트엔드 테스트의 종류와 도구]], [[component-test-dependencies|의존성이 있는 컴포넌트 테스트하기]], [[storybook|Storybook]], [[pwa-service-worker|서비스 워커]], [[rest-api|REST API]], [[openapi-typed-client|OpenAPI 스키마로 API 타입·클라이언트 생성하기]]

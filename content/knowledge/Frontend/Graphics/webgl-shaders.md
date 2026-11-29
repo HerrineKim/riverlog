@@ -103,7 +103,7 @@ void main() {
 | 기반 | OpenGL ES 3.0 | Vulkan·Metal·Direct3D 12 |
 | 셰이더 언어 | GLSL ES | WGSL |
 | 컴퓨트 셰이더 | 없음 | 있음 |
-| 지원 | 사실상 모든 브라우저 | Chrome·Edge 113, Safari 26, Firefox 141(Windows부터, 다른 플랫폼은 순차 확대)부터 기본 지원 |
+| 지원 | 사실상 모든 브라우저 | Chrome·Edge 113, Safari 26, Firefox 141(Windows, Apple Silicon macOS는 145)부터 기본 지원. Firefox의 Linux·Android·Intel Mac은 아직 기본으로 켜져 있지 않다([구현 현황](https://github.com/gpuweb/gpuweb/wiki/Implementation-Status)) |
 
 Three.js는 `three/webgpu`의 `WebGPURenderer`로 WebGPU를 쓰고, 지원하지 않는 환경에서는 WebGL 2로 자동 대체한다. 셰이더는 두 백엔드에 공통인 노드 언어 TSL(Three Shading Language)로 쓴다. 자세한 내용은 [[threejs|Three.js로 웹에서 3D 그리기]]에 있다.
 
