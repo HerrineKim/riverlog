@@ -9,6 +9,8 @@ date: "2026-10-13"
 
 Jira는 애자일 팀에서 널리 쓰는 이슈·프로젝트 관리 도구다. 모든 업무는 이슈(issue) 단위로 관리되고, 이슈를 일관된 기준으로 분류해 두어야 나중에 JQL로 원하는 이슈를 뽑아 보고 대시보드로 진행 상황을 읽을 수 있다. 도구 자체보다 중요한 것은 팀이 일관된 기준으로 쓰는 것이다.
 
+Jira Cloud는 2025년부터 화면에서 이슈(issue)를 **work item**으로, Issue Type을 Work type으로 바꿔 부른다([Atlassian 공지](https://community.developer.atlassian.com/t/work-is-the-new-collective-term-for-items-tracked-in-jira/88552)). 이름만 바뀌었고 개념은 같다. JQL의 `issuetype` 같은 필드 이름과 기존 REST API는 그대로이고, Data Center는 계속 issue라고 부른다. 이 노트는 이슈로 통일해 쓴다.
+
 좋은 Jira는 이렇게 보인다.
 
 - 팀원들이 서로 무슨 일을 하고 있는지 한눈에 파악된다.
