@@ -1,14 +1,14 @@
 ---
 title: "모바일 앱 출시 과정"
 concept: "App Release"
-summary: "모바일 앱은 스토어 심사를 거쳐야 사용자에게 닿기 때문에 웹 배포와 절차가 다르다. 개발자 등록, 빌드와 테스트, 내부·외부 베타와 회귀 테스트, 내부 승인과 정책 준수, 스토어 최적화(ASO), App Store Connect·Google Play Console 제출, 단계적 출시까지의 흐름을 정리한다."
+summary: "모바일 앱은 스토어 심사를 거쳐야 사용자에게 닿기 때문에 웹 배포와 절차가 다르다. 개발자 등록, 빌드와 테스트, 내부·외부 베타와 회귀 테스트, 내부 승인과 정책 준수, 스토어 최적화(ASO), App Store Connect·Google Play Console 제출, 단계적 출시까지의 흐름과 Google Play 신규 개인 계정의 비공개 테스트 요건을 정리한다."
 tags: ["mobile", "deployment", "testing", "product", "ci-cd"]
 source: other
 date: "2026-11-04"
-sources: ["https://bytebytego.com/guides/how-to-release-a-mobile-app", "https://developer.apple.com/help/app-store-connect/", "https://support.google.com/googleplay/android-developer/answer/9859348", "https://techblog.woowahan.com/2611/", "https://ahnheejong.name/articles/galpi-development-diary/", "https://blog.holy.kiwi/js/190127/"]
+sources: ["https://bytebytego.com/guides/how-to-release-a-mobile-app", "https://developer.apple.com/help/app-store-connect/", "https://support.google.com/googleplay/android-developer/answer/9859348", "https://support.google.com/googleplay/android-developer/answer/14151465", "https://techblog.woowahan.com/2611/", "https://ahnheejong.name/articles/galpi-development-diary/", "https://blog.holy.kiwi/js/190127/"]
 ---
 
-> ByteByteGo의 System Design 101 가이드 「[How To Release A Mobile App](https://bytebytego.com/guides/how-to-release-a-mobile-app)」을 바탕으로, 테스트 트랙과 단계적 출시는 App Store Connect·Google Play Console 도움말로 확인해 재구성한 노트다. 원격 설정은 「[리모트 컨피그 서버 구축기](https://techblog.woowahan.com/2611/)」로 보강했다.
+> ByteByteGo의 System Design 101 가이드 「[How To Release A Mobile App](https://bytebytego.com/guides/how-to-release-a-mobile-app)」을 바탕으로, 테스트 트랙과 단계적 출시는 App Store Connect·Google Play Console 도움말로 확인해 재구성한 노트다. 신규 개인 계정의 테스트 요건은 Play Console 고객센터의 「[App testing requirements for new personal developer accounts](https://support.google.com/googleplay/android-developer/answer/14151465)」로 확인했다. 원격 설정은 「[리모트 컨피그 서버 구축기](https://techblog.woowahan.com/2611/)」로 보강했다.
 > 첫 앱을 빠르게 내기 위한 원칙은 「[갈피: 나의 첫 모바일 앱 개발기](https://ahnheejong.name/articles/galpi-development-diary/)」, 「[React Native 사이드프로젝트. 보름만에 iOS, 안드로이드 앱 출시하기](https://blog.holy.kiwi/js/190127/)」에서 일반화한 원칙만 뽑아 보강했다.
 
 ## 웹 배포와 무엇이 다른가
@@ -48,6 +48,20 @@ flowchart TB
 | ASO | 검색에 걸리도록 제목·설명·키워드를 다듬고, 눈에 띄는 스크린샷과 아이콘, 새 기능을 알리는 릴리스 노트를 준비한다 | 스토어 문구도 현지화 대상이다 |
 | 제출·심사 | 가이드라인에 맞춰 제출한다. 두 스토어 모두 수정을 요구할 수 있다 | 심사용 테스트 계정, 로그인이 필요한 기능의 설명을 함께 낸다 |
 | 출시 | 승인 후 출시일을 정해 두 플랫폼 공개 시점을 맞춘다 | 한 번에 100%로 열지 않는다. iOS의 단계적 출시(phased release), Android의 단계적 출시(staged rollout)로 비율을 늘리며 충돌률을 본다 |
+
+### Google Play 신규 개인 계정의 비공개 테스트 요건
+
+2023년 11월 13일 이후 만든 **개인** 개발자 계정은 바로 프로덕션에 올릴 수 없다. 비공개 테스트를 조건만큼 돌린 뒤 대시보드에서 프로덕션 액세스를 신청해야 프로덕션과 사전 등록 메뉴가 열린다.
+
+| 항목 | 내용 |
+| --- | --- |
+| 조건 | 비공개 테스트에 **테스터 12명 이상**이 **14일 연속** 참여(opt-in) 상태를 유지한다. 신청 시점 기준으로 직전 14일이다 |
+| 끊기면 | 14일을 채우기 전에 나갔다가 다시 들어온 테스터는 처음부터 다시 센다. 테스터에게 기간 내내 참여를 유지해 달라고 미리 알린다 |
+| 신청서 | 테스터 모집 난이도, 기능 사용 정도, 받은 피드백 요약, 대상 사용자와 앱의 가치, 테스트 뒤 바꾼 점, 출시 준비를 판단한 근거를 적는다 |
+| 심사 | 보통 7일 이내다. 테스터 수나 참여가 부족하면 비공개 테스트를 더 이어 가라는 답이 온다 |
+| 순서 | 내부 테스트(선택) → 앱 설정 완료 → 비공개 테스트 → 프로덕션 액세스 승인 → 공개 테스트와 프로덕션 |
+
+첫 앱 일정에는 이 2주와 심사 기간을 미리 넣고, 피드백을 받은 기록을 남겨 두면 신청서를 쓰기 쉽다.
 
 ## 출시 후
 
