@@ -1,14 +1,14 @@
 ---
 title: "멀티 에이전트"
 concept: "Multi Agent"
-summary: "여러 AI 에이전트가 조사·작성·검토·실행 역할을 나눠 일하는 방식. 목표 설정 → 분업 → 병렬 수행 → 통합 → 검토로 돌아가며, 에이전트 수보다 역할 설계와 연결(공유 컨텍스트·가드레일)이 품질을 좌우한다. 오케스트레이터-워커 구조의 효과(단일 에이전트 대비 90.2%)와 비용(토큰 약 15배), 실패 유형 세 범주, 테스트·이슈·수정 팀으로 나눈 대규모 사례도 다룬다."
+summary: "여러 AI 에이전트가 조사·작성·검토·실행 역할을 나눠 일하는 방식. 목표 설정 → 분업 → 병렬 수행 → 통합 → 검토로 돌아가며, 에이전트 수보다 역할 설계와 연결(공유 컨텍스트·가드레일)이 품질을 좌우한다. 코드 리뷰에서는 분석과 검증을 나누고, 파일은 호출 전에 넣어 누적 입력을 줄인다. 오케스트레이터-워커 구조의 효과(단일 에이전트 대비 90.2%)와 비용(토큰 약 15배), 실패 유형 세 범주, 테스트·이슈·수정 팀으로 나눈 대규모 사례도 다룬다."
 tags: ["ai", "llm", "agent", "architecture"]
 source: mixed
-date: "2026-10-20"
-sources: ["https://riverkim.kr/331", "https://learn.microsoft.com/en-us/agent-framework/overview/", "https://code.claude.com/docs/en/sub-agents", "https://bytebytego.com/guides/what-is-an-ai-agent", "https://www.anthropic.com/engineering/multi-agent-research-system", "https://arxiv.org/abs/2503.13657", "https://www.aboutamazon.com/news/aws/how-autonomous-ai-agents-built-aws-emulator"]
+date: "2026-12-02"
+sources: ["https://riverkim.kr/331", "https://learn.microsoft.com/en-us/agent-framework/overview/", "https://code.claude.com/docs/en/sub-agents", "https://bytebytego.com/guides/what-is-an-ai-agent", "https://www.anthropic.com/engineering/multi-agent-research-system", "https://arxiv.org/abs/2503.13657", "https://www.aboutamazon.com/news/aws/how-autonomous-ai-agents-built-aws-emulator", "https://tech.kakaopay.com/post/multi-agent-ai-code-reviewer-jorgit/"]
 ---
 
-> riverkim.kr에 쓴 카드뉴스(2026.07)를 다시 정리한 노트다.
+> riverkim.kr에 쓴 카드뉴스(2026.07)를 다시 정리한 노트다. 코드 리뷰에서 분석과 검증을 나누고 파일을 호출 전에 넣는 구성은 「hyunjun의 bookmarks」에서 고른 카카오페이 기술블로그의 「[Agentic AI, 멀티 에이전트로 신뢰와 비용 효율을 설계하다](https://tech.kakaopay.com/post/multi-agent-ai-code-reviewer-jorgit/)」(2026-11-26)로 보강했다.
 > 에이전트 하나의 정의와 특성은 ByteByteGo의 System Design 101 가이드 「[What is an AI Agent?](https://bytebytego.com/guides/what-is-an-ai-agent)」를 바탕으로 보강했다.
 
 ## AI 에이전트란
@@ -133,6 +133,16 @@ flowchart LR
 
 앞의 실패 유형과 맞춰 보면, 이 구조는 역할 명세(팀 셋), 정보 전달(이슈), 검증(머지 게이트)을 각각 시스템으로 고정한 것이다.
 
+### 코드 리뷰: 분석과 검증을 맞붙인다
+
+오탐이 신뢰를 깨는 리뷰에서는 찾는 쪽과 판정하는 쪽을 다른 에이전트에 둔다. Analyst가 이슈를 찾고, Verifier가 코드 근거로 타당성 점수를 되돌린다. Analyst가 반박할 내용이 있으면 근거와 함께 다시 보내고, 더 반박이 없을 때까지 반복한 뒤 기준점 이상만 리뷰로 남긴다. 한 시스템은 80으로 시작해 오탐을 보고 그 기준을 다시 맞춘다. 관점이 늘면 팀(기본 리뷰, 컨벤션)을 병렬로 두고 Leader가 취합한다. 팀을 추가할 때 기존 팀의 구조를 바꾸지 않는다.
+
+비용은 호출마다 대화가 다시 붙어서 생긴다. 상태가 없는 API는 파일을 하나씩 읽을 때마다 지금까지의 입력을 다시 보낸다. 기본 입력을 C, 파일 하나당 토큰을 F, 파일 수를 n이라 하면 순차 조회의 누적 입력은 `n × C + F × n(n+1)/2`이고, 필요한 파일을 한 번에 넣으면 `C + n × F`다. C가 10,000, F가 3,000일 때 n=20이면 약 12배, n=40이면 약 22배다. 이 배율은 프롬프트 캐시를 무시하고 계산한 상한이다. 캐시는 반복되는 앞부분의 단가를 낮출 뿐, 호출마다 이력이 다시 붙는 모양은 남긴다.
+
+그래서 리뷰 전에 닫힌 PR, 초안, 이미 본 커밋을 걸러 내고, 변경 파일과 규칙과 메타데이터를 읽어 커밋 단위로 캐시한 뒤 에이전트에 넣는다. 추가된 파일, 삭제, 이름만 바뀐 파일은 전문 대신 요약만 넣고, 이전 대화 전문 대신 지난 리뷰의 요약만 넘긴다. 역할마다 모델과 도구를 나눈다. 취합만 하는 Leader는 싼 모델과 요약·게시 도구만 갖고, 판정이 본업인 Verifier는 강한 모델에 도구 호출 횟수 상한을 둔다. 파일을 더 찾는 일은 Analyst만 연다.
+
+합의되지 않은 지적은 사람이 보는 채널로 넘긴다. 자동 승인은 팀이 그 범위를 정한 뒤에만 둔다.
+
 ## 주요 프레임워크
 
 2026년 기준으로 많이 쓰는 도구들이다. 이 분야는 빠르게 바뀌므로 도입 전에 각 프로젝트의 유지 상태를 확인한다.
@@ -160,6 +170,6 @@ flowchart LR
 - 멀티 에이전트는 여러 AI가 역할을 나눠 일하는 구조다.
 - 흐름은 목표 설정 → 역할 분배 → 병렬 수행 → 결과 통합 → 검토·수정.
 - 역할이 겹치지 않게 나누고, 컨텍스트를 잘 넘기고, 검수 단계를 두는 것이 설계의 핵심이다.
-- 에이전트가 늘면 비용과 지연도 는다. 필요한 만큼만 나눈다.
+- 에이전트가 늘면 비용과 지연도 는다. 필요한 만큼만 나눈다. 파일을 하나씩 읽히면 입력이 호출 횟수의 제곱으로 불어나므로, 필요한 파일은 호출 전에 넣는다.
 
 관련 노트: [[claude-code-guide|Claude Code 활용 가이드]], [[loop-engineering|루프 엔지니어링]], [[design-system-agent-harness|디자인 시스템을 아는 화면 생성 에이전트 설계하기]], [[harness-engineering|프롬프트에서 하네스로]]

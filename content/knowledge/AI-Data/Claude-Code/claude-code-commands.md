@@ -1,18 +1,18 @@
 ---
 title: "Claude Code 명령어·플래그 레퍼런스"
 concept: "Claude Code CLI"
-summary: "Claude Code의 내장 슬래시 명령(세션·맥락·모델·설정·확장·원격·프로젝트), 번들 스킬, 시작 플래그와 하위 명령, 세션을 나누고 옮기는 명령(/branch, /fork, /subtask, /btw, --teleport, /remote-control), /powerup 강좌, 그리고 worktree·예약 작업·원격 제어·코드 리뷰 같은 기능이 어디에 있는지를 한 장의 지도로 정리했다. 명령 이름과 버전은 v2.1.325(2026-11) 기준이다."
+summary: "Claude Code의 내장 슬래시 명령(세션·맥락·모델·설정·확장·원격·프로젝트), 번들 스킬, 시작 플래그와 하위 명령, 세션을 나누고 옮기는 명령(/branch, /fork, /subtask, /btw, --teleport, /remote-control), /powerup 강좌, 그리고 worktree·예약 작업·원격 제어·코드 리뷰 같은 기능이 어디에 있는지를 한 장의 지도로 정리했다. 명령 목록은 2026-12 공식 명령 문서로 맞췄다."
 tags: ["ai", "claude-code", "agentic-coding", "tools", "devtools"]
 source: other
-date: "2026-11-15"
-sources: ["https://github.com/shanraisshan/claude-code-best-practice/blob/main/best-practice/claude-commands.md", "https://github.com/shanraisshan/claude-code-best-practice/blob/main/best-practice/claude-cli-startup-flags.md", "https://github.com/shanraisshan/claude-code-best-practice/blob/main/best-practice/claude-power-ups.md", "https://github.com/shanraisshan/claude-code-best-practice/blob/main/README.md", "https://code.claude.com/docs/en/commands", "https://code.claude.com/docs/en/cli-reference"]
+date: "2026-12-02"
+sources: ["https://github.com/shanraisshan/claude-code-best-practice/blob/main/best-practice/claude-commands.md", "https://github.com/shanraisshan/claude-code-best-practice/blob/main/best-practice/claude-cli-startup-flags.md", "https://github.com/shanraisshan/claude-code-best-practice/blob/main/best-practice/claude-power-ups.md", "https://github.com/shanraisshan/claude-code-best-practice/blob/main/README.md", "https://code.claude.com/docs/en/commands", "https://code.claude.com/docs/en/cli-reference", "https://code.claude.com/docs/en/ship-command"]
 ---
 
-> shanraisshan의 「[claude-code-best-practice](https://github.com/shanraisshan/claude-code-best-practice)」(MIT) 중 명령 문서(2026-11-14, v2.1.325), 시작 플래그 문서(2026-03), power-ups 문서와 README 기능표를 바탕으로 재구성한 노트다. 시작 플래그 문서는 원문이 오래돼 이후 추가된 플래그를 명령 문서·설정 문서로 보충했다.
+> shanraisshan의 「[claude-code-best-practice](https://github.com/shanraisshan/claude-code-best-practice)」(MIT) 중 명령 문서(2026-11-14, v2.1.325), 시작 플래그 문서(2026-03), power-ups 문서와 README 기능표를 바탕으로 재구성한 노트다. 시작 플래그 문서는 원문이 오래돼 이후 추가된 플래그를 명령 문서·설정 문서로 보충했다. 2026-12에 `/ship`, `/steward`, `/plugin-authoring`은 [명령 문서](https://code.claude.com/docs/en/commands)와 [ship 문서](https://code.claude.com/docs/en/ship-command)로 확인했다.
 
 ## 이 노트의 자리
 
-처음 익힐 필수 명령 13개와 단축키는 [[claude-code-guide|Claude Code 활용 가이드]]에 있다. 이 노트는 그 밖의 명령을 찾아보는 사전이다. `/`만 입력하면 지금 쓸 수 있는 명령과 스킬 목록이 뜨고, 내장 명령은 v2.1.325 기준 96개다.
+처음 익힐 필수 명령 13개와 단축키는 [[claude-code-guide|Claude Code 활용 가이드]]에 있다. 이 노트는 자주 찾는 명령을 찾아보는 사전이다. `/`만 입력하면 지금 쓸 수 있는 명령과 스킬 목록이 뜨고, 전체 목록은 [공식 명령 문서](https://code.claude.com/docs/en/commands)가 기준이다.
 
 ## 슬래시 명령
 
@@ -60,7 +60,7 @@ sources: ["https://github.com/shanraisshan/claude-code-best-practice/blob/main/b
 | 명령 | 하는 일 |
 | --- | --- |
 | `/config [key=value]` (`/settings`) | 설정 열기 또는 한 키만 바꾸기(`/config model=sonnet`) |
-| `/permissions` | 허용·거부 규칙, 자동 모드 거부 기록 |
+| `/permissions` | 허용·거부 규칙, 자동 모드 거부 기록. 데스크톱 앱에서는 대화 상자 대신 설정 파일을 직접 고친다 |
 | `/sandbox` | bash 샌드박스 켜기 |
 | `/statusline`, `/theme`, `/output-style`, `/color` | 상태줄, 테마, 출력 스타일(Explanatory·Learning), 세션 색 |
 | `/tui [classic\|fullscreen]` | 렌더러 고르기. `fullscreen`은 깜빡임 없는 전체 화면 렌더링과 마우스 지원, `classic`(v2.1.327 전에는 `default`)은 기존 렌더러 |
@@ -77,6 +77,7 @@ sources: ["https://github.com/shanraisshan/claude-code-best-practice/blob/main/b
 | `/agents` | 서브에이전트는 Claude에게 만들어 달라고 하거나 `.claude/agents/`를 직접 고치라는 안내만 띄운다. 대화형 관리 화면은 v2.1.197까지 있었다 |
 | `/mcp [reconnect\|enable\|disable]` | MCP 서버 상태와 재연결 |
 | `/plugin`, `/reload-plugins`, `/reload-skills` | 플러그인 설치, 재시작 없이 다시 읽기 |
+| `/plugin-authoring` | 모드(mod)를 쓸 참고를 불러 온다. 모드는 Claude Code에 칸, 명령, 도구 호출 규칙을 더하는 확장이다. 모드를 만들어 달라고 하면 Claude가 스스로 부르기도 한다. 내장 플러그인의 스킬이라 `/plugin`에서 끌 수 있다. v2.1.287 이상 |
 | `/chrome`, `/ide` | Chrome 확장·IDE 연결 |
 
 ### 프로젝트와 리뷰
@@ -84,10 +85,14 @@ sources: ["https://github.com/shanraisshan/claude-code-best-practice/blob/main/b
 | 명령 | 하는 일 |
 | --- | --- |
 | `/init` | CLAUDE.md 초안. `CLAUDE_CODE_NEW_INIT=1`이면 스킬·훅까지 대화형으로 |
-| `/code-review [low…max\|ultra] [--fix] [--comment] [--max-findings n]` (`/review`) | diff·PR 리뷰. `ultra`는 클라우드 다중 에이전트 심층 리뷰(`/ultrareview`) |
+| `/code-review [low…max\|ultra] [--fix] [--comment] [--max-findings n]` (`/review`, `/ship:review`) | diff·PR 리뷰. `ultra`는 클라우드 다중 에이전트 심층 리뷰(`/ultrareview`) |
+| `/ship [수준] [pr] [+봇]` | 커밋·푸시하고, PR이 없으면 GitHub PR을 연 뒤 `/code-review`로 리뷰한다. 이어서 이 세션에서 리뷰 피드백과 실패하는 검사를 고쳐 푸시하는 감시(watch)를 연다. `/ship stop`으로 끝낸다. 클라우드 세션에는 없고, 조직 단위 Claude Ship과는 다른 명령이다 |
+| `/steward [pr] [+봇]` (`/ship:steward`) | 이미 열린 내 PR에서 리뷰 없이 감시만 연다. `/steward stop`으로 끝낸다. 조직이 켜 둔 PR Steward와는 다른 명령이다 |
 | `/security-review` | 보안 리뷰 |
 | `/diff` | 변경 보기 |
 | `/team-onboarding` | 지난 30일 사용 기록으로 온보딩 가이드 생성 |
+
+`/ship`과 `/steward`의 감시는 이 컴퓨터에서 내 자격 증명으로 코드를 실행한다. 베이스 브랜치에 머지하거나 내 브랜치에 푸시할 수 있는 사람을 신뢰할 때만 켠다. 세션을 열어 두고 컴퓨터를 깨워 둔 채, 그 PR 브랜치가 체크아웃된 상태에서 돌아간다.
 
 ### 원격
 
@@ -102,7 +107,7 @@ sources: ["https://github.com/shanraisshan/claude-code-best-practice/blob/main/b
 
 ### 진단과 내보내기
 
-`/doctor`(설정 점검), `/bug`(버그 보고), `/release-notes`, `/tasks`(백그라운드 작업), `/copy [N]`, `/export [파일]`.
+`/doctor`(설정 점검), `/bug`(버그 보고), `/release-notes`, `/tasks`(백그라운드 작업), `/copy [N]`, `/export [파일]`(v2.1.327부터 이미 있는 파일은 덮어쓰지 않고 거부한다).
 
 ## 번들 스킬
 
@@ -119,6 +124,9 @@ sources: ["https://github.com/shanraisshan/claude-code-best-practice/blob/main/b
 | `skill-doctor` | 안 쓰는 스킬과 맥락 비용 보고 |
 | `update-config` | `settings.json` 편집 대행 |
 | `claude-api` | Claude API·SDK 코드 작성 |
+| `claude-approvals` | Claude Approvals 정책 파일이나 분류기를 고치고 설명한다. v2.1.331 이상 |
+| `motion` | 브리프를 Claude Motion 애니메이션 아티팩트로 만든다. 데스크톱 앱의 로컬 세션과 Anthropic이 호스팅하는 클라우드 세션에서만 되고, 터미널과 IDE 확장에는 없다. Team·Enterprise에서 Motion 템플릿이 켜져 있어야 한다. v2.1.323 이상 |
+| `whiteboard` | 브리프를 화이트보드 아티팩트로 만든다. 아티팩트가 되는 세션이고 조직이 Whiteboards 템플릿을 켠 경우에만 메뉴에 나온다. v2.1.323 이상 |
 
 ## 시작 플래그
 
@@ -180,7 +188,7 @@ claude -p "summarize this codebase" --output-format=stream-json --verbose --bare
 | 동적 워크플로 | `/workflows`, `ultracode` 키워드, `.claude/workflows/` | 다중 에이전트 워크플로를 작성·실행 |
 | 원격 제어 | `/remote-control` | 폰·웹에서 로컬 세션 조종 |
 | 웹·데스크톱·모바일 | `claude.ai/code`, 데스크톱 Code 탭, iOS·Android Code 탭 | 같은 에이전트를 다른 화면에서 |
-| 코드 리뷰 | GitHub App, `/code-review` | PR이 열리면 에이전트 팀이 버그를 찾는 심층 리뷰 |
+| 코드 리뷰 | GitHub App, `/code-review`, `/ship`, `/steward` | PR 리뷰, 그리고 세션 안에서 피드백과 실패 검사를 고쳐 푸시하는 감시 |
 | GitHub Actions | `.github/workflows/` | CI 안에서 `@claude` |
 | Chrome | `--chrome`, 확장 | 로그인된 실제 브라우저 조작 |
 | 딥 링크 | `claude-cli://open?repo=…&q=…` | 외부에서 프롬프트를 채워 세션 열기 |

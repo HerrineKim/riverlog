@@ -4,11 +4,11 @@ concept: "Kubernetes Workloads"
 summary: "파드의 단계(Pending·Running·Succeeded·Failed·Unknown)와 컨테이너 상태, 재시작 정책, 사이드카·앰버서더·어댑터·초기화 컨테이너 패턴, liveness·readiness·startup 프로브, 그리고 Deployment·ReplicaSet·StatefulSet·DaemonSet·Job·CronJob이 파드를 관리하는 방식과 주요 설정(maxSurge·maxUnavailable, 순차 배포, completions·parallelism, concurrencyPolicy)을 정리한다."
 tags: ["devops", "kubernetes", "container", "infra"]
 source: other
-date: "2026-10-30"
-sources: ["https://github.com/fru1tworld/cs-basic/blob/main/interview/infrastructure/kubernetes.md", "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/", "https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/", "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/", "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/", "https://kubernetes.io/docs/concepts/workloads/controllers/job/", "https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/", "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/"]
+date: "2026-12-02"
+sources: ["https://github.com/fru1tworld/cs-basic/blob/main/interview/infrastructure/kubernetes.md", "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/", "https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/", "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/", "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/", "https://kubernetes.io/docs/concepts/workloads/controllers/job/", "https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/", "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/", "https://younglo.bearblog.dev/agent-substrate-10/"]
 ---
 
-> fru1tworld/cs-basic 모의 면접 질문 목록의 「[Kubernetes](https://github.com/fru1tworld/cs-basic/blob/main/interview/infrastructure/kubernetes.md)」 항목이 묻는 개념을 쿠버네티스 공식 문서로 확인해 정리한 노트다.
+> fru1tworld/cs-basic 모의 면접 질문 목록의 「[Kubernetes](https://github.com/fru1tworld/cs-basic/blob/main/interview/infrastructure/kubernetes.md)」 항목이 묻는 개념을 쿠버네티스 공식 문서로 확인해 정리한 노트다. 대기 시간이 긴 샌드박스를 파드에 붙잡지 않는 구성은 「hyunjun의 bookmarks」에서 고른 Younglo의 「[Agent Substrate 1.0 아키텍처 살펴보기](https://younglo.bearblog.dev/agent-substrate-10/)」(2026-11-16)로 보강했다.
 
 쿠버네티스 구조와 파드의 기본 개념은 [[kubernetes-architecture|쿠버네티스 구조와 핵심 개념]]에 있다. 이 노트는 파드 하나가 어떤 상태를 거치는지, 그리고 워크로드 리소스가 파드를 어떤 규칙으로 만들고 바꾸는지를 다룬다.
 
@@ -291,6 +291,14 @@ spec:
 - CronJob은 드물게 한 일정에 Job을 두 번 만들거나 건너뛸 수 있다. 작업은 **멱등하게** 만든다.
 - `suspend: true`로 일정을 잠시 멈춘다.
 
+## 쉬는 샌드박스는 파드를 붙잡지 않는다
+
+에이전트는 대부분의 시간을 LLM 응답이나 사람 입력을 기다리며 보낸다. 에이전트마다 파드를 두면 그 대기 동안에도 CPU와 메모리를 잡고, 요청마다 파드를 만들면 스케줄링과 이미지 pull이 작업보다 길어진다.
+
+패턴은 워커 파드 풀을 미리 띄우고, 파드 하나 안에서 샌드박스를 여러 개 돌리는 것이다. 쉬기 시작하면 프로세스 메모리와 디스크를 스냅샷으로 저장소에 올리고 자리를 비운다. 요청이 오면 라우터가 응답을 보류한 채 빈 워커에 스냅샷을 풀어 넘긴다. 자리가 없으면 바로 실패하지 않고 다른 샌드박스가 잠들기를 기다리다가, 시간 안에 자리가 없으면 503을 돌려준다.
+
+자주 재우고 깨우는 목록은 쿠버네티스 API에 두지 않는다. API 서버는 객체가 끊임없이 바뀌는 장부로 만들어지지 않았다. 파드를 띄우고 격리하는 일만 쿠버네티스에 두고, 누가 어느 워커에서 자는지는 별도 컨트롤 플레인의 데이터베이스가 가진다. Agent Substrate는 워커 풀과 샌드박스 런타임만 커스텀 리소스(`WorkerPool`, `SandboxConfig`)로 두고, 액터 기록은 그 데이터베이스에 둔다. 스냅샷을 저장하고 되돌리는 일은 노드마다 도는 에이전트가 맡는다.
+
 ## 정리
 
 - 파드 단계는 거친 요약이고, 원인은 컨테이너 상태의 reason과 `kubectl describe`의 이벤트에 있다. Ready 조건이 참인 파드만 트래픽을 받는다.
@@ -298,5 +306,6 @@ spec:
 - 사이드카·앰버서더·어댑터는 파드 안 공유 네트워크·볼륨으로 앱을 고치지 않고 기능을 더한다. 사이드카는 `restartPolicy: Always` 초기화 컨테이너로 만든다.
 - Deployment는 ReplicaSet을 갈아 끼우며 롤링 업데이트하고, maxSurge·maxUnavailable로 속도와 용량을 맞바꾼다.
 - 고정 이름·DNS·저장소가 필요하면 StatefulSet(헤드리스 서비스 필수), 노드마다 하나면 DaemonSet, 끝나는 작업은 Job, 주기 작업은 CronJob이다.
+- 대기 시간이 긴 샌드박스는 파드마다 하나씩 두지 않는다. 워커 파드 안에서 여러 개를 돌리고, 쉬면 스냅샷으로 내린다. 자주 바뀌는 장부는 API 서버 밖에 둔다.
 
 관련 노트: [[kubernetes-architecture|쿠버네티스 구조와 핵심 개념]], [[deployment-strategies|배포 전략]], [[kubernetes-storage-config|쿠버네티스 저장소와 설정]], [[kubernetes-scheduling-resources|쿠버네티스 스케줄링과 자원 관리]], [[kubernetes-operations|쿠버네티스 운영]], [[dockerfile|Dockerfile 작성과 컨테이너의 PID 1]]
