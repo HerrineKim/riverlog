@@ -5,7 +5,7 @@ summary: "코딩 에이전트는 모델 호출 → 도구 호출 → 결과 관�
 tags: ["ai", "llm", "agent", "agentic-coding", "cache", "security"]
 source: other
 date: "2026-11-25"
-sources: ["https://openai.com/index/unrolling-the-codex-agent-loop/", "https://learn.chatgpt.com/codex/sandboxing"]
+sources: ["https://openai.com/index/unrolling-the-codex-agent-loop/", "https://learn.chatgpt.com/codex/sandboxing", "https://learn.chatgpt.com/docs/config-file/environment-variables"]
 ---
 
 > Michael Bolin(OpenAI)의 「[Unrolling the Codex agent loop](https://openai.com/index/unrolling-the-codex-agent-loop/)」(2026.01)을 바탕으로, 샌드박스와 승인 정책은 [Codex 공식 문서](https://learn.chatgpt.com/codex/sandboxing)로 확인해 재구성한 노트다.
@@ -88,6 +88,21 @@ Responses API에는 이전 응답 ID(`previous_response_id`)를 넘겨 서버가
 | **승인 정책** | 샌드박스 경계를 넘는 행동 앞에서 멈추고 묻는다 | `on-request`(경계를 넘을 때 묻는다), `never`(묻지 않는다). 승인 요청을 사람 대신 검토 에이전트에 보내는 설정도 있다 |
 
 샌드박스 권한은 developer 메시지로 모델에게도 알려 준다. 모델이 할 수 없는 일을 미리 알아야 헛된 시도를 줄인다. 다만 이 샌드박스는 **하네스의 내장 셸 도구에만** 적용된다. MCP 서버의 도구는 각 서버가 자기 안전장치를 갖춰야 한다. Claude Code의 권한 모드와 샌드박스 설정은 [[claude-code-settings|Claude Code 설정과 권한 규칙]]에 있다.
+
+## 상태 폴더: CODEX_HOME
+
+하네스는 루프 밖의 상태도 파일로 들고 있다. Codex는 설정(`config.toml`), 로그인 정보(`auth.json`), 로그, 세션 기록, 스킬을 모두 **`CODEX_HOME`** 아래에 둔다. 기본값은 `~/.codex`이고, 환경 변수로 다른 폴더를 지정하면 그 폴더가 상태 루트가 된다. 지정한 폴더는 미리 만들어 두어야 한다.
+
+이 구조 덕분에 **계정을 여러 개** 쓸 수 있다. 사용 한도가 계정마다 따로 잡힐 때 쓰는 방법이다.
+
+| 단계 | 하는 일 |
+| --- | --- |
+| 폴더 만들기 | `mkdir ~/.codex2` |
+| 별칭 | `alias codex2='CODEX_HOME="$HOME/.codex2" codex'`를 셸 설정에 넣는다 |
+| 로그인 | `codex2`로 실행해 다른 계정으로 로그인하면 `~/.codex2/auth.json`이 따로 생긴다 |
+| 공유 | 설정·스킬처럼 두 계정이 같이 쓸 파일은 원래 폴더의 것을 심볼릭 링크로 걸고, `auth.json`만 링크하지 않는다 |
+
+세션 기록까지 링크로 공유하면 두 계정에서 이어 쓰기 편하지만, 두 프로세스가 같은 상태 파일을 동시에 쓰게 되므로 꼭 필요한 것만 공유한다. 프로젝트마다 다른 설정은 상태 폴더를 나누지 않고 프로젝트의 `.codex/config.toml`로 덮어쓰는 편이 단순하다.
 
 ## 정리
 
