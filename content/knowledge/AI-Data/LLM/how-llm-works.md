@@ -1,15 +1,16 @@
 ---
 title: "LLM은 무엇을 하고 왜 작동하나"
 concept: "How LLMs Work"
-summary: "대규모 언어 모델은 '지금까지의 글에 이어질 그럴듯한 다음 토큰'을 하나씩 확률로 고르는 기계다. 다음 토큰 예측, 매개변수 파일과 실행 코드 두 개로 된 모델, 인터넷의 손실 압축으로서의 사전 학습과 환각, 역전 저주, 임베딩, 트랜스포머 내부 구조, 기본 모델에서 어시스턴트로 가는 학습 단계, 스케일링 법칙, 계산 환원 불가능성에서 오는 한계와 이를 보완하는 시스템 2 추론·자기 개선·도구 사용까지 정리한다."
+summary: "대규모 언어 모델은 '지금까지의 글에 이어질 그럴듯한 다음 토큰'을 하나씩 확률로 고르는 기계다. 다음 토큰 예측, 매개변수 파일과 실행 코드 두 개로 된 모델, 인터넷의 손실 압축으로서의 사전 학습과 환각, 역전 저주, 임베딩, 트랜스포머 내부 구조, 기본 모델에서 어시스턴트로 가는 학습 단계, 스케일링 법칙, 계산 환원 불가능성에서 오는 한계와 이를 보완하는 시스템 2 추론·자기 개선·도구 사용, 같은 가중치를 반복해 저장 크기와 계산 깊이를 나누는 루프 트랜스포머까지 정리한다."
 tags: ["ai", "llm", "deep-learning", "nlp", "machine-learning"]
 source: other
-date: "2026-11-15"
-sources: ["https://writings.stephenwolfram.com/2023/02/what-is-chatgpt-doing-and-why-does-it-work/", "https://blog.pragmaticengineer.com/how-does-chatgpt-work/", "https://www.youtube.com/watch?v=zjkBMFhNj_g", "https://bytebytego.com/guides/how-does-chatgpt-work", "https://bytebytego.com/guides/chatgpt-timeline", "https://bytebytego.com/guides/deepseek-1-pager"]
+date: "2026-12-02"
+sources: ["https://writings.stephenwolfram.com/2023/02/what-is-chatgpt-doing-and-why-does-it-work/", "https://blog.pragmaticengineer.com/how-does-chatgpt-work/", "https://www.youtube.com/watch?v=zjkBMFhNj_g", "https://bytebytego.com/guides/how-does-chatgpt-work", "https://bytebytego.com/guides/chatgpt-timeline", "https://bytebytego.com/guides/deepseek-1-pager", "https://tech.channel.io/kr/articles/978765a4"]
 ---
 
 > Stephen Wolfram의 「[What Is ChatGPT Doing … and Why Does It Work?](https://writings.stephenwolfram.com/2023/02/what-is-chatgpt-doing-and-why-does-it-work/)」(2023.02)를 바탕으로, OpenAI Applied 팀이 설명한 「[How does ChatGPT work?](https://blog.pragmaticengineer.com/how-does-chatgpt-work/)」(The Pragmatic Engineer, 2024.04)의 비유와 Andrej Karpathy의 강연 「[Intro to Large Language Models](https://www.youtube.com/watch?v=zjkBMFhNj_g)」(2023.11)를 더해, 추론 모델처럼 그 뒤 바뀐 사실은 2026년 기준으로 고쳐 재구성한 노트다.
 > 보상 모델 단계, 서비스 앞뒤의 모더레이션, MoE·GRPO, 역사는 ByteByteGo의 System Design 101 가이드 「[How does ChatGPT work?](https://bytebytego.com/guides/how-does-chatgpt-work)」, 「[ChatGPT Timeline](https://bytebytego.com/guides/chatgpt-timeline)」, 「[DeepSeek 1-Pager](https://bytebytego.com/guides/deepseek-1-pager)」를 바탕으로 보강했다.
+> 루프 트랜스포머는 「hyunjun의 bookmarks」에서 고른 채널코퍼레이션 기술블로그의 「[LLM의 다음 변곡점: 루프 트랜스포머](https://tech.channel.io/kr/articles/978765a4)」(2026-11-27)로 보강했다.
 
 ## LLM이 하는 일
 
@@ -187,6 +188,37 @@ PPO(Proximal Policy Optimization)는 정책을 한 번에 너무 많이 바꾸�
 
 GRPO처럼 검증 가능한 보상으로 강화 학습을 크게 돌리면, 사람이 쓴 사고 과정 예시 없이도 모델이 긴 추론을 스스로 익힌다. 아래 「자기 개선」의 2단계에 해당한다.
 
+### 루프 트랜스포머: 가중치는 그대로, 깊이만 늘린다
+
+보통의 트랜스포머는 층을 쌓으면 저장할 가중치와 토큰이 거치는 계산이 함께 는다. **루프 트랜스포머(looped transformer)** 는 직렬 층의 일부를 같은 가중치로 여러 번 통과시켜, 파일에 둔 매개변수 수와 계산 깊이를 나눈다.
+
+구간은 보통 셋이다.
+
+| 구간 | 횟수 | 역할 |
+| --- | --- | --- |
+| Prelude | 한 번 | 토큰 임베딩을 내부 표현으로 옮긴다 |
+| Recurrent | r번 | 그 표현을 다듬는다 |
+| Coda | 한 번 | 다음 토큰 예측에 맞게 정리한다 |
+
+유효 깊이는 prelude 층 수 + r × recurrent 층 수 + coda 층 수다. RNN이 같은 가중치를 **토큰 순서**로 반복한다면, 루프는 **한 토큰 안**에서 깊이 방향으로 반복한다.
+
+반복 횟수를 고정하면 학습 때와 다른 횟수에서 성능을 기대하기 어렵다. 학습할 때마다 횟수를 바꾸면, 추론 때 어려운 문제는 더 반복하고 쉬운 문제는 덜 반복할 수 있다.
+
+반복이 길어지면 표현이 원래 입력에서 멀어진다. 매 회차 prelude 출력을 다시 넣는 **입력 재주입(input injection)** 으로 막는다. 합치는 방법은 더하기, 이어 붙인 뒤 선형층, 비율을 학습하는 게이트다. 학습은 루프를 펼쳐 역전파하므로 중간값 메모리가 반복 횟수만큼 늘고, 같은 함수를 반복하면 값이 발산하거나 사라질 수 있다. 정규화와 초기화가 구조를 정하는 일만큼 중요하다.
+
+같은 저장 크기로 계산을 더 깊게 가져가고, 중간 풀이를 토큰으로 쓰지 않는 **잠재 추론(latent reasoning)** 이 된다. 사고 사슬은 풀이를 출력 토큰으로 써서 계산을 늘린다.
+
+한계도 깊이와 함께 온다.
+
+| 한계 | 이유 |
+| --- | --- |
+| KV 캐시 | 반복 구간의 어텐션은 회차마다 K·V가 생긴다. 모두 저장하면 캐시가 반복 횟수만큼 커진다 |
+| 지연 | 토큰 하나가 느려진다. 전체 응답이 빨라지려면 출력 토큰이 그만큼 줄어야 한다 |
+| 지식 | 사실은 주로 가중치에 있다. 반복을 늘려도 지식 용량은 매개변수 수를 넘지 못한다 |
+| 검사 | 풀이가 글에 남지 않아 사고 사슬보다 밖에서 따라가기 어렵다 |
+
+서빙에서 KV 캐시가 메모리를 어떻게 먹는지는 [[llm-serving-at-scale|LLM 서빙의 병목]]에 있다.
+
 ## 서비스로 감싸기: 모더레이션
 
 챗봇 서비스는 모델 하나가 아니다. 모델 앞뒤로 안전 장치를 둔다.
@@ -269,7 +301,7 @@ LLM이 그럴듯한 글을 쓴다는 사실은 기술보다 언어에 대해 더
 
 - LLM은 다음 토큰의 확률을 계산해 하나씩 고르는 반복이다. 온도가 무작위성을 정한다.
 - 확률은 빈도를 세서 얻을 수 없어서, 본 적 없는 조합까지 일반화하는 신경망으로 추정한다.
-- 내부는 임베딩 → 어텐션 블록 × N → 어휘 확률의 순방향 흐름이고, 루프는 바깥에만 있다.
+- 내부는 임베딩 → 어텐션 블록 × N → 어휘 확률의 순방향 흐름이다. 기본 구조에서 루프는 바깥에만 있고, 루프 트랜스포머는 같은 가중치를 깊이 방향으로 반복한다.
 - 모델은 매개변수 파일과 실행 코드 두 개다. 사전 학습은 인터넷의 손실 압축이고, 그래서 환각이 생긴다.
 - 사전 학습으로 지식과 언어의 규칙성을, 사후 학습으로 사람이 원하는 행동을 익힌다. 답을 쓰기보다 비교하기가 쉬워 RLHF가 통한다.
 - 성능은 매개변수 수와 데이터 양의 예측 가능한 함수다(스케일링 법칙).

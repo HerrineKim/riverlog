@@ -1,14 +1,14 @@
 ---
 title: "LLM 서빙의 병목: KV 캐시, 배치, GPU"
 concept: "LLM Serving"
-summary: "LLM을 수억 명에게 서비스할 때 병목은 연산보다 GPU 메모리인 경우가 많다. 어텐션 비용과 KV 캐시, 산술 강도와 배치 크기, GPU 사용률이 속이는 지표인 이유, 지역보다 GPU를 따라가는 배치, 오토스케일이 안 되는 상황을 정리했다. PagedAttention·연속 배치·프롬프트 캐싱 같은 지금의 서빙 기법과 H100·H200·B200의 연산 대비 메모리 대역폭도 다룬다."
+summary: "LLM을 수억 명에게 서비스할 때 병목은 연산보다 GPU 메모리인 경우가 많다. 어텐션 비용과 KV 캐시, 산술 강도와 배치 크기, GPU 사용률이 속이는 지표인 이유, 지역보다 GPU를 따라가는 배치, 오토스케일이 안 되는 상황을 정리했다. PagedAttention·연속 배치, KV·프리픽스·프롬프트 캐시와 답을 저장하는 시맨틱 캐시의 차이, H100·H200·B200의 연산 대비 메모리 대역폭도 다룬다."
 tags: ["ai", "llm", "deep-learning", "architecture", "performance"]
 source: other
-date: "2026-10-20"
-sources: ["https://blog.pragmaticengineer.com/how-does-chatgpt-work/", "https://newsletter.pragmaticengineer.com/p/scaling-chatgpt", "https://docs.vllm.ai/en/latest/design/paged_attention.html", "https://inferencex.semianalysis.com/chips/b200-vs-h200"]
+date: "2026-12-02"
+sources: ["https://blog.pragmaticengineer.com/how-does-chatgpt-work/", "https://newsletter.pragmaticengineer.com/p/scaling-chatgpt", "https://docs.vllm.ai/en/latest/design/paged_attention.html", "https://inferencex.semianalysis.com/chips/b200-vs-h200", "https://whchoi98.github.io/docs/techblog/aiml/llm-serving-four-types-of-caching/"]
 ---
 
-> Gergely Orosz가 OpenAI Applied 엔지니어링을 이끈 Evan Morikawa를 인터뷰한 「[How does ChatGPT work? As explained by the ChatGPT team](https://blog.pragmaticengineer.com/how-does-chatgpt-work/)」(2024.04)와 그 긴 판 「[Scaling ChatGPT: Five Real-World Engineering Challenges](https://newsletter.pragmaticengineer.com/p/scaling-chatgpt)」(2024.02)를 바탕으로, 서빙 기법과 GPU 사양은 2026년 기준으로 확인해 재구성한 노트다.
+> Gergely Orosz가 OpenAI Applied 엔지니어링을 이끈 Evan Morikawa를 인터뷰한 「[How does ChatGPT work? As explained by the ChatGPT team](https://blog.pragmaticengineer.com/how-does-chatgpt-work/)」(2024.04)와 그 긴 판 「[Scaling ChatGPT: Five Real-World Engineering Challenges](https://newsletter.pragmaticengineer.com/p/scaling-chatgpt)」(2024.02)를 바탕으로, 서빙 기법과 GPU 사양은 2026년 기준으로 확인해 재구성한 노트다. 캐시 네 겹은 「hyunjun의 bookmarks」에서 고른 Woo Hyung Choi의 「[LLM 서빙의 캐시 4가지](https://whchoi98.github.io/docs/techblog/aiml/llm-serving-four-types-of-caching/)」(2026-11-27)로 보강했다.
 
 ## 답 하나가 나오기까지
 
@@ -65,8 +65,33 @@ GPU가 일하는 속도는 두 가지 중 느린 쪽에 묶인다. 연산 장치
 | --- | --- |
 | **PagedAttention** (vLLM) | KV 캐시를 운영체제의 가상 메모리처럼 고정 크기 블록으로 나눠 필요할 때 할당한다. 연속 공간을 미리 잡지 않아 메모리 낭비가 줄고 배치를 키울 수 있다 |
 | **연속 배치**(continuous batching) | 배치 전체가 끝나기를 기다리지 않고, 요청 하나가 끝나는 즉시 새 요청을 끼워 넣는다 |
-| **접두사 캐싱**(prefix caching) | 같은 시스템 프롬프트·문서로 시작하는 요청끼리 KV 블록을 공유해 prefill을 건너뛴다. API 제공자의 **프롬프트 캐싱**이 같은 원리로 반복되는 앞부분의 비용과 지연을 줄인다 |
+| **접두사 캐싱**(prefix caching) | 같은 앞부분으로 시작하는 요청끼리 KV 블록을 공유해 prefill을 건너뛴다. 제공자 API의 프롬프트 캐시도 KV를 재사용하지만, 응답 문장을 저장하는 시맨틱 캐시와는 다르다 |
 | **양자화** | 가중치를 FP8·FP4처럼 적은 비트로 저장해 메모리와 대역폭을 아낀다 |
+
+## 캐시 네 겹
+
+이름이 모두 캐시지만 저장하는 것이 다르다. 앞의 셋은 모델이 프롬프트를 읽으며 만든 K·V를 저장하고, 그 값을 다시 쓸 수 있는 범위만 다르다. 답은 매번 새로 만들고 출력 토큰도 그대로 비용이 든다. 시맨틱 캐시만 완성된 응답 텍스트를 저장하고, 질문이 비슷하면 모델을 호출하지 않는다.
+
+| 캐시 | 저장하는 것 | 범위 | 다시 쓰는 조건 |
+| --- | --- | --- | --- |
+| KV 캐시 | 레이어별 K, V | 요청 하나 안 | 같은 요청의 앞 토큰 |
+| 프리픽스 캐시 | 끝난 요청의 KV 블록 | 추론 엔진 하나 | 앞에서부터 토큰이 정확히 같음 |
+| 프롬프트 캐시 | KV와 그 해시 | 제공자 API, 캐시가 살아있는 동안 | 캐시 지점까지 정확히 같음 |
+| 시맨틱 캐시 | 질문 임베딩과 응답 텍스트 | 애플리케이션 | 유사도가 임계값 이상 |
+
+네 가지는 하나를 고르는 선택지가 아니다. 시맨틱 캐시를 놓친 요청은 모델로 가고, 그 앞부분은 프리픽스 캐시나 프롬프트 캐시가, 토큰을 만드는 동안에는 KV 캐시가 일한다. 앞부분을 안정시키는 운영 규칙은 [[harness-engineering|프롬프트에서 하네스로]]의 KV 캐시 절에 있다.
+
+| 자주 하는 오해 | 실제 |
+| --- | --- |
+| 프롬프트 캐시를 켜면 같은 질문에 저장된 답이 온다 | 답은 새로 생성된다. 저장된 응답은 시맨틱 캐시의 일이다 |
+| 앞부분 중간이 조금 달라도 뒷부분은 재사용된다 | 달라진 토큰의 블록부터 뒤는 전부 다시 계산한다 |
+| 프리픽스가 맞으면 답 전체가 빨라진다 | 줄어드는 것은 첫 토큰까지의 시간이다. 토큰을 만드는 속도는 그대로다 |
+| 서버를 늘려도 적중률은 같다 | KV는 그 요청을 처리한 서버에 남는다. 다음 요청이 다른 서버로 가면 빗나간다 |
+| 시맨틱 캐시는 임계값만 높이면 안전하다 | 틀린 적중이 줄 뿐 없어지지 않고, 적중률도 같이 내려간다 |
+
+시맨틱 캐시의 함정은 임베딩 유사도가 뜻의 반대를 가리지 못한다는 점이다. 한 측정에서 「비활성화 방법」을 묻는 질문이, 저장된 「활성화 방법」 질문과, 같은 뜻을 다르게 쓴 질문보다 더 가까웠다. Titan Text Embeddings V2에서는 0.71 대 0.48, Cohere Embed v4에서는 0.93 대 0.82였다. 그 여덟 질문에서는 맞는 것만 적중시키는 임계값이 두 모델 모두에 없었다. 질문 수가 작아 일반 정확도는 아니지만, 임계값만으로는 반대 질문을 막지 못한다. 같은 질문이 반복되고 답이 잘 안 바뀌는 곳에 두고, 제품·리전·사용자처럼 적중 대상을 좁히고, 적중한 응답을 표본으로 대조한다. 적중률만 보면 틀린 답이 보이지 않는다.
+
+서버를 나눌 때는 같은 세션을 같은 서버로 붙이거나, 서버들이 KV를 나눠 쓰는 공유 캐시가 필요하다. 요청에 구분 값을 넣어 같은 값을 가진 요청끼리만 KV를 재사용하게 하면, 다른 사용자와 캐시를 나누고 응답 시간으로 내용을 추측하는 쪽도 줄일 수 있다.
 
 ## 지표: GPU 사용률이 속인다
 
@@ -106,5 +131,6 @@ GPU 공급이 수요를 따라가지 못하면 여러 지역·데이터 센터�
 - 배치 크기로 산술 강도를 채우고, 배치와 KV 캐시 사이의 균형을 맞춘다.
 - GPU 사용률 대신 배치 크기와 KV 캐시 사용률을 본다.
 - GPU가 모자라면 오토스케일도 엣지 배치도 통하지 않는다. 남는 길은 효율이다.
+- KV·프리픽스·프롬프트 캐시는 계산을 저장하고 답은 새로 만든다. 저장된 응답을 돌려주는 것은 시맨틱 캐시뿐이고, 비슷한 질문이 반대 뜻일 수 있다.
 
 관련 노트: [[how-llm-works|LLM은 무엇을 하고 왜 작동하나]], [[harness-engineering|프롬프트에서 하네스로: 에이전틱 패턴의 진화]], [[scale-and-intelligence-utility|스케일과 지능 유틸리티]], [[cache-friendly-code|캐시를 고려한 코드]], [[web-scalability-components|웹 확장성의 구성 요소: 한 장으로 보는 웹 아키텍처]], [[ml-model-serving|머신러닝 모델 서빙]], [[training-vs-inference|딥러닝 학습과 추론]]

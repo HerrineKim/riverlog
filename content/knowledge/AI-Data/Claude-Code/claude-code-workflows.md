@@ -4,11 +4,11 @@ concept: "Agentic Dev Workflow"
 summary: "코딩 에이전트로 기능을 만드는 워크플로를 비교한다. 단계마다 게이트를 둔 RPI(Research → Plan → Implement), 지시 예산(약 150~200개)과 dumb zone(맥락 약 40%) 때문에 RPI를 일곱 단계로 쪼갠 CRISPY와 「계획 말고 코드를 읽어라」, grill-me → PRD(목적지) → 수직 슬라이스 칸반(여정) → AFK Ralph 루프 → clear 후 리뷰 → 사람 QA로 이어지는 흐름, Claude와 Codex로 계획·검토·구현·검증을 나누는 교차 모델 워크플로, 공유 작업 목록으로 협업하는 에이전트 팀, /goal·/loop·/schedule, 그리고 공개 워크플로 12종의 공통 골격을 정리했다."
 tags: ["ai", "claude-code", "agentic-coding", "agent", "context-engineering"]
 source: other
-date: "2026-11-15"
-sources: ["https://github.com/shanraisshan/claude-code-best-practice/blob/main/development-workflows/rpi/rpi-workflow.md", "https://github.com/shanraisshan/claude-code-best-practice/blob/main/development-workflows/cross-model-workflow/cross-model-workflow.md", "https://github.com/shanraisshan/claude-code-best-practice/blob/main/agent-teams/agent-teams-prompt.md", "https://github.com/shanraisshan/claude-code-best-practice/blob/main/implementation/claude-goal-implementation.md", "https://github.com/shanraisshan/claude-code-best-practice/blob/main/implementation/claude-scheduled-tasks-implementation.md", "https://youtu.be/YwZR6tc7qYg", "https://youtu.be/-QFHIoCo-Ko", "https://github.blog/ai-and-ml/generative-ai/spec-driven-development-with-ai-get-started-with-a-new-open-source-toolkit/", "https://kiro.dev/blog/general-availability/", "https://www.thoughtworks.com/radar/techniques/spec-driven-development"]
+date: "2026-12-02"
+sources: ["https://github.com/shanraisshan/claude-code-best-practice/blob/main/development-workflows/rpi/rpi-workflow.md", "https://github.com/shanraisshan/claude-code-best-practice/blob/main/development-workflows/cross-model-workflow/cross-model-workflow.md", "https://github.com/shanraisshan/claude-code-best-practice/blob/main/agent-teams/agent-teams-prompt.md", "https://github.com/shanraisshan/claude-code-best-practice/blob/main/implementation/claude-goal-implementation.md", "https://github.com/shanraisshan/claude-code-best-practice/blob/main/implementation/claude-scheduled-tasks-implementation.md", "https://youtu.be/YwZR6tc7qYg", "https://youtu.be/-QFHIoCo-Ko", "https://github.blog/ai-and-ml/generative-ai/spec-driven-development-with-ai-get-started-with-a-new-open-source-toolkit/", "https://kiro.dev/blog/general-availability/", "https://www.thoughtworks.com/radar/techniques/spec-driven-development", "https://code.claude.com/docs/en/scheduled-tasks"]
 ---
 
-> shanraisshan의 「[claude-code-best-practice](https://github.com/shanraisshan/claude-code-best-practice)」(MIT)의 RPI·교차 모델·에이전트 팀 문서와 README 워크플로 비교표, 그리고 거기 실린 Dex Horthy의 「Everything We Got Wrong About Research-Plan-Implement」(MLOps Community, 2026.03)와 Matt Pocock의 「Full Walkthrough: Workflow for AI Coding」(2026.04) 강연 녹취를 바탕으로 재구성한 노트다. 모델 이름은 각 문서 시점(2026.03) 기준이다.
+> shanraisshan의 「[claude-code-best-practice](https://github.com/shanraisshan/claude-code-best-practice)」(MIT)의 RPI·교차 모델·에이전트 팀 문서와 README 워크플로 비교표, 그리고 거기 실린 Dex Horthy의 「Everything We Got Wrong About Research-Plan-Implement」(MLOps Community, 2026.03)와 Matt Pocock의 「Full Walkthrough: Workflow for AI Coding」(2026.04) 강연 녹취를 바탕으로 재구성한 노트다. 모델 이름은 각 문서 시점(2026.03) 기준이다. `/loop`의 만료는 [예약 작업 문서](https://code.claude.com/docs/en/scheduled-tasks)(2026-12)로 확인했다.
 
 ## 워크플로가 필요한 이유
 
@@ -178,7 +178,7 @@ CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1 claude
 | 장치 | 기준 | 동작 |
 | --- | --- | --- |
 | `/goal <조건>` | **조건** | 조건이 충족될 때까지 턴을 넘어 계속 일한다. 충족 여부는 별도의 작은 모델(Haiku)이 매 턴 판정한다. `/goal clear`로 해제 |
-| `/loop <간격> <프롬프트>` | **시간**(세션 안) | `/loop 5m /simplify`처럼 주기 실행. 최소 단위 1분, 반복 작업은 며칠 뒤 자동 만료, Claude를 끄면 멈춘다. 간격을 생략하면 모델이 스스로 속도를 정한다 |
+| `/loop <간격> <프롬프트>` | **시간**(세션 안) | `/loop 5m /simplify`처럼 주기 실행. 최소 간격 1분. 간격을 생략하면 회차마다 1분에서 1시간 사이로 다음 대기를 정한다. 취소하지 않은 반복 작업은 만든 지 30일 뒤 마지막으로 한 번 돌고 사라진다. v2.1.330보다 앞에서 만든 반복 작업은 7일 한도를 유지한다. 세션이 꺼져 있으면 그 사이에는 실행되지 않는다 |
 | `/schedule` | **시간**(클라우드) | 기기가 꺼져도 도는 예약 작업(routines) |
 | Stop 훅 | **결정적 검사** | 턴이 끝날 때 「테스트가 통과하지 않으면 계속하라」를 돌려준다([[claude-code-hooks\|Claude Code 훅]]) |
 | 자동 모드 | 도구 호출 단위 권한 | 끊김 없이 돌게 할 뿐 목표를 정하지는 않는다 |

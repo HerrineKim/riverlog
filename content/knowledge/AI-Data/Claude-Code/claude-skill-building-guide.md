@@ -4,11 +4,11 @@ concept: "Claude Skills"
 summary: "Anthropic의 스킬 제작 가이드 요점: 3단계 프로그레시브 디스클로저, 트리거를 담은 description과 when_to_use, 폴더·이름 규칙, Claude Code 프론트매터 필드 전체, 모노레포에서 스킬을 찾는 규칙, 스킬의 아홉 가지 유형과 gotchas 중심 작성법, 테스트와 증상별 대응, 스킬 목록을 출처별로 재고 skillOverrides·enabledPlugins로 줄이는 법(claude.ai 사본은 `이름@inline`으로 끔), 배포 방식과 팀 공용 스킬 패키지화·사내 마켓플레이스, 실전 패턴 5가지."
 tags: ["ai", "llm", "claude-code", "skills", "mcp", "agent"]
 source: other
-date: "2026-12-01"
+date: "2026-12-02"
 sources: ["https://riverkim.kr/328", "https://agentskills.io/specification", "https://code.claude.com/docs/en/skills", "https://code.claude.com/docs/en/mcp", "https://code.claude.com/docs/en/settings-reference", "https://github.com/shanraisshan/claude-code-best-practice/blob/main/best-practice/claude-skills.md", "https://github.com/shanraisshan/claude-code-best-practice/blob/main/reports/claude-skills-for-larger-mono-repos.md", "https://github.com/shanraisshan/claude-code-best-practice/blob/main/tips/claude-thariq-tips-17-mar-26.md"]
 ---
 
-> baho.dev의 글 「[Anthropic의 스킬 가이드를 읽혔다: 챕터별 핵심 정리](https://baho.dev/blog/anthropic-skill-guide/)」(Jihye Song, 2026.02)를 요약·재구성한 노트다. 원 자료는 Anthropic이 공개한 PDF 「The Complete Guide to Building Skills for Claude」이고, 형식 규칙은 [Agent Skills 명세](https://agentskills.io/specification)와 [Claude Code 스킬 문서](https://code.claude.com/docs/en/skills)로 확인했다. 공식 예제는 [anthropics/skills](https://github.com/anthropics/skills) 저장소에 있다. 프론트매터 필드·모노레포 로딩·스킬 유형은 shanraisshan의 「[claude-code-best-practice](https://github.com/shanraisshan/claude-code-best-practice)」(MIT, 2026-11 v2.1.325 기준)와 거기 정리된 Thariq(Anthropic)의 스킬 글(2026.03)로 보강했다. 스킬 목록 줄이기는 [MCP 문서](https://code.claude.com/docs/en/mcp)와 [설정 레퍼런스](https://code.claude.com/docs/en/settings-reference), 그리고 직접 확인한 동작으로 썼다.
+> baho.dev의 글 「[Anthropic의 스킬 가이드를 읽혔다: 챕터별 핵심 정리](https://baho.dev/blog/anthropic-skill-guide/)」(Jihye Song, 2026.02)를 요약·재구성한 노트다. 원 자료는 Anthropic이 공개한 PDF 「The Complete Guide to Building Skills for Claude」이고, 형식 규칙은 [Agent Skills 명세](https://agentskills.io/specification)와 [Claude Code 스킬 문서](https://code.claude.com/docs/en/skills)로 확인했다. 공식 예제는 [anthropics/skills](https://github.com/anthropics/skills) 저장소에 있다. 프론트매터 필드·모노레포 로딩·스킬 유형은 shanraisshan의 「[claude-code-best-practice](https://github.com/shanraisshan/claude-code-best-practice)」(MIT, 2026-11 v2.1.325 기준)와 거기 정리된 Thariq(Anthropic)의 스킬 글(2026.03)로 보강했다. 스킬 목록 줄이기는 [MCP 문서](https://code.claude.com/docs/en/mcp)와 [설정 레퍼런스](https://code.claude.com/docs/en/settings-reference), 그리고 직접 확인한 동작으로 썼다. 2026-12에 `model`과 `effort`가 직접 호출, 자동 호출, `context: fork`에서 어떻게 적용되는지는 [Claude Code 스킬 문서](https://code.claude.com/docs/en/skills)로 다시 확인했다.
 
 ## 스킬의 구조: 3단계 프로그레시브 디스클로저
 
@@ -75,7 +75,8 @@ your-skill/
 | `disable-model-invocation` | `true`면 Claude가 스스로 부르지 못한다. 배포처럼 파괴적인 스킬에 쓴다. 서브에이전트 프리로드나 예약 작업 프롬프트로도 실행되지 않는다 |
 | `user-invocable` | `false`면 `/` 메뉴에서 숨긴다. 에이전트에 프리로드할 배경지식용 |
 | `allowed-tools`, `disallowed-tools` | 스킬을 부른 턴 동안 묻지 않고 쓸 도구, 빼 둘 도구(예: 백그라운드 루프에서 `AskUserQuestion` 차단). 다음 메시지에서 풀린다 |
-| `model`, `effort` | 이번 턴만 다른 모델·추론 강도로 |
+| `model` | `/이름`으로 직접 부른 턴의 모델. Claude가 스킬을 스스로 부르면 세션 모델이 유지된다. `context: fork`이면 그 호출의 서브에이전트 모델. 값은 `/model`과 같고 `inherit`는 지금 모델 |
+| `effort` | 이번 턴의 남은 구간에만 적용되고 세션 effort를 덮는다. 환경변수 `CLAUDE_CODE_EFFORT_LEVEL`은 덮지 못한다. `context: fork`이면 서브에이전트의 effort |
 | `context: fork`, `agent`, `background` | 격리된 서브에이전트에서 돌리고 메인 맥락은 최종 결과만 받는다. `agent`로 서브에이전트 종류(기본 `general-purpose`)를 정하고, `background: false`면 같은 턴에서 결과를 기다린다 |
 | `hooks` | 스킬을 부를 때 등록되어 세션 끝까지 유지되는 훅 |
 | `paths` | 글롭. 맞는 파일을 다룰 때만 자동 활성 |

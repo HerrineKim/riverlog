@@ -4,11 +4,11 @@ concept: "Harness Engineering"
 summary: "AI 개발의 중심은 프롬프트 엔지니어링(무엇을 말할까) → 컨텍스트 엔지니어링(무엇을 보여 줄까) → 하네스 엔지니어링(어떤 시스템을 만들까)으로 옮겨 왔다. 엔지니어링의 엄밀함은 사라지지 않고 위치만 옮긴다. 각 단계의 핵심 기법(CoT·ReAct·플로우 엔지니어링, Write/Select/Compress/Isolate, KV 캐시, 하네스 2×2), 실전 사례, 프롬프트로 흉내 낼 수 없는 하네스의 능력, 치명적 삼요소와 2의 규칙을 정리한다."
 tags: ["ai", "llm", "agent", "agentic-coding", "prompting", "context-engineering"]
 source: other
-date: "2026-11-15"
-sources: ["https://bits-bytes-nn.github.io/insights/agentic-ai/2026/04/05/evolution-of-ai-agentic-patterns-en.html", "https://arxiv.org/abs/2401.08500", "https://github.com/shanraisshan/claude-code-best-practice/blob/main/reports/why-harness-is-important.md"]
+date: "2026-12-02"
+sources: ["https://bits-bytes-nn.github.io/insights/agentic-ai/2026/04/05/evolution-of-ai-agentic-patterns-en.html", "https://arxiv.org/abs/2401.08500", "https://github.com/shanraisshan/claude-code-best-practice/blob/main/reports/why-harness-is-important.md", "https://whchoi98.github.io/docs/techblog/aiml/decision-models-ragtruth-hallucination-test"]
 ---
 
-> Jonas Kim의 「[From Prompts to Harnesses: Four Years of AI Agentic Patterns](https://bits-bytes-nn.github.io/insights/agentic-ai/2026/04/05/evolution-of-ai-agentic-patterns-en.html)」(2026.04)를 바탕으로, 플로우 엔지니어링은 AlphaCodium 논문 「[Code Generation with AlphaCodium: From Prompt Engineering to Flow Engineering](https://arxiv.org/abs/2401.08500)」(2024.01)으로 확인해 재구성한 노트다. 「결국 다 프롬프트 아닌가」에 대한 답은 shanraisshan의 「[claude-code-best-practice](https://github.com/shanraisshan/claude-code-best-practice)」(MIT)의 하네스 리포트로 보강했다.
+> Jonas Kim의 「[From Prompts to Harnesses: Four Years of AI Agentic Patterns](https://bits-bytes-nn.github.io/insights/agentic-ai/2026/04/05/evolution-of-ai-agentic-patterns-en.html)」(2026.04)를 바탕으로, 플로우 엔지니어링은 AlphaCodium 논문 「[Code Generation with AlphaCodium: From Prompt Engineering to Flow Engineering](https://arxiv.org/abs/2401.08500)」(2024.01)으로 확인해 재구성한 노트다. 「결국 다 프롬프트 아닌가」에 대한 답은 shanraisshan의 「[claude-code-best-practice](https://github.com/shanraisshan/claude-code-best-practice)」(MIT)의 하네스 리포트로 보강했다. 닫힌 보기의 판정은 「hyunjun의 bookmarks」에서 고른 Woo Hyung Choi의 「[결정 모델 소개와 오픈소스 8종의 환각 탐지 테스트](https://whchoi98.github.io/docs/techblog/aiml/decision-models-ragtruth-hallucination-test)」(2026-11-24)로 보강했다.
 
 ## 세 단계와 하나의 원칙
 
@@ -137,7 +137,7 @@ Andrew Ng이 정리한 실무 프레임워크다.
 
 ### KV 캐시 적중률이 운영 지표다
 
-LLM은 토큰마다 어텐션의 Key·Value를 계산한다. 요청의 **앞부분(prefix)이 이전 요청과 같으면** 그 부분은 캐시를 재사용한다. 캐시를 읽는 토큰은 일반 입력보다 훨씬 싸다(Claude API에서는 기본 입력 단가의 10분의 1). 반대로 **앞부분의 토큰 하나만 바뀌어도 그 뒤 캐시가 전부 무효**가 된다. 서버 쪽에서 KV 캐시가 GPU 메모리를 어떻게 차지하는지는 [[llm-serving-at-scale|LLM 서빙의 병목]]에 있다.
+LLM은 토큰마다 어텐션의 Key·Value를 계산한다. 요청의 **앞부분(prefix)이 이전 요청과 같으면** 그 부분은 캐시를 재사용한다. 캐시를 읽는 토큰은 일반 입력보다 훨씬 싸다(Claude API에서는 기본 입력 단가의 10분의 1). 반대로 **앞부분의 토큰 하나만 바뀌어도 그 뒤 캐시가 전부 무효**가 된다. 서버 쪽에서 KV 캐시가 GPU 메모리를 어떻게 차지하는지, 프롬프트 캐시와 답을 저장하는 시맨틱 캐시가 어떻게 다른지는 [[llm-serving-at-scale|LLM 서빙의 병목]]에 있다.
 
 ```mermaid
 flowchart TB
@@ -240,6 +240,14 @@ flowchart TB
 | 랄프(Ralph) 루프 | PRD를 정의하고, 모든 항목이 끝날 때까지 코딩 에이전트를 반복 실행. 매 반복은 깨끗한 컨텍스트로 시작하고 상태는 git 기록·`progress.txt`·`prd.json`에 둔다 | 기억을 컨텍스트 창이 아니라 **파일 시스템**에 둔다. 컴파일·테스트·린트처럼 프로그램으로 검증 가능한 검사가 많을수록 오래 자율로 돈다 |
 
 자율 루프 설계는 [[loop-engineering|루프 엔지니어링]], 생성·검증 루프를 디자인 시스템에 적용한 예는 [[design-system-agent-harness|디자인 시스템을 아는 화면 생성 에이전트 설계하기]]에 있다.
+
+### 닫힌 보기의 판정은 생성일 필요가 없다
+
+라우팅, 가드레일, 도구 선택, 답변이 문서에 근거하는지를 확인처럼 답이 정해진 보기 안에 있으면, 문장을 생성하는 모델을 한 번 더 부를 필요가 없다. **결정 모델(decision model)** 은 글을 쓰지 않는다. 상태와 질문과 보기를 받아 순방향 계산 한 번으로 보기마다 확률을 돌려준다. 질문 형태는 예 또는 아니오, 보기 가운데 고르기, 척도다.
+
+확률이라고 0.5에서 자르면 안 된다. RAGTruth 답변으로 환각을 가리는 한 비교에서, 시험한 모델 여덟 개 모두 0.5 기준이 데이터에 맞춘 임계값보다 정확도가 낮았고, 맞춘 임계값은 모델마다 0.09에서 0.95까지 벌어졌다. 같은 판단을 부정형으로 물으면 예와 아니오가 뒤집혀야 하는데, 여덟 모델 중 셋은 AUC가 0.5 아래로 떨어져 점수가 같은 방향으로 나왔다. 문구와 임계값은 모델마다 확인한다.
+
+생성 모델로 판정하는 LLM-as-judge는 위 사분면의 추론형 피드백에 남고, 보기가 닫혀 있으면 결정 모델이 그 호출을 대신할 수 있다.
 
 ### 보안: 치명적 삼요소와 2의 규칙
 
