@@ -1,10 +1,10 @@
 ---
 title: "Claude 스킬 만들기 가이드"
 concept: "Claude Skills"
-summary: "Anthropic의 스킬 제작 가이드 요점: 3단계 프로그레시브 디스클로저, 트리거를 담은 description과 when_to_use, 폴더·이름 규칙, Claude Code 프론트매터 필드 전체, 모노레포에서 스킬을 찾는 규칙, 스킬의 아홉 가지 유형과 gotchas 중심 작성법, 테스트와 증상별 대응, 스킬 목록을 출처별로 재고 skillOverrides로 줄이는 법, 배포 방식과 팀 공용 스킬 패키지화·사내 마켓플레이스, 실전 패턴 5가지."
+summary: "Anthropic의 스킬 제작 가이드 요점: 3단계 프로그레시브 디스클로저, 트리거를 담은 description과 when_to_use, 폴더·이름 규칙, Claude Code 프론트매터 필드 전체, 모노레포에서 스킬을 찾는 규칙, 스킬의 아홉 가지 유형과 gotchas 중심 작성법, 테스트와 증상별 대응, 스킬 목록을 출처별로 재고 skillOverrides·enabledPlugins로 줄이는 법(claude.ai 사본은 `이름@inline`으로 끔), 배포 방식과 팀 공용 스킬 패키지화·사내 마켓플레이스, 실전 패턴 5가지."
 tags: ["ai", "llm", "claude-code", "skills", "mcp", "agent"]
 source: other
-date: "2026-11-24"
+date: "2026-12-01"
 sources: ["https://riverkim.kr/328", "https://agentskills.io/specification", "https://code.claude.com/docs/en/skills", "https://code.claude.com/docs/en/mcp", "https://code.claude.com/docs/en/settings-reference", "https://github.com/shanraisshan/claude-code-best-practice/blob/main/best-practice/claude-skills.md", "https://github.com/shanraisshan/claude-code-best-practice/blob/main/reports/claude-skills-for-larger-mono-repos.md", "https://github.com/shanraisshan/claude-code-best-practice/blob/main/tips/claude-thariq-tips-17-mar-26.md"]
 ---
 
@@ -155,8 +155,9 @@ your-skill/
 | 출처 | 목록에 보이는 이름 | 줄이는 법 |
 | --- | --- | --- |
 | 전역·프로젝트 스킬 폴더 | `이름` | 폴더(링크)를 뺀다. 한 번만 쓸 때는 `SKILL.md` 경로를 직접 읽히면 된다 |
-| 플러그인 | `플러그인:스킬` | 플러그인을 끈다(`/plugin`, `enabledPlugins`) |
-| claude.ai에서 동기화된 개인 스킬·플러그인 | `anthropic-skills:이름`, `플러그인:스킬` | claude.ai 설정에서 지우거나 끈다. 전역 스킬을 claude.ai에도 올려 두면 같은 스킬이 두 번 실리므로 사본 쪽을 `skillOverrides`로 숨긴다 |
+| 플러그인 | `플러그인:스킬` | 플러그인을 끈다(`/plugin`, `enabledPlugins`). 플러그인 안의 스킬 하나만 `skillOverrides`로 끌 수는 없다 |
+| claude.ai 스킬 화면에서 올린 개인 스킬 | `anthropic-skills:이름` | claude.ai에서 지우거나, `skillOverrides`로 숨긴다 |
+| claude.ai 플러그인 화면에서 올린 개인 플러그인 | `플러그인:스킬` | claude.ai에서 지우거나, `enabledPlugins`에서 `"플러그인@inline": false`로 끈다(아래 「claude.ai 사본 끄기」) |
 | MCP 서버 | `서버:항목` | 서버를 지우거나, 항목별로 `skillOverrides`를 쓴다 |
 
 ### 재는 법
@@ -189,14 +190,39 @@ MCP 서버가 올리는 항목은 헤드리스(`-p`) 세션의 init 목록에 �
 
 - `"off"`는 목록에서 숨기고, `"name-only"`는 설명 없이 이름만 남기고, `"user-invocable-only"`는 `/이름`으로만 부를 수 있게 한다(값 전체는 [[claude-code-settings|Claude Code 설정과 권한 규칙]]). `/skills`에서 Space로 바꾸면 `.claude/settings.local.json`에 같은 형식으로 저장된다.
 - 와일드카드와 접두사 매칭이 없다. 항목이 많으면 이름 목록에서 설정을 생성하는 스크립트를 둔다.
-- claude.ai에서 동기화된 사본(`anthropic-skills:이름`)에도 적용된다. 전역 스킬을 claude.ai에도 올려 쓴다면 사본 쪽 이름을 `"off"`로 두어, claude.ai에서는 그대로 쓰면서 Claude Code 목록의 중복만 없앨 수 있다.
+- claude.ai 스킬 화면에서 올린 사본(`anthropic-skills:이름`)에도 적용된다. 전역 스킬을 claude.ai에도 올려 쓴다면 사본 쪽 이름을 `"off"`로 두어, claude.ai에서는 그대로 쓰면서 Claude Code 목록의 중복만 없앨 수 있다.
 - MCP 서버가 올린 항목에도 적용된다(문서에는 없고 Claude Code 2.1.331에서 동작을 확인). 서버는 유지한 채 그 서버의 항목만 끄는 서버 단위 설정은 없다. 예를 들어 front-end-checklist MCP 서버는 규칙 386개를 리소스로 내려보내 목록에 `front-end-checklist:<규칙>`이 그만큼 실리는데, 규칙마다 `"off"`를 쓰면 MCP 도구는 그대로 쓰면서 목록에서만 뺄 수 있다.
+- **플러그인 안의 스킬(`플러그인:스킬`)에는 적용되지 않는다**(Claude Code 2.1.331에서 확인). `"플러그인:스킬": "off"`도, `"plugin:플러그인:스킬": "off"`도 목록에서 빠지지 않는다. 플러그인 스킬은 플러그인 단위로 끈다.
+
+### claude.ai 사본 끄기
+
+claude.ai에 올린 개인 스킬은 Claude Code에도 내려온다. 같은 스킬을 전역 스킬 폴더에도 두면 목록에 두 번 실린다. 어느 화면에서 올렸느냐에 따라 내려오는 모양과 끄는 법이 다르다.
+
+| 올린 곳 | Claude Code에 내려오는 모양 | 끄는 법 |
+| --- | --- | --- |
+| claude.ai 스킬 화면 | 스킬 `anthropic-skills:이름` | `skillOverrides`에 `"anthropic-skills:이름": "off"` |
+| claude.ai 플러그인 화면(`claude.ai/plugins`) | 플러그인 `이름`, 스킬은 `이름:스킬` | `enabledPlugins`에 `"이름@inline": false` |
+
+- 데스크톱 앱은 claude.ai 플러그인을 Code 세션을 열 때마다 SDK `initialize` 요청의 `plugins`로 넘긴다. 이렇게 세션에 직접 넘긴 플러그인은 마켓플레이스가 없어 id가 `이름@inline`이 된다. `claude --plugin-dir`로 넘긴 플러그인도 같다.
+- `~/.claude/settings.json`의 `enabledPlugins`에 `"이름@inline": false`를 적으면 데스크톱 앱이 연 세션에서도 꺼진다. claude.ai 채팅에서는 그대로 쓴다.
+- id는 **이름만** 본다. 이름이 같은 다른 플러그인도 함께 꺼진다. 예를 들어 직접 올린 `design`을 끄면 Anthropic이 주는 `design` 플러그인도 꺼진다. `--plugin-dir`로 시험하는 플러그인도 이름이 같으면 꺼진다.
+- `이름@synced`처럼 다른 접미사를 붙이면 아무것도 꺼지지 않는다. 끌 이름은 claude.ai에 올린 플러그인 이름 그대로다. macOS 데스크톱 앱이 받아 둔 목록은 `~/Library/Application Support/Claude/local-agent-mode-sessions/` 아래 `rpm/manifest.json`에 있다.
+- 터미널에서 연 `claude`에는 데스크톱 앱이 플러그인을 넘기지 않아 플러그인 사본이 실리지 않는다(Claude Code 2.1.333에서 확인). 그래서 이 중복은 데스크톱 앱에서 연 Code 세션에서만 보이고, 터미널에서 잰 목록과 다르다.
+
+```json
+{
+  "skillOverrides": { "anthropic-skills:note": "off" },
+  "enabledPlugins": { "note@inline": false }
+}
+```
 
 ### 줄일 때 주의할 점
 
 | 함정 | 이유와 대응 |
 | --- | --- |
 | 호출 0회인 스킬을 바로 지운다 | 목록이 예산을 넘으면 설명이 잘려 자동으로 불릴 기회가 없었을 수 있다. 큰 묶음을 먼저 걷고, 2주쯤 뒤 `/skill-doctor`로 다시 판단한다 |
+| 항목을 줄이면 `/context`의 스킬 토큰도 줄 거라 기대한다 | 예산을 넘던 목록은 줄여도 토큰이 거의 그대로다. 비운 자리를 이름만 남던 다른 스킬의 설명이 채운다. 예를 들어 중복 사본을 걷어 514개를 312개로 줄였을 때 Skills 토큰은 9.8k에서 9.9k로 같았고, 설명이 남은 스킬은 47개에서 59개로 늘었다. 토큰을 줄이려면 목록이 예산 안에 들어올 때까지 항목을 줄여야 한다 |
+| 같은 스킬이 두 번 보이는데 `skillOverrides`만 쓴다 | 플러그인 사본은 `skillOverrides`로 빠지지 않는다. 사본의 출처(위 표)부터 확인한다 |
 | 자주 쓰는 스킬에 `disable-model-invocation`을 단다 | "퇴근할게" 같은 자연어 요청으로 자동 호출되던 동작이 사라진다. `/이름`으로만 부르는 스킬에만 쓴다 |
 | 외부에서 받아 오는 스킬의 프론트매터(`paths` 등)를 고친다 | 다시 받을 때 덮어써진다. 링크에서 빼거나 `skillOverrides`를 쓴다 |
 | claude.ai 쪽 정리를 브라우저 자동화에 맡긴다 | Claude in Chrome은 claude.ai의 설정·플러그인 화면을 열지 못한다. 직접 지우거나 끈다 |
