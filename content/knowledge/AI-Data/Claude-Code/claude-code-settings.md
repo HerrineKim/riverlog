@@ -170,7 +170,7 @@ Claude Code의 동작(시작 모델, 묻지 않고 실행할 것, 읽으면 안 
 | 맥락 | `autoCompactEnabled`, `autoCompactWindow` | 자동 압축과 압축 시점 토큰(100,000~1,000,000) |
 | | `plansDirectory` | 계획 모드 결과 저장 위치 |
 | | `autoMemoryEnabled`, `fileCheckpointingEnabled` | 자동 메모리, `/rewind`용 스냅샷 |
-| 스킬 | `skillOverrides` | 스킬별 `"on"`/`"name-only"`/`"user-invocable-only"`/`"off"` |
+| 스킬 | `skillOverrides` | 스킬별 `"on"`/`"name-only"`/`"user-invocable-only"`/`"off"`. 플러그인 안의 스킬에는 적용되지 않는다([[claude-skill-building-guide#스킬 목록 줄이기\|스킬 목록 줄이기]]) |
 | | `disableSkillShellExecution` | 스킬·명령의 `` !`...` `` 셸 주입 금지 |
 | 모델 | `model`, `availableModels`, `fallbackModel`, `effortLevel`, `maxEffortLevel` | 모델 선택과 비용 통제. `/effort`는 `modelSettings`에 모델별로 저장된다 |
 | 커밋 | `attribution.commit`, `attribution.pr` | 커밋 트레일러·PR 문구. `""`이면 숨김(`includeCoAuthoredBy`는 폐기) |
@@ -204,7 +204,7 @@ Claude Code의 동작(시작 모델, 묻지 않고 실행할 것, 읽으면 안 
 
 - `.mcp.json` 서버는 자동 승인되지 않는다(v2.1.196부터). `enableAllProjectMcpServers` 또는 `enabledMcpjsonServers`·`disabledMcpjsonServers`로 고른다.
 - 조직은 `allowedMcpServers`·`deniedMcpServers`(이름·명령·URL 글롭), `allowManagedMcpServersOnly`로 통제한다. `disableClaudeAiConnectors`는 claude.ai 커넥터 자동 로드를 끈다.
-- 플러그인은 `enabledPlugins`(`{"formatter@acme-tools": true}`)와 `extraKnownMarketplaces`로 팀에 배포한다. 관리 전용 `strictKnownMarketplaces`는 빈 배열이면 공식 마켓까지 막는다.
+- 플러그인은 `enabledPlugins`(`{"formatter@acme-tools": true}`)와 `extraKnownMarketplaces`로 팀에 배포한다. 마켓플레이스 없이 세션에 직접 넘긴 플러그인(`--plugin-dir`, 데스크톱 앱이 넘기는 claude.ai 플러그인)은 id가 `이름@inline`이다. 관리 전용 `strictKnownMarketplaces`는 빈 배열이면 공식 마켓까지 막는다.
 
 ## 관리 설정
 
