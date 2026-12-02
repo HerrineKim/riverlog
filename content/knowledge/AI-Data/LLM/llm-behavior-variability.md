@@ -1,11 +1,11 @@
 ---
 title: "LLM 동작은 왜 날마다 다른가"
 concept: "LLM Variability"
-summary: "「오늘 모델이 멍청해졌다」의 원인을 층별로 정리했다. 가중치는 고정이어도 세션 맥락, 시스템 프롬프트, 후속 학습, 샘플링, 추측 디코딩, MoE 라우팅과 배치 구성(일별 ±8~14%), 하드웨어, 양자화, 컴파일러가 동작을 바꾼다. Anthropic이 인정한 2025년 8~9월 인프라 버그 세 건, seed 파라미터가 없고 temperature 0도 같은 출력을 보장하지 않는 이유, 같은 모델이라도 CLI와 Agent SDK의 시스템 프롬프트가 달라 결과가 달라지는 이유, 그리고 스냅샷 고정·일일 카나리·구조화 출력 같은 대응을 다룬다."
+summary: "「오늘 모델이 멍청해졌다」의 원인을 층별로 정리했다. 가중치는 고정이어도 세션 맥락, 시스템 프롬프트, 후속 학습, 샘플링, 추측 디코딩, MoE 라우팅과 배치 구성(일별 ±8~14%), 하드웨어, 양자화, 컴파일러가 동작을 바꾼다. Anthropic이 인정한 2025년 8~9월 인프라 버그 세 건, seed 파라미터가 없고 temperature 0도 같은 출력을 보장하지 않는 이유, 같은 모델이라도 CLI와 Agent SDK의 시스템 프롬프트가 달라 결과가 달라지는 이유, 그리고 스냅샷 고정·일일 카나리·구조화 출력 같은 대응, 벤치마크를 읽을 때 볼 것(측정 시점, 비용, 하네스 조합)을 다룬다."
 tags: ["ai", "llm", "agent", "agentic-coding", "observability"]
 source: other
 date: "2026-11-15"
-sources: ["https://github.com/shanraisshan/claude-code-best-practice/blob/main/reports/llm-day-to-day-degradation.md", "https://github.com/shanraisshan/claude-code-best-practice/blob/main/reports/claude-agent-sdk-vs-cli-system-prompts.md", "https://www.anthropic.com/engineering/a-postmortem-of-three-recent-issues"]
+sources: ["https://github.com/shanraisshan/claude-code-best-practice/blob/main/reports/llm-day-to-day-degradation.md", "https://github.com/shanraisshan/claude-code-best-practice/blob/main/reports/claude-agent-sdk-vs-cli-system-prompts.md", "https://www.anthropic.com/engineering/a-postmortem-of-three-recent-issues", "https://artificialanalysis.ai"]
 ---
 
 > shanraisshan의 「[claude-code-best-practice](https://github.com/shanraisshan/claude-code-best-practice)」(MIT)의 LLM 일별 성능 저하 리포트(2026.03)와 Agent SDK·CLI 시스템 프롬프트 비교 리포트(2026.02)를 바탕으로, Anthropic의 2025년 9월 포스트모템을 더해 재구성한 노트다.
@@ -109,11 +109,25 @@ Messages API에는 **seed 파라미터가 없고**, `temperature=0`이어도 같
 - 장애 때 쓸 대체 제공자 경로를 둔다.
 - 대시보드에서 「모델 품질」과 「서빙 신뢰성」을 나눠 본다.
 
+## 벤치마크를 읽는 법
+
+공개 벤치마크는 모델을 정량 점수로 줄 세운 참고 자료다. 위 이유로 **출시 때 측정한 점수가 지금 서빙되는 동작을 보장하지 않는다.** 그래서 독립 평가 사이트는 평가를 주기적으로 다시 돌리고 방법론을 갱신한다.
+
+| 볼 것 | 이유 |
+| --- | --- |
+| 측정 시점과 방법론 버전 | 같은 모델도 시점과 버전에 따라 점수가 달라진다 |
+| 성능과 함께 작업당 비용·시간 | 점수가 조금 높아도 비용이 몇 배면 내 용도에서는 손해다 |
+| 에이전트 지표는 하네스 조합으로 | 코딩 에이전트 성능은 모델 단독이 아니라 모델과 하네스(도구, 시스템 프롬프트)를 묶어서 나온다. 에이전트 과제 기반 지수가 실제 사용에 더 가깝다 |
+| 내 과제로 직접 확인 | 정량 점수가 잡지 못하는 「의도를 알아서 맞추는」 정도는 내 작업으로 써 봐야 안다. 쓰던 도구가 막히는 지점에서 모델이나 제품을 바꿔 본다 |
+
+예를 들어 [Artificial Analysis](https://artificialanalysis.ai)는 여러 평가를 묶은 지능 지수와 함께 작업당 시간·비용, 터미널·코드 과제를 묶은 코딩 에이전트 지수를 공개한다.
+
 ## 정리
 
 - 가중치는 고정이어도 그 위의 여러 층이 동작을 바꾼다. 일별 ±8~14% 잡음은 기본값이다.
 - 세션 안 열화는 맥락 문제, 며칠 단위 열화는 서빙 문제일 가능성이 높다. 측정 없이 단정하지 않는다.
 - seed가 없으니 재현성은 모델이 아니라 하네스(구조화 출력, 결정적 로직, 스냅샷 고정, 카나리)에서 얻는다.
 - 같은 모델도 하네스(시스템 프롬프트)가 다르면 다른 결과를 낸다.
+- 벤치마크는 측정 시점의 참고값이다. 비용과 하네스 조합을 함께 보고 내 과제로 확인한다.
 
 관련 노트: [[llm-serving-at-scale|LLM 서빙의 병목: KV 캐시, 배치, GPU]], [[ai-era-developer|AI 시대 개발자의 역할]], [[harness-engineering|프롬프트에서 하네스로]], [[evaluation-driven-development|평가 주도 개발(EDD)]], [[claude-advanced-tool-use|Claude API 고급 도구 사용]]

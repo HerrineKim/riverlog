@@ -1,14 +1,14 @@
 ---
 title: "모바일 앱 출시 과정"
 concept: "App Release"
-summary: "모바일 앱은 스토어 심사를 거쳐야 사용자에게 닿기 때문에 웹 배포와 절차가 다르다. 개발자 등록, 빌드와 테스트, 내부·외부 베타와 회귀 테스트, 내부 승인과 정책 준수, 스토어 최적화(ASO), App Store Connect·Google Play Console 제출, 단계적 출시까지의 흐름과 Google Play 신규 개인 계정의 비공개 테스트 요건을 정리한다."
+summary: "모바일 앱은 스토어 심사를 거쳐야 사용자에게 닿기 때문에 웹 배포와 절차가 다르다. 개발자 등록, 빌드와 테스트, 내부·외부 베타와 회귀 테스트, 내부 승인과 정책 준수, 스토어 최적화(ASO), App Store Connect·Google Play Console 제출, 단계적 출시까지의 흐름과 Google Play 개발자 신원 인증, 신규 개인 계정의 비공개 테스트 요건을 정리한다."
 tags: ["mobile", "deployment", "testing", "product", "ci-cd"]
 source: other
 date: "2026-11-04"
-sources: ["https://bytebytego.com/guides/how-to-release-a-mobile-app", "https://developer.apple.com/help/app-store-connect/", "https://support.google.com/googleplay/android-developer/answer/9859348", "https://support.google.com/googleplay/android-developer/answer/14151465", "https://techblog.woowahan.com/2611/", "https://ahnheejong.name/articles/galpi-development-diary/", "https://blog.holy.kiwi/js/190127/"]
+sources: ["https://bytebytego.com/guides/how-to-release-a-mobile-app", "https://developer.apple.com/help/app-store-connect/", "https://support.google.com/googleplay/android-developer/answer/9859348", "https://support.google.com/googleplay/android-developer/answer/14151465", "https://support.google.com/googleplay/android-developer/answer/10841920", "https://support.google.com/googleplay/android-developer/answer/13628312", "https://techblog.woowahan.com/2611/", "https://ahnheejong.name/articles/galpi-development-diary/", "https://blog.holy.kiwi/js/190127/"]
 ---
 
-> ByteByteGo의 System Design 101 가이드 「[How To Release A Mobile App](https://bytebytego.com/guides/how-to-release-a-mobile-app)」을 바탕으로, 테스트 트랙과 단계적 출시는 App Store Connect·Google Play Console 도움말로 확인해 재구성한 노트다. 신규 개인 계정의 테스트 요건은 Play Console 고객센터의 「[App testing requirements for new personal developer accounts](https://support.google.com/googleplay/android-developer/answer/14151465)」로 확인했다. 원격 설정은 「[리모트 컨피그 서버 구축기](https://techblog.woowahan.com/2611/)」로 보강했다.
+> ByteByteGo의 System Design 101 가이드 「[How To Release A Mobile App](https://bytebytego.com/guides/how-to-release-a-mobile-app)」을 바탕으로, 테스트 트랙과 단계적 출시는 App Store Connect·Google Play Console 도움말로 확인해 재구성한 노트다. 신규 개인 계정의 테스트 요건은 Play Console 고객센터의 「[App testing requirements for new personal developer accounts](https://support.google.com/googleplay/android-developer/answer/14151465)」로, 신원 인증은 「[개발자 신원 정보 확인](https://support.google.com/googleplay/android-developer/answer/10841920)」으로 확인했다. 원격 설정은 「[리모트 컨피그 서버 구축기](https://techblog.woowahan.com/2611/)」로 보강했다.
 > 첫 앱을 빠르게 내기 위한 원칙은 「[갈피: 나의 첫 모바일 앱 개발기](https://ahnheejong.name/articles/galpi-development-diary/)」, 「[React Native 사이드프로젝트. 보름만에 iOS, 안드로이드 앱 출시하기](https://blog.holy.kiwi/js/190127/)」에서 일반화한 원칙만 뽑아 보강했다.
 
 ## 웹 배포와 무엇이 다른가
@@ -48,6 +48,16 @@ flowchart TB
 | ASO | 검색에 걸리도록 제목·설명·키워드를 다듬고, 눈에 띄는 스크린샷과 아이콘, 새 기능을 알리는 릴리스 노트를 준비한다 | 스토어 문구도 현지화 대상이다 |
 | 제출·심사 | 가이드라인에 맞춰 제출한다. 두 스토어 모두 수정을 요구할 수 있다 | 심사용 테스트 계정, 로그인이 필요한 기능의 설명을 함께 낸다 |
 | 출시 | 승인 후 출시일을 정해 두 플랫폼 공개 시점을 맞춘다 | 한 번에 100%로 열지 않는다. iOS의 단계적 출시(phased release), Android의 단계적 출시(staged rollout)로 비율을 늘리며 충돌률을 본다 |
+
+### Google Play 개발자 신원 인증
+
+Play Console 개발자 계정은 연결한 Google 결제 프로필의 **법적 이름과 주소**를 인증해야 앱을 게시할 수 있다. 개인 계정은 정부 발급 신분증명 서류를, 조직 계정은 DUNS 번호와 조직 문서를 낸다. 연락처 이메일·전화번호와 개발자 이메일은 일회용 코드로 인증한다.
+
+| 상황 | 대응 |
+| --- | --- |
+| 주소 증빙이 반려된다 | 결제 프로필에 적은 이름·주소와 서류의 표기가 정확히 같은지 본다. 공공요금 청구서나 명세서는 반려되는 일이 있고, 이름과 주소가 함께 나오는 주민등록등본·초본(주민등록번호 뒷자리 가림)은 통과가 수월한 편이다 |
+| 반려 사유가 구체적이지 않다 | 같은 서류를 반복 제출하지 말고 Play Console 도움말에서 지원팀에 문의한다 |
+| DUNS 번호 | Dun & Bradstreet에서 무료로 발급한다. 수수료를 받는 대행 서비스는 필요 없다. 발급에 최대 30일 걸릴 수 있다 |
 
 ### Google Play 신규 개인 계정의 비공개 테스트 요건
 
