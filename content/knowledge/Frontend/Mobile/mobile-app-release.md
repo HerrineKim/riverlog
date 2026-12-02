@@ -4,11 +4,11 @@ concept: "App Release"
 summary: "모바일 앱은 스토어 심사를 거쳐야 사용자에게 닿기 때문에 웹 배포와 절차가 다르다. 개발자 등록, 빌드와 테스트, 내부·외부 베타와 회귀 테스트, 내부 승인과 정책 준수, 스토어 최적화(ASO), App Store Connect·Google Play Console 제출, 단계적 출시까지의 흐름과 Google Play 개발자 신원 인증, 신규 개인 계정의 비공개 테스트 요건을 정리한다."
 tags: ["mobile", "deployment", "testing", "product", "ci-cd"]
 source: other
-date: "2026-11-04"
-sources: ["https://bytebytego.com/guides/how-to-release-a-mobile-app", "https://developer.apple.com/help/app-store-connect/", "https://support.google.com/googleplay/android-developer/answer/9859348", "https://support.google.com/googleplay/android-developer/answer/14151465", "https://support.google.com/googleplay/android-developer/answer/10841920", "https://support.google.com/googleplay/android-developer/answer/13628312", "https://techblog.woowahan.com/2611/", "https://ahnheejong.name/articles/galpi-development-diary/", "https://blog.holy.kiwi/js/190127/"]
+date: "2026-12-02"
+sources: ["https://bytebytego.com/guides/how-to-release-a-mobile-app", "https://developer.apple.com/help/app-store-connect/", "https://support.google.com/googleplay/android-developer/answer/9859348", "https://support.google.com/googleplay/android-developer/answer/14151465", "https://support.google.com/googleplay/android-developer/answer/10841920", "https://support.google.com/googleplay/android-developer/answer/15633622?co=GENIE.CountryCode%3DKR&hl=en", "https://support.google.com/googleplay/android-developer/answer/13628312", "https://techblog.woowahan.com/2611/", "https://ahnheejong.name/articles/galpi-development-diary/", "https://blog.holy.kiwi/js/190127/"]
 ---
 
-> ByteByteGo의 System Design 101 가이드 「[How To Release A Mobile App](https://bytebytego.com/guides/how-to-release-a-mobile-app)」을 바탕으로, 테스트 트랙과 단계적 출시는 App Store Connect·Google Play Console 도움말로 확인해 재구성한 노트다. 신규 개인 계정의 테스트 요건은 Play Console 고객센터의 「[App testing requirements for new personal developer accounts](https://support.google.com/googleplay/android-developer/answer/14151465)」로, 신원 인증은 「[개발자 신원 정보 확인](https://support.google.com/googleplay/android-developer/answer/10841920)」으로 확인했다. 원격 설정은 「[리모트 컨피그 서버 구축기](https://techblog.woowahan.com/2611/)」로 보강했다.
+> ByteByteGo의 System Design 101 가이드 「[How To Release A Mobile App](https://bytebytego.com/guides/how-to-release-a-mobile-app)」을 바탕으로, 테스트 트랙과 단계적 출시는 App Store Connect·Google Play Console 도움말로 확인해 재구성한 노트다. 신규 개인 계정의 테스트 요건은 Play Console 고객센터의 「[App testing requirements for new personal developer accounts](https://support.google.com/googleplay/android-developer/answer/14151465)」로, 신원 인증은 「[개발자 신원 정보 확인](https://support.google.com/googleplay/android-developer/answer/10841920)」과 「[국가 및 지역별 필수 서류](https://support.google.com/googleplay/android-developer/answer/15633622?co=GENIE.CountryCode%3DKR&hl=en)」의 대한민국 항목으로 확인했다. 원격 설정은 「[리모트 컨피그 서버 구축기](https://techblog.woowahan.com/2611/)」로 보강했다.
 > 첫 앱을 빠르게 내기 위한 원칙은 「[갈피: 나의 첫 모바일 앱 개발기](https://ahnheejong.name/articles/galpi-development-diary/)」, 「[React Native 사이드프로젝트. 보름만에 iOS, 안드로이드 앱 출시하기](https://blog.holy.kiwi/js/190127/)」에서 일반화한 원칙만 뽑아 보강했다.
 
 ## 웹 배포와 무엇이 다른가
@@ -51,13 +51,20 @@ flowchart TB
 
 ### Google Play 개발자 신원 인증
 
-Play Console 개발자 계정은 연결한 Google 결제 프로필의 **법적 이름과 주소**를 인증해야 앱을 게시할 수 있다. 개인 계정은 정부 발급 신분증명 서류를, 조직 계정은 DUNS 번호와 조직 문서를 낸다. 연락처 이메일·전화번호와 개발자 이메일은 일회용 코드로 인증한다.
+Play Console 개발자 계정은 연결한 Google 결제 프로필의 **법적 이름과 주소**를 인증해야 앱을 게시할 수 있다. 확인 방법은 결제 프로필의 국가가 정하고, 국가별 서류 목록이 일반 문서 제출 절차보다 우선한다. 연락처 이메일·전화번호와 개발자 이메일은 일회용 코드로 인증한다.
+
+| 결제 프로필 | 신원 확인 |
+| --- | --- |
+| 일반 문서 제출 | 결제 프로필이 아직 인증되지 않았다면 개인 계정은 정부 발급 신분증명 서류를 낸다. 조직 계정은 DUNS 번호, 정부 발급 신분증명 서류, 조직 문서를 낸다 |
+| 대한민국 | 개인과 공식 대리인(authorized representative)은 휴대전화로 **이동통신사 본인 인증**을 한다. 개인은 이 확인과 별도로 주소지 증빙 서류를 낸다. 조직은 사업자 등록증을 내고, 정부 부서·기관만 전체 이름·주소·날짜가 적힌 공식 서신을 낸다 |
 
 | 상황 | 대응 |
 | --- | --- |
-| 주소 증빙이 반려된다 | 결제 프로필에 적은 이름·주소와 서류의 표기가 정확히 같은지 본다. 공공요금 청구서나 명세서는 반려되는 일이 있고, 이름과 주소가 함께 나오는 주민등록등본·초본(주민등록번호 뒷자리 가림)은 통과가 수월한 편이다 |
-| 반려 사유가 구체적이지 않다 | 같은 서류를 반복 제출하지 말고 Play Console 도움말에서 지원팀에 문의한다 |
+| 주소지 증빙 | 대한민국 개인 계정은 성명과 주소가 결제 프로필과 정확히 같은 서류를 낸다. 받는 서류는 주소가 적힌 사진 부착 정부 발급 신분증, 전기·수도·가스·인터넷·케이블 TV 공공요금 청구서, 보험 명세서(주택·건강 등), 신용카드 또는 은행 명세서다. 발급일은 **최근 90일** 이내여야 한다. 이 목록에 없는 서류를 내는 것이 인증 실패의 주된 원인이다 |
+| 반려 사유가 구체적이지 않다 | 같은 서류를 반복 제출하지 말고 Play Console 도움말에서 지원팀에 문의한다. 서류와 결제 프로필이 다르면 인증 작업 안에서 결제 프로필을 고칠 수 있다 |
 | DUNS 번호 | Dun & Bradstreet에서 무료로 발급한다. 수수료를 받는 대행 서비스는 필요 없다. 발급에 최대 30일 걸릴 수 있다 |
+
+사진이 부착된 정부 발급 신분증은 유효기간이 남아 있어야 하고, 흑백이 아닌 컬러로 밝고 선명하게 찍어야 한다. 사본 이미지는 쓸 수 없다.
 
 ### Google Play 신규 개인 계정의 비공개 테스트 요건
 
