@@ -119,4 +119,4 @@ flowchart TB
 - 모바일 푸시는 OS가 유지하는 APNs·FCM 연결을 빌려 쓰고, 그게 없는 기기에는 자체 지속 연결 서버를 둔다.
 - 채팅 같은 실시간 전달은 상태를 든 채널 서버와 연결을 든 지역 게이트웨이를 분리하고, 채널은 일관된 해싱으로 나눈다.
 
-관련 노트: [[message-queue-kafka|메시지 큐와 Kafka]], [[websocket|WebSocket]], [[realtime-chat-app|실시간 채팅 앱]], [[pwa-service-worker|PWA와 서비스 워커]], [[database-sharding|데이터베이스 샤딩]], [[big-tech-stack-anatomy|대규모 서비스 기술 스택 해부]]
+관련 노트: [[message-queue-kafka|메시지 큐와 Kafka]], [[websocket|WebSocket]], [[realtime-chat-app|실시간 채팅 앱]], [[pwa-service-worker|PWA와 서비스 워커]], [[database-sharding|데이터베이스 샤딩]], [[big-tech-stack-anatomy|대규모 서비스 기술 스택 해부]], [[kakaotalk-consultation-talk-integration|카카오톡 채널 상담톡 연동]]

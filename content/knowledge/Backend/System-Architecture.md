@@ -63,3 +63,4 @@ date: "2026-11-26"
 - [URL 단축기 설계](Backend/System-Architecture/url-shortener-design.md): 301·302, 고유 ID+Base62, 캐시 중심 읽기 경로
 - [실시간 트렌딩과 Top-K 집계](Backend/System-Architecture/trending-topics.md): 슬라이딩 창 카운터, 3단 분산 집계, MinTopk 최소 후보 집합, 근사 Top-K, 비모수 조기 탐지
 - [멀티플레이 게임 서버 설계: 턴제 비동기와 실시간](Backend/System-Architecture/multiplayer-game-server.md): 상태 저장(격자·명령 로그), 비동기 매치메이킹, 서버 권위·예측·보정·보간
+- [카카오톡 채널 상담톡 연동: 대화를 업무 시스템으로 받는 방법](Backend/System-Architecture/kakaotalk-consultation-talk-integration.md): 공식 딜러사 경유 상담톡 API와 웹훅, 세션·조회 범위 제약, 개인정보 의무
