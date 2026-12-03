@@ -1,7 +1,7 @@
 ---
 name: note
-description: riverlog 지식 창고(content/knowledge)에 새 지식 노트를 요약·재구성해 넣는다. "/note <붙여 넣은 글·URL·파일 경로·주제>" 형태로 쓰며, 원문을 번역·복사하지 않고 riverlog 노트 형식(frontmatter, 출처 인용, 표·소제목 중심 정리, 관련 노트 링크)으로 다시 쓰고, 상위 분야 인덱스의 하위 노트 목록까지 갱신한다. 넣을 때마다 주변 노트와의 중복을 점검해 병합·정리한다. "지식 창고에 넣어 줘", "노트로 정리해 줘", "이거 요약해서 knowledge에" 요청에도 사용.
-argument-hint: "<붙여 넣은 글 | URL | 파일 경로 | 주제> [→ 분야/주제 경로] [--draft]"
+description: riverlog 지식 창고(content/knowledge)에 새 지식 노트를 요약·재구성해 넣는다. "/note <붙여 넣은 글·URL·파일 경로·주제>" 형태로 쓰며, 원문을 번역·복사하지 않고 riverlog 노트 형식(frontmatter, 출처 인용, 표·소제목 중심 정리, 관련 노트 링크)으로 다시 쓰고, 상위 분야 인덱스의 하위 노트 목록까지 갱신한다. 넣을 때마다 주변 노트와의 중복을 점검해 병합·정리한다. "지식 창고에 넣어 줘", "노트로 정리해 줘", "이거 요약해서 knowledge에" 요청에도 사용. 책장(content/books)에 책을 더하는 요청("이 책 books에 추가해 줘", "/note book <제목>")도 이 스킬의 책 모드로 한다.
+argument-hint: "<붙여 넣은 글 | URL | 파일 경로 | 주제> [→ 분야/주제 경로] [--draft] | book <제목·ISBN·책 URL> [read|reading|want]"
 ---
 
 # /note: 지식 창고에 노트 넣기
@@ -21,8 +21,20 @@ argument-hint: "<붙여 넣은 글 | URL | 파일 경로 | 주제> [→ 분야/�
 | 짧은 주제어만 있음 | 재료가 없다는 뜻이다. 웹 검색으로 자료를 모을지 AskUserQuestion으로 묻는다 |
 | `→ Career/Work` 같은 경로 힌트 | 저장 위치로 우선 사용한다 |
 | `--draft` | frontmatter에 `publish: false`를 넣는다 |
+| `book …`, 또는 책을 책장·books에 넣어 달라는 요청 | 아래 0-1 책 모드로 간다. 지식 노트 절차(1~5번)는 건너뛴다 |
 
 재료가 비어 있으면 아무것도 만들지 말고 무엇을 넣을지 묻는다.
+
+## 0-1. 책 모드: 책장(`content/books`)에 책 더하기
+
+1. **이미 있는지 본다.** `content/books/*.md`의 `title`·`author`를 원제와 번역 제목 둘 다로 찾는다. 있으면 새로 만들지 않고, 사용자가 상태(읽음·읽는 중)나 독후감을 줬을 때만 그 파일을 고친다.
+2. **한국어판을 먼저 찾는다.** 번역본이 있으면 한국어판 제목·저자 표기·출판사를 쓰고, 없을 때만 원서로 넣는다. 여러 판이 있으면 최신 개정판을 고른다.
+3. **표지는 알라딘 `cover500` 이미지 주소**(`https://image.aladin.co.kr/product/…/cover500/….jpg`)를 쓰고, `curl -sI`로 200과 이미지 형식인지 확인한다. 알라딘에 없으면 교보문고 표지를 쓴다. 이미지를 레포에 내려받지 않는다.
+4. **파일 이름**은 한국어 제목을 국어의 로마자 표기법으로 옮긴 소문자·하이픈 slug다(기존 파일과 같은 방식, 예: `seinoui-gareuchim.md`).
+5. **frontmatter**는 `content/_templates/책.md`를 따른다: `title`, `author`(한국어판 표기), `category`(템플릿 주석의 8개 중 하나), `status`(사용자가 말하지 않으면 `want`), `cover`, `tags`(알라딘 분류, 예: `["경제/재테크", "자기계발"]`). 다 읽었다고 하면 `status: "read"`, 날짜를 알면 `finished`.
+6. 본문은 비워 둔다. 사용자가 독후감이나 메모를 줬을 때만 쓴다.
+7. 커밋 메시지는 `Add book: <제목>`이고, 본문에 판·번역자와 표지 출처를 한 줄씩 적는다. PR 제목은 `feat(books): <제목> 추가`(여러 권이면 `feat(books): <첫 제목> 외 N권 추가`)다. 스쿼시 머지에서 PR 제목이 main의 커밋 제목이 된다. 커밋·PR·머지는 6번 보고의 1~5 절차를 따른다(여러 권이면 한 PR에 책마다 커밋).
+8. 보고는 만든·고친 파일 경로, 판과 표지 출처, PR 주소만 쓴다. 지식 노트 보고 항목(사이트 URL, 주변 정리, `check-note.mjs`)은 책 모드에 해당하지 않는다.
 
 ## 원칙: 기록이 아니라 주제별 정리
 
@@ -198,10 +210,10 @@ grep -rl -E "/<slug>\)|\[\[<slug>[|#\]]|<slug>\.md" content/knowledge           
 - 만든/고친 파일 경로와 사이트 URL(`/knowledge/dictionary/<분야>/<slug>`: 소문자)
 - 노트 구성 한 줄 요약, 뺀 내용(불확실한 사실)이 있으면 그것
 - 5-1번 주변 정리 결과(병합·이동·삭제한 노트, 또는 「대상 없음」)
-- 커밋 여부를 AskUserQuestion으로 묻는다. riverlog `main`은 보호돼 있어 **직접 푸시가 거부된다**(「Changes must be made through a pull request」). 모든 변경은 브랜치와 PR로 넣는다.
+- 묻지 않고 커밋·PR·머지까지 한다(사용자가 매번 승인하던 단계라 2026-12-03에 기본값으로 바꿈). 사용자가 "커밋하지 마", "PR만" 같이 말했으면 거기서 멈춘다. riverlog `main`은 보호돼 있어 **직접 푸시가 거부된다**(「Changes must be made through a pull request」). 모든 변경은 브랜치와 PR로 넣는다.
   1. 첫 커밋 전에 최신 `main`에서 작업 브랜치를 만든다: `git -C "$RL" switch -c note/<slug 또는 주제>`
   2. 커밋은 노트마다 한다. 커밋 메시지 형식: `Add knowledge note: <제목>` (보강이면 `Update knowledge note: <제목>`)
   3. 이번 작업의 노트를 모두 커밋한 뒤 브랜치를 **한 번만** 푸시하고, PR을 하나 연다: `cd "$RL" && gh pr create --base main`. 본문에 노트 목록, 주변 정리 결과, `check-note.mjs` 결과를 적는다.
-  4. **머지는 곧 배포**(Vercel 빌드 3~4분)이므로 사용자가 원할 때만 한다: `gh pr merge <번호> --squash --delete-branch`. riverlog는 squash 머지만 허용해서 `--merge`는 거부된다. 한 작업 = PR 하나로 묶는다. 노트마다 PR을 만들거나 PR 여러 개를 연달아 머지하면 빌드가 쌓여 앞 배포가 취소되고, GitHub에 failure로 남는다.
+  4. PR의 체크(Vercel 빌드)가 통과하면 머지한다: `gh pr checks <번호> --watch` 뒤 `gh pr merge <번호> --squash --delete-branch`. 체크가 실패하면 머지하지 않고 원인을 고치거나 보고한다. **머지는 곧 배포**(Vercel 빌드 3~4분)다. riverlog는 squash 머지만 허용해서 `--merge`는 거부된다. 한 작업 = PR 하나로 묶는다. 노트마다 PR을 만들거나 PR 여러 개를 연달아 머지하면 빌드가 쌓여 앞 배포가 취소되고, GitHub에 failure로 남는다.
   5. 머지한 뒤 `git -C "$RL" switch main && git -C "$RL" pull --ff-only`로 돌아오고 로컬 브랜치를 지운다.
   - PR에 올린 커밋을 `git push origin HEAD:main`으로 밀지 않는다. GitHub가 그 PR을 머지된 것으로 처리해 버린다.
