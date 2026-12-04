@@ -5,7 +5,7 @@ summary: "CS 기초, 알고리즘, 설계·코드 품질, DevOps·SRE, 프론트
 tags: ["career", "books", "computer-science", "software-engineering"]
 source: notion
 date: "2026-10-13"
-sources: ["https://bytebytego.com/guides/some-devops-books-i-find-enlightening", "https://bytebytego.com/guides/10-books-for-software-developers", "https://bytebytego.com/guides/25-papers-that-completely-transformed-the-computer-world", "https://johngrib.github.io/wiki/my-favorite-books/"]
+sources: ["https://bytebytego.com/guides/some-devops-books-i-find-enlightening", "https://bytebytego.com/guides/10-books-for-software-developers", "https://bytebytego.com/guides/25-papers-that-completely-transformed-the-computer-world", "https://johngrib.github.io/wiki/my-favorite-books/", "https://product.kyobobook.co.kr/detail/S000222102656"]
 ---
 
 > 「DevOps·SRE」 줄은 ByteByteGo의 System Design 101 가이드 「[Some DevOps Books I Find Enlightening](https://bytebytego.com/guides/some-devops-books-i-find-enlightening)」을, 알고리즘 교과서와 도메인 주도 설계는 「[10 Books for Software Developers](https://bytebytego.com/guides/10-books-for-software-developers)」를 바탕으로 보강했다. 「분산 시스템 고전 논문」은 「[25 Papers That Completely Transformed the Computer World](https://bytebytego.com/guides/25-papers-that-completely-transformed-the-computer-world)」를 바탕으로 주제별로 묶었다. 일부 고전·도구 책은 「[나의 성장을 도와준 고마운 책들](https://johngrib.github.io/wiki/my-favorite-books/)」을 참고해 더했다.
@@ -19,7 +19,7 @@ sources: ["https://bytebytego.com/guides/some-devops-books-i-find-enlightening",
 | 네트워크 | 그림 위주의 입문서로 계층 구조를 잡고 HTTP → TCP/IP 순으로 깊어진다 | 모두의 네트워크 → TCP/IP 쉽게, 더 쉽게 → HTTP 완벽 가이드 → TCP/IP 완벽 가이드, Computer Networks: A Top-down Approach |
 | 운영체제 | 쉬운 개론서 다음 OSTEP으로 가상화·동시성·영속성을 익힌다 | 쉽게 배우는 운영체제 → 운영체제 아주 쉬운 세 가지 이야기(OSTEP), Operating System Concepts(공룡책), Modern Operating Systems |
 | 컴퓨터 시스템 | 전기 신호부터 쌓아 올리는 책으로 시작한다 | 찰스 페졸드의 CODE, 밑바닥부터 만드는 컴퓨팅 시스템, Computer Systems: A Programmer's Perspective, Computer Architecture |
-| 데이터베이스 | 원리서 다음 분산 시스템 관점으로 넓힌다 | Database Management Systems, 데이터 중심 애플리케이션 설계, 면접을 위한 CS 전공지식 노트 |
+| 데이터베이스 | 원리서 다음 분산 시스템 관점으로 넓힌다 | Database Management Systems, 데이터 중심 애플리케이션 설계(2판, 마틴 클레프만·크리스 리코미니, 위키북스), 면접을 위한 CS 전공지식 노트 |
 | 자료구조 | C로 직접 구현하는 입문서가 기본이다 | 윤성우의 열혈 자료구조, 자료구조 입문, 이것이 자료구조+알고리즘이다 with C 언어, C로 쓴 자료구조론 |
 | 프로그래밍 언어론 | 여러 언어를 비교하는 교양서 다음 SICP와 인터프리터 구현으로 간다 | 코딩을 지탱하는 기술, 세븐 랭귀지, 폴리글랏 프로그래밍, SICP(자바스크립트판 포함), Programming Language Pragmatics, 프로그래밍 언어론 원리와 실제, 밑바닥부터 만드는 인터프리터 in Go, Compilers: Principles, Techniques, and Tools, 서울대 프로그래밍 언어 공개 강의(4190.310) |
 
