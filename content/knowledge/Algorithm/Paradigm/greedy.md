@@ -5,11 +5,12 @@ summary: "매 선택의 순간마다 당장 가장 좋아 보이는 것을 골�
 tags: ["algorithm", "paradigm", "greedy"]
 source: til
 date: "2026-10-14"
-sources: ["https://github.com/jbee37142/Interview_Question_for_Beginner/blob/main/Algorithm/README.md", "https://github.com/fru1tworld/cs-basic/blob/main/interview/cs/etc.md", "고려사이버대학교 컴퓨터 알고리즘 강의(마채원 교수, 2024-2학기)"]
+sources: ["https://github.com/jbee37142/Interview_Question_for_Beginner/blob/main/Algorithm/README.md", "https://github.com/fru1tworld/cs-basic/blob/main/interview/cs/etc.md", "고려사이버대학교 컴퓨터 알고리즘 강의(마채원 교수, 2024-2학기)", "https://jih3508.tistory.com/324"]
 ---
 
 > 탐욕 선택 속성과 최적 부분 구조는 jbee의 「[Interview Question for Beginner](https://github.com/jbee37142/Interview_Question_for_Beginner)」 알고리즘 문서를 바탕으로 보강했다.
 > 로마 숫자 변환 예시는 fru1tworld/cs-basic 모의 면접 질문 목록의 「[기타](https://github.com/fru1tworld/cs-basic/blob/main/interview/cs/etc.md)」(손코딩) 질문이 묻는 개념으로 보강했다.
+> Assign Cookies 예시는 「[LeetCode 455. Assign Cookies](https://jih3508.tistory.com/324)」(2026.12) 풀이 글을 바탕으로 했다.
 > 매트로이드는 고려사이버대학교 「컴퓨터 알고리즘」(2024-2학기) 강의 내용으로 보강했다.
 
 그리디(Greedy, 탐욕법) 알고리즘은 여러 경우 중 하나를 골라야 할 때마다 **그 순간 가장 좋아 보이는 선택**을 하며 최종 해답에 도달하는 방법이다. 앞으로의 선택이나 지나간 선택을 다시 고려하지 않는다. 구현이 간단하고 빠르지만, **최적해를 항상 보장하지는 않는다**.
@@ -77,6 +78,8 @@ print(to_roman(944))   # CMXLIV
 | 최적 부분 구조(optimal substructure) | 그 선택을 한 뒤 남은 부분 문제의 최적해를 더하면 전체 최적해가 되는가 |
 
 최적 부분 구조는 DP도 요구하는 성질이다. 그리디는 여기에 탐욕 선택 속성이 더해져 되돌아볼 필요가 없을 때 쓴다. 증명은 보통 「최적해가 내 선택을 안 했다면, 그 자리를 내 선택으로 바꿔도 나빠지지 않는다」는 교환 논증(exchange argument)으로 한다.
+
+예를 들어 아이마다 만족하는 최소 쿠키 크기가 있고 쿠키를 한 개씩 나눠 줄 때 만족하는 아이 수를 최대로 하는 문제(LeetCode 455 Assign Cookies)는, 두 배열을 오름차순 정렬한 뒤 **가장 덜 까다로운 아이에게 조건을 채우는 가장 작은 쿠키**를 준다. 최적해에서 그 아이가 더 큰 쿠키를 받았다면 두 쿠키를 맞바꿔도 두 아이 모두 여전히 만족하므로 이 선택은 손해가 없다. 반대로 작은 아이에게 큰 쿠키를 먼저 주면 까다로운 아이가 굶는다. 가장 덜 까다로운 아이도 못 채우는 쿠키는 누구도 못 채우니 버린다. 구현은 쿠키 포인터를 매번, 아이 포인터를 쿠키를 줬을 때만 옮기는 투 포인터로 O(n log n)이다.
 
 ### 그리디가 늘 통하는 구조: 매트로이드
 
