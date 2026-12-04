@@ -5,7 +5,7 @@ summary: "로그인 상태를 서버 저장소에 두는 세션 방식과, 서�
 tags: ["backend", "auth", "security", "jwt", "http"]
 source: other
 date: "2026-10-17"
-sources: ["https://80000coding.notion.site/8016475c9c904c8ea1c4100af15728f3", "https://dev.gmarket.com/45", "https://bytebytego.com/guides/token-cookie-session", "https://bytebytego.com/guides/session-cookie-jwt-token-sso-and-oauth-2", "https://bytebytego.com/guides/explaining-sessions-tokens-jwt-sso-and-oauth-in-one-diagram", "https://bytebytego.com/guides/what's-the-difference-between-session-based-authentication-and-jwts", "https://bytebytego.com/guides/jwt-101-key-to-stateless-authentication", "https://bytebytego.com/guides/explaining-json-web-token-jwt-to-a-10-year-old-kid", "https://bytebytego.com/guides/cookies-vs-sessions-vs-jwt-vs-paseto", "https://github.com/paseto-standard/paseto-spec", "https://github.com/fru1tworld/cs-basic/blob/main/interview/cs/network.md", "https://github.com/fru1tworld/cs-basic/blob/main/interview/cs/etc.md"]
+sources: ["https://80000coding.notion.site/8016475c9c904c8ea1c4100af15728f3", "https://dev.gmarket.com/45", "https://bytebytego.com/guides/token-cookie-session", "https://bytebytego.com/guides/session-cookie-jwt-token-sso-and-oauth-2", "https://bytebytego.com/guides/explaining-sessions-tokens-jwt-sso-and-oauth-in-one-diagram", "https://bytebytego.com/guides/what's-the-difference-between-session-based-authentication-and-jwts", "https://bytebytego.com/guides/jwt-101-key-to-stateless-authentication", "https://bytebytego.com/guides/explaining-json-web-token-jwt-to-a-10-year-old-kid", "https://bytebytego.com/guides/cookies-vs-sessions-vs-jwt-vs-paseto", "https://github.com/paseto-standard/paseto-spec", "https://github.com/fru1tworld/cs-basic/blob/main/interview/cs/network.md", "https://github.com/fru1tworld/cs-basic/blob/main/interview/cs/etc.md", "https://www.vulncheck.com/advisories/expo-jwt-before-1.8.3-signature-verification-bypass-via-alg-none-header"]
 ---
 
 > 팔만코딩경(42Seoul 커뮤니티 위키)의 「세션과 토큰 기반 인증방식」을 바탕으로 재구성하고, G마켓 기술 블로그의 「[인증/인가는 어디에 어떻게 구현해야 할까?](https://dev.gmarket.com/45)」(2022.09)로 다중 서버 세션 부분을 보탠 노트다.
@@ -131,7 +131,7 @@ JWT = signingInput + "." + signature
 | 대칭 서명 | HS256 (HMAC-SHA256) | 같은 비밀키 하나 | 발급과 검증을 같은 서버(또는 신뢰하는 한 팀)가 할 때. 검증하는 모든 곳이 비밀키를 가져야 하므로 그중 하나만 새도 토큰을 위조할 수 있다 |
 | 비대칭 서명 | RS256(RSA), ES256(ECDSA), EdDSA | 개인키로 서명, 공개키로 검증 | 인증 서버 한 곳이 발급하고 여러 서비스가 검증할 때. 공개키는 JWKS(`/.well-known/jwks.json`)로 배포하고 `kid`로 키를 교체한다 |
 
-**검증할 알고리즘은 서버가 정해 둔다.** 토큰 Header의 `alg`를 그대로 믿으면 `alg: none`(서명 없음)이나, RS256 공개키를 HS256 비밀키로 착각하게 만드는 **알고리즘 혼동(algorithm confusion)** 공격에 뚫린다. 라이브러리에 허용 알고리즘 목록을 명시한다.
+**검증할 알고리즘은 서버가 정해 둔다.** 토큰 Header의 `alg`를 그대로 믿으면 `alg: none`(서명 없음)이나, RS256 공개키를 HS256 비밀키로 착각하게 만드는 **알고리즘 혼동(algorithm confusion)** 공격에 뚫린다. 라이브러리에 허용 알고리즘 목록을 명시한다. 실제 사례로 Expo 앱용 비공식 패키지 expo-jwt는 1.8.3 미만에서 비밀키를 넘겨 검증해도 `alg: none` 토큰을 통과시켜, 서명 없이 관리자 권한이나 다른 사용자 신원 같은 클레임을 위조할 수 있었다([VulnCheck 권고](https://www.vulncheck.com/advisories/expo-jwt-before-1.8.3-signature-verification-bypass-via-alg-none-header), CVSS 8.7). 공식이 아닌 JWT 패키지를 쓸 때는 `none`을 거부하는지 직접 확인한다.
 
 ## PASETO: 설정 실수를 줄인 대안
 
