@@ -5,10 +5,10 @@ summary: "관측 가능성의 세 기둥인 로그(개별 사건), 트레이스(
 tags: ["devops", "monitoring", "infra", "database", "architecture"]
 source: other
 date: "2026-10-31"
-sources: ["https://bytebytego.com/guides/logging-tracing-metrics", "https://bytebytego.com/guides/push-vs-pull-in-metrics-collecting-systems", "https://bytebytego.com/guides/choose-the-right-database-for-metric-collecting-system", "https://opentelemetry.io/docs/concepts/signals/", "https://prometheus.io/docs/introduction/overview/", "https://blog.banksalad.com/tech/url-status-checker", "https://www.loggly.com/ultimate-guide/category/node/", "https://blog.risingstack.com/monitoring-nodejs-applications-nodejs-at-scale/", "https://learn.microsoft.com/en-us/azure/architecture/best-practices/monitoring", "https://github.com/Team-Neighborhood/I-want-to-study-Data-Science/wiki/%EB%8D%B0%EC%9D%B4%ED%84%B0-%EC%97%94%EC%A7%80%EB%8B%88%EC%96%B4", "http://blog.nacyot.com/articles/2014-07-17-graphite-with-dokcer/"]
+sources: ["https://bytebytego.com/guides/logging-tracing-metrics", "https://bytebytego.com/guides/push-vs-pull-in-metrics-collecting-systems", "https://bytebytego.com/guides/choose-the-right-database-for-metric-collecting-system", "https://opentelemetry.io/docs/concepts/signals/", "https://prometheus.io/docs/introduction/overview/", "https://blog.banksalad.com/tech/url-status-checker", "https://www.loggly.com/ultimate-guide/category/node/", "https://blog.risingstack.com/monitoring-nodejs-applications-nodejs-at-scale/", "https://learn.microsoft.com/en-us/azure/architecture/best-practices/monitoring", "https://github.com/Team-Neighborhood/I-want-to-study-Data-Science/wiki/%EB%8D%B0%EC%9D%B4%ED%84%B0-%EC%97%94%EC%A7%80%EB%8B%88%EC%96%B4", "http://blog.nacyot.com/articles/2014-07-17-graphite-with-dokcer/", "https://docs.sentry.io/platforms/javascript/guides/nextjs/configuration/build/", "https://clickhouse.com/docs/clickstack/overview"]
 ---
 
-> ByteByteGo의 System Design 101 가이드 「[Logging, Tracing, and Metrics](https://bytebytego.com/guides/logging-tracing-metrics)」, 「[Push vs Pull in Metrics Collection Systems](https://bytebytego.com/guides/push-vs-pull-in-metrics-collecting-systems)」, 「[Choose the Right Database for Metric Collection](https://bytebytego.com/guides/choose-the-right-database-for-metric-collecting-system)」를 바탕으로, OpenTelemetry·Prometheus 공식 문서로 확인해 재구성한 노트다. 합성 모니터링은 「[매출 손실을 줄여주는 외부링크 관제 Bot, URL Checker 개발기](https://blog.banksalad.com/tech/url-status-checker)」로 보강했다. 로그 작성 규칙과 런타임 지표는 Loggly의 「[Node.js Logging: The Ultimate Guide](https://www.loggly.com/ultimate-guide/category/node/)」, RisingStack의 「[The Definitive Guide for Monitoring Node.js Applications](https://blog.risingstack.com/monitoring-nodejs-applications-nodejs-at-scale/)」, Microsoft의 「[Monitoring and diagnostics guidance](https://learn.microsoft.com/en-us/azure/architecture/best-practices/monitoring)」를 바탕으로 보강했다. 오류 코드와 로그를 잇는 규칙, 로그 수집 에이전트 감시는 I-want-to-study-Data-Science 위키의 「[데이터 엔지니어](https://github.com/Team-Neighborhood/I-want-to-study-Data-Science/wiki/%EB%8D%B0%EC%9D%B4%ED%84%B0-%EC%97%94%EC%A7%80%EB%8B%88%EC%96%B4)」 문서가 소개하는 로그 시스템 발표 자료로, Graphite 구성은 「[그라파이트 + 그라파나 모니터링 시스템 구축 with Docker](http://blog.nacyot.com/articles/2014-07-17-graphite-with-dokcer/)」로 보강했다.
+> ByteByteGo의 System Design 101 가이드 「[Logging, Tracing, and Metrics](https://bytebytego.com/guides/logging-tracing-metrics)」, 「[Push vs Pull in Metrics Collection Systems](https://bytebytego.com/guides/push-vs-pull-in-metrics-collecting-systems)」, 「[Choose the Right Database for Metric Collection](https://bytebytego.com/guides/choose-the-right-database-for-metric-collecting-system)」를 바탕으로, OpenTelemetry·Prometheus 공식 문서로 확인해 재구성한 노트다. 합성 모니터링은 「[매출 손실을 줄여주는 외부링크 관제 Bot, URL Checker 개발기](https://blog.banksalad.com/tech/url-status-checker)」로 보강했다. 로그 작성 규칙과 런타임 지표는 Loggly의 「[Node.js Logging: The Ultimate Guide](https://www.loggly.com/ultimate-guide/category/node/)」, RisingStack의 「[The Definitive Guide for Monitoring Node.js Applications](https://blog.risingstack.com/monitoring-nodejs-applications-nodejs-at-scale/)」, Microsoft의 「[Monitoring and diagnostics guidance](https://learn.microsoft.com/en-us/azure/architecture/best-practices/monitoring)」를 바탕으로 보강했다. 오류 코드와 로그를 잇는 규칙, 로그 수집 에이전트 감시는 I-want-to-study-Data-Science 위키의 「[데이터 엔지니어](https://github.com/Team-Neighborhood/I-want-to-study-Data-Science/wiki/%EB%8D%B0%EC%9D%B4%ED%84%B0-%EC%97%94%EC%A7%80%EB%8B%88%EC%96%B4)」 문서가 소개하는 로그 시스템 발표 자료로, Graphite 구성은 「[그라파이트 + 그라파나 모니터링 시스템 구축 with Docker](http://blog.nacyot.com/articles/2014-07-17-graphite-with-dokcer/)」로 보강했다. 작은 서비스의 에러 알림 선택은 Sentry 「[Build Options for Next.js](https://docs.sentry.io/platforms/javascript/guides/nextjs/configuration/build/)」와 ClickHouse 「[ClickStack](https://clickhouse.com/docs/clickstack/overview)」 문서로 보강했다.
 
 ## 관측 가능성이란
 
@@ -137,6 +137,20 @@ sequenceDiagram
 
 검증된 시계열 DB가 많으므로 저장소를 직접 만들거나 범용 DB를 억지로 맞추지 않는다.
 
+## 작은 서비스의 에러 알림 고르기
+
+개인 프로젝트나 작은 서비스는 세 기둥을 다 갖추기보다 **에러를 놓치지 않는 것**부터 한다. 목적과 규모에 따라 고른다.
+
+| 방식 | 구성 | 맞는 경우 | 비용·주의 |
+| --- | --- | --- | --- |
+| 채팅 웹훅 직접 전송 | 전역 에러 핸들러에서 Slack 등 웹훅으로 메시지를 보낸다 | 에러가 났다는 사실만 알면 될 때. 의존성이 없고 바로 붙는다 | 같은 에러가 반복되면 알림이 쏟아진다. 묶기·빈도 제한·스택 정리를 직접 만들어야 한다 |
+| 에러 추적 서비스(Sentry 등) | SDK가 예외를 모아 스택 트레이스, 같은 에러 묶기, 릴리스·사용자 맥락, 알림 규칙을 준다 | 원인을 알기 어려운 에러를 추적할 때. SDK 설치와 초기화로 시작이 쉽다 | 무료 플랜은 이벤트 한도가 있다. Next.js 연동은 빌드 때 소스맵을 만들고 올려 **빌드 시간이 늘어난다**. Vercel처럼 빌드 시간이 비용인 곳에서는 빌드 후 한 번에 올리는 모드나 업로드 끄기를 검토한다 |
+| 로그 저장 후 자동화 | 에러를 DB·로그 파일에 쌓고, 수집 에이전트나 봇이 주기적으로 읽어 특이한 것만 알리거나 에이전트가 수정 PR을 만든다 | 흔한 에러는 사람이 볼 필요 없이 처리하고 싶을 때 | 판단 규칙과 자동 수정 범위(DB를 건드리는 변경은 제외 등)를 정해야 한다 |
+| 자체 호스팅 관측 스택 | ClickHouse 기반 ClickStack(옛 HyperDX)처럼 OpenTelemetry로 로그·트레이스·에러·세션 리플레이를 한곳에 모은다 | 비용을 아끼면서 에러와 트레이스를 함께 보고 싶을 때 | 직접 운영해야 한다 |
+
+- 시작은 웹훅으로 충분하다. 같은 에러가 반복되거나 재현이 어려운 에러가 늘면 에러 추적 서비스로 옮긴다.
+- 어느 방식이든 알림은 **새 에러, 급증, 처음 보는 유형**처럼 사람이 움직여야 하는 것만 보낸다. 모든 에러를 보내면 알림을 무시하게 된다.
+
 ## 합성 모니터링: 사용자 화면으로 확인하기
 
 로그·메트릭·트레이스는 내 시스템 안의 신호다. 결제 대행 페이지, 제휴사 이벤트 페이지처럼 남이 운영하는 외부 링크가 깨져도 사용자에게는 내 서비스의 장애로 보인다. 이런 곳은 **합성 모니터링(synthetic monitoring)**, 곧 스크립트가 사용자처럼 주기적으로 접속해 결과를 확인하는 방식으로 지킨다.
@@ -160,5 +174,6 @@ sequenceDiagram
 - 계측은 OpenTelemetry 같은 표준에 붙여 백엔드를 바꿀 수 있게 둔다.
 - 메트릭 수집은 풀과 푸시 중 하나를 고르되 짧은 작업처럼 맞지 않는 경우를 섞어 처리하고, 대상 목록은 서비스 디스커버리에 맡긴다.
 - 쓰기 위주·시간 창 질의라는 접근 패턴 때문에 메트릭은 시계열 DB에 둔다.
+- 작은 서비스의 에러 알림은 웹훅으로 시작하고, 반복·재현 어려운 에러가 늘면 에러 추적 서비스로 옮긴다.
 
-관련 노트: [[kubernetes-request-path|쿠버네티스 위 웹 서비스의 요청 경로와 구성 요소]], [[startup-infra-decisions|스타트업 인프라 선택 원칙]], [[deployment-strategies|배포 전략]], [[high-traffic-resilience|대규모 트래픽에서 서비스를 지키는 설계]], [[linux-commands|자주 쓰는 리눅스 명령어 지도]], [[server-incident-diagnosis|서버 장애 진단 패턴]]
+관련 노트: [[frontend-error-handling|프런트엔드 에러 핸들링: 분류와 선언적 처리]], [[kubernetes-request-path|쿠버네티스 위 웹 서비스의 요청 경로와 구성 요소]], [[startup-infra-decisions|스타트업 인프라 선택 원칙]], [[deployment-strategies|배포 전략]], [[high-traffic-resilience|대규모 트래픽에서 서비스를 지키는 설계]], [[linux-commands|자주 쓰는 리눅스 명령어 지도]], [[server-incident-diagnosis|서버 장애 진단 패턴]]
