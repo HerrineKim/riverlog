@@ -5,10 +5,10 @@ summary: "양자 컴퓨터는 중첩된 큐비트를 쓰지만 모든 답을 한
 tags: ["computer-science", "quantum", "algorithm", "security"]
 source: other
 date: "2026-10-17"
-sources: ["https://qubit.donghwi.dev/principle/1", "https://qubit.donghwi.dev/principle/2", "https://qubit.donghwi.dev/principle/3", "https://qubit.donghwi.dev/myth/2", "https://csrc.nist.gov/projects/post-quantum-cryptography", "https://www.scientificamerican.com/article/ibm-releases-first-ever-1-000-qubit-quantum-chip/", "https://doi.org/10.1038/s41586-023-06927-3", "https://newsroom.ibm.com/2025-06-10-IBM-Sets-the-Course-to-Build-Worlds-First-Large-Scale,-Fault-Tolerant-Quantum-Computer-at-New-IBM-Quantum-Data-Center"]
+sources: ["https://qubit.donghwi.dev/principle/1", "https://qubit.donghwi.dev/principle/2", "https://qubit.donghwi.dev/principle/3", "https://qubit.donghwi.dev/myth/2", "https://csrc.nist.gov/projects/post-quantum-cryptography", "https://www.scientificamerican.com/article/ibm-releases-first-ever-1-000-qubit-quantum-chip/", "https://doi.org/10.1038/s41586-023-06927-3", "https://newsroom.ibm.com/2025-06-10-IBM-Sets-the-Course-to-Build-Worlds-First-Large-Scale,-Fault-Tolerant-Quantum-Computer-at-New-IBM-Quantum-Data-Center", "https://news.hada.io/topic?id=38259", "https://words.filippo.io/nsa-advisory/"]
 ---
 
-> 「[Qubit](https://qubit.donghwi.dev/principle/1)」(qubit.donghwi.dev)의 「양자 컴퓨터의 원리」, 「양자 컴퓨터에 대한 오해」 편을 바탕으로 재구성하고, 하드웨어 현황은 IBM 발표와 Nature 논문으로, 양자내성암호는 NIST 발표로 최신화한 노트다. 바탕이 되는 물리는 [[quantum-mechanics-basics|양자역학 기초]]에 있다.
+> 「[Qubit](https://qubit.donghwi.dev/principle/1)」(qubit.donghwi.dev)의 「양자 컴퓨터의 원리」, 「양자 컴퓨터에 대한 오해」 편을 바탕으로 재구성하고, 하드웨어 현황은 IBM 발표와 Nature 논문으로, 양자내성암호는 NIST 발표로 최신화한 노트다. 2026년 12월 NSA 권고는 GeekNews의 「[미 NSA, 양자 내성 암호로 즉각 전환 권고](https://news.hada.io/topic?id=38259)」와 Filippo Valsorda의 「[What to Make of the NSA Advisory](https://words.filippo.io/nsa-advisory/)」(2026.12)로 보강했다. 바탕이 되는 물리는 [[quantum-mechanics-basics|양자역학 기초]]에 있다.
 
 ## 비트와 큐비트
 
@@ -25,7 +25,23 @@ sources: ["https://qubit.donghwi.dev/principle/1", "https://qubit.donghwi.dev/pr
 
 ## 양자 알고리즘: 간섭으로 정답 확률 키우기
 
-### 흔한 오해: 「모든 답을 동시에 확인한다」
+#### 2026년 12월 NSA 권고: 전환을 지금 앞당긴다
+
+NSA는 국가안보시스템(NSS) 운영자와 공급업체에 **PQC 전환을 즉시 앞당기라**고 권고했다. 근거는 두 가지다. 프런티어 AI 기업들이 지금 쓰는 일부 암호의 보안에 영향을 주는 발견을 미국 정부에 알렸고, 기존의 양자 위협도 그대로다. 같은 날 나온 정부 공동성명은 이 발견이 **당장 광범위한 위협은 아니다**라고 평가했다.
+
+| 항목 | 권고 내용 |
+| --- | --- |
+| 목표 알고리즘 | ML-KEM, ML-DSA. NSS용 세부 지침은 CNSA 2.0(ML-KEM-1024, ML-DSA-87) |
+| 점검 대상 | 키 교환·서명·인증서마다 쓰는 알고리즘을 기록한다. P-384·P-521이 아닌 타원 곡선, EdDSA, DSA, 낡은 Diffie-Hellman 그룹, 페어링 기반 암호를 표시한다 |
+| 하이브리드 | 필요하면 IETF 명세대로 하이브리드 키 교환(X25519MLKEM768 등)을 써도 된다 |
+| 임시 방편 | 인프라 루트를 바꿀 때 RSA 3072 또는 P-384를 기준으로 한다(레거시는 RSA 2048) |
+| 장비 | 펌웨어 서명과 하드웨어 신뢰 기반은 도입 후 알고리즘을 바꾸기 어렵다. **조달 요건부터** 양자 내성을 넣는다 |
+| 절차 | 암호 의존성 목록 작성 → 위험 평가 → 우선순위를 정해 실행. 나중에 알고리즘을 바꿀 수 있게 연산·메모리 여유(암호 민첩성)를 둔다 |
+
+- 점검 목록이 P-256과 Ed25519는 빼라고 하고 RSA는 언급하지 않아서, 암호학계는 이번 발견을 **256비트 타원 곡선(P-256, X25519, Ed25519)이 생각보다 약하다**는 고전 공격 신호로 읽는다. RSA와 P-384도 공격이 좋아지면 버텨야 하는 시간이 줄어드니 징검다리일 뿐이다.
+- 실무 순서는 TLS 키 교환을 X25519MLKEM768 같은 ML-KEM 하이브리드로 먼저 옮기고(지금 수집, 나중에 해독 방어), 사설 PKI 서명을 ML-DSA(안 되면 RSA 3072·P-384)로 바꾸며, 인증서·SSH 키를 교체할 수 있게 준비하는 것이다.
+
+## 흔한 오해: 「모든 답을 동시에 확인한다」
 
 0~7 중 정답 하나를 맞히는 문제를 생각한다. 고전 컴퓨터는 하나씩 넣어 보는 수밖에 없고, 매 시도의 성공 확률은 1/8이다.
 
@@ -104,7 +120,7 @@ RSA는 큰 수를 곱하기는 쉽고 소인수분해하기는 어렵다는 사�
 - 큐비트는 중첩 상태를 갖지만, 측정하면 하나의 값만 나온다.
 - 양자 알고리즘의 힘은 「동시 계산」이 아니라 **확률 진폭의 간섭**에서 나온다.
 - 단일 큐비트 게이트는 블로흐 구면 위의 회전이고, H + CNOT으로 얽힘을 만든다.
-- 그로버는 √N, 쇼어는 소인수분해를 지수적으로 빠르게 한다. 쇼어 때문에 RSA·ECC는 양자내성암호로 옮겨 가는 중이다.
+- 그로버는 √N, 쇼어는 소인수분해를 지수적으로 빠르게 한다. 쇼어 때문에 RSA·ECC는 양자내성암호로 옮겨 가는 중이고, 2026년 12월 NSA 권고로 그 일정이 크게 당겨졌다.
 - 양자 컴퓨터는 고전 컴퓨터의 대체가 아니라 특정 문제용 가속기다. 최대 과제는 오류 정정이다.
 
 관련 노트: [[quantum-mechanics-basics|양자역학 기초: 이중 슬릿, 중첩, 얽힘]], [[digital-logic-circuits|디지털 논리 회로]], [[https|HTTPS와 TLS]], [[big-o|빅오 표기법과 시간 복잡도]]
