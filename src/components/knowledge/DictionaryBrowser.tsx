@@ -2,39 +2,18 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
+import SearchField from "@/components/SearchField";
 import useSearchOnEnter from "@/hooks/useSearchOnEnter";
 import useUrlState from "@/hooks/useUrlState";
 import { formatDate } from "@/lib/format";
+import { type DateKey, type FlatNote, flattenNotes, groupByInitial, sortByDate } from "@/lib/knowledge-dictionary";
 import { makeMatcher } from "@/lib/search";
 import type { LiteNode } from "./types";
 
-const CHO = ["ㄱ", "ㄲ", "ㄴ", "ㄷ", "ㄸ", "ㄹ", "ㅁ", "ㅂ", "ㅃ", "ㅅ", "ㅆ", "ㅇ", "ㅈ", "ㅉ", "ㅊ", "ㅋ", "ㅌ", "ㅍ", "ㅎ"];
-const BASE: Record<string, string> = { ㄲ: "ㄱ", ㄸ: "ㄷ", ㅃ: "ㅂ", ㅆ: "ㅅ", ㅉ: "ㅈ" };
-
-function initialOf(title: string): string {
-  const ch = title.trim().replace(/^[^\p{L}\p{N}]+/u, "")[0] ?? "#";
-  const code = ch.charCodeAt(0);
-  if (code >= 0xac00 && code <= 0xd7a3) {
-    const c = CHO[Math.floor((code - 0xac00) / 588)];
-    return BASE[c] ?? c;
-  }
-  if (/[a-z]/i.test(ch)) return ch.toUpperCase();
-  return "#";
-}
-
-type Flat = { node: LiteNode; trail: string[] };
 type Mode = "tree" | "index" | "date";
-type DateKey = "created" | "updated";
 
 /** A URL value, or the fallback when it isn't one of the allowed values. */
 const oneOf = <T extends string>(v: string, allowed: readonly T[], fallback: T): T => (allowed.includes(v as T) ? (v as T) : fallback);
-const byName = (x: Flat, y: Flat) => x.node.name.localeCompare(y.node.name, "ko", { numeric: true });
-
-function flatten(n: LiteNode, trail: string[], out: Flat[]) {
-  if (n.isDoc && n.depth > 0) out.push({ node: n, trail });
-  n.children.forEach((c) => flatten(c, n.depth > 0 ? [...trail, n.name] : trail, out));
-  return out;
-}
 
 export default function DictionaryBrowser({ tree }: { tree: LiteNode }) {
   // View, sort and search live in the URL, so "the index, filtered to #react" is a shareable link
@@ -46,7 +25,7 @@ export default function DictionaryBrowser({ tree }: { tree: LiteNode }) {
   const dateKey = oneOf<DateKey>(dateParam, ["created", "updated"], "created");
   const newestFirst = order !== "old";
 
-  const all = useMemo(() => flatten(tree, [], []), [tree]);
+  const all = useMemo(() => flattenNotes(tree), [tree]);
   const matches = useMemo(() => {
     const match = makeMatcher(query);
     if (!match) return null;
@@ -60,50 +39,16 @@ export default function DictionaryBrowser({ tree }: { tree: LiteNode }) {
   const visible = (n: LiteNode): boolean =>
     !matches || matches.has(n.id) || n.children.some(visible);
 
-  const index = useMemo(() => {
-    const groups = new Map<string, Flat[]>();
-    for (const f of all) {
-      if (matches && !matches.has(f.node.id)) continue;
-      const k = initialOf(f.node.name);
-      groups.set(k, [...(groups.get(k) ?? []), f]);
-    }
-    const order = (k: string) => (CHO.includes(k) ? 0 : /[A-Z]/.test(k) ? 1 : 2);
-    return [...groups.entries()]
-      .sort(([a], [b]) => order(a) - order(b) || a.localeCompare(b, "ko"))
-      .map(([k, v]) => [k, v.sort(byName)] as const);
-  }, [all, matches]);
-
-  const byDate = useMemo(() => {
-    const at = (f: Flat) => f.node[dateKey] ?? "";
-    return all
-      .filter((f) => !matches || matches.has(f.node.id))
-      .sort((x, y) => {
-        // Undated notes go last either way
-        if (!at(x) !== !at(y)) return at(x) ? -1 : 1;
-        const c = at(x).localeCompare(at(y));
-        return (newestFirst ? -c : c) || byName(x, y);
-      });
-  }, [all, matches, dateKey, newestFirst]);
+  const matched = useMemo(() => (matches ? all.filter((f) => matches.has(f.node.id)) : all), [all, matches]);
+  const index = useMemo(() => groupByInitial(matched), [matched]);
+  const byDate = useMemo(() => sortByDate(matched, dateKey, newestFirst), [matched, dateKey, newestFirst]);
 
   const resultCount = matches ? matches.size : all.length;
 
   return (
     <div>
       <div className="sticky top-14 z-20 -mx-4 flex flex-wrap items-center gap-3 border-b border-line/70 bg-bg px-4 py-3 sm:-mx-6 sm:px-6">
-        <label className="relative min-w-0 flex-1 basis-full sm:basis-auto">
-          <span className="sr-only">노트 검색</span>
-          <svg viewBox="0 0 24 24" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-            <circle cx="11" cy="11" r="7" />
-            <path d="m20 20-3.5-3.5" strokeLinecap="round" />
-          </svg>
-          <input
-            type="search"
-            enterKeyHint="search"
-            {...inputProps}
-            placeholder="용어, 주제, #태그로 찾기…"
-            className="w-full min-h-11 rounded-lg border border-control bg-bg-elev py-2 pr-4 pl-9 text-sm text-fg-strong placeholder:text-muted focus:border-accent"
-          />
-        </label>
+        <SearchField label="노트 검색" placeholder="용어, 주제, #태그로 찾기…" inputProps={inputProps} className="min-w-0 flex-1 basis-full sm:basis-auto" />
         <Segmented
           label="보기 방식"
           value={mode}
@@ -214,7 +159,7 @@ export default function DictionaryBrowser({ tree }: { tree: LiteNode }) {
 }
 
 /** A note's title link over its category dot and folder trail. */
-function NoteTitle({ node, trail }: Flat) {
+function NoteTitle({ node, trail }: FlatNote) {
   return (
     <>
       <Link href={node.href} className="font-medium text-fg-strong hover:text-accent pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
