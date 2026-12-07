@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
+import SearchField from "@/components/SearchField";
 import useSearchOnEnter from "@/hooks/useSearchOnEnter";
 import useUrlState from "@/hooks/useUrlState";
 import { formatDate } from "@/lib/format";
@@ -90,20 +91,7 @@ export default function DictionaryBrowser({ tree }: { tree: LiteNode }) {
   return (
     <div>
       <div className="sticky top-14 z-20 -mx-4 flex flex-wrap items-center gap-3 border-b border-line/70 bg-bg px-4 py-3 sm:-mx-6 sm:px-6">
-        <label className="relative min-w-0 flex-1 basis-full sm:basis-auto">
-          <span className="sr-only">노트 검색</span>
-          <svg viewBox="0 0 24 24" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-            <circle cx="11" cy="11" r="7" />
-            <path d="m20 20-3.5-3.5" strokeLinecap="round" />
-          </svg>
-          <input
-            type="search"
-            enterKeyHint="search"
-            {...inputProps}
-            placeholder="용어, 주제, #태그로 찾기…"
-            className="w-full min-h-11 rounded-lg border border-control bg-bg-elev py-2 pr-4 pl-9 text-sm text-fg-strong placeholder:text-muted focus:border-accent"
-          />
-        </label>
+        <SearchField label="노트 검색" placeholder="용어, 주제, #태그로 찾기…" inputProps={inputProps} className="min-w-0 flex-1 basis-full sm:basis-auto" />
         <Segmented
           label="보기 방식"
           value={mode}
