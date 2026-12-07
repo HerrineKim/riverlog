@@ -5,9 +5,10 @@ summary: "AI는 상상보다 모방을 잘한다. 디자인 시스템·시각 �
 tags: ["ai", "prompting", "design", "frontend", "vibe-coding", "testing"]
 source: other
 date: "2026-10-13"
+sources: ["https://github.com/google-labs-code/design.md/blob/main/docs/spec.md", "https://getdesign.md/"]
 ---
 
-> OpenAI Developers 블로그의 「Designing delightful frontends with GPT-5.4」(2026.03, Brian Fioca 외)와 SNS에서 돌던 「HOW TO VIBE CODE BEAUTIFUL UI」 팁 7가지를 함께 재구성한 노트다.
+> OpenAI Developers 블로그의 「Designing delightful frontends with GPT-5.4」(2026.03, Brian Fioca 외)와 SNS에서 돌던 「HOW TO VIBE CODE BEAUTIFUL UI」 팁 7가지를 함께 재구성한 노트다. DESIGN.md는 Google Labs의 「[DESIGN.md Format](https://github.com/google-labs-code/design.md/blob/main/docs/spec.md)」 명세와 DESIGN.md 모음 사이트 「[getdesign.md](https://getdesign.md/)」를 바탕으로 보강했다.
 
 ## 왜 AI가 만든 화면은 비슷비슷할까
 
@@ -95,6 +96,18 @@ date: "2026-10-13"
 }
 ```
 
+### DESIGN.md로 디자인 기준을 파일로 고정하기
+
+토큰과 규칙을 프롬프트에 매번 붙이는 대신 **저장소에 `DESIGN.md` 파일로 둔다.** 에이전트가 화면을 만들 때마다 이 파일을 읽으면 페이지가 늘어나도 같은 시각 언어를 유지하고, 도구(Claude Code, Cursor, Codex 등)를 바꿔도 기준이 따라간다. Google Stitch가 쓰던 형식을 공개 명세로 연 것이 출발점이고, 명세 버전은 아직 `alpha`다.
+
+| 구성 | 내용 |
+| --- | --- |
+| YAML 토큰 | 정확한 값(정규값). front matter나 섹션 안의 `yaml` 코드 블록에 둔다. 그룹은 `colors`, `typography`, `rounded`, `spacing`, `motion`, `components`이고 `{colors.primary}`처럼 다른 토큰을 참조한다 |
+| 마크다운 본문 | 값을 언제·왜 쓰는지 설명하는 근거. 개요, 색, 타이포, 레이아웃, 깊이(그림자), 모양, 모션, 보이스, 컴포넌트, 해야 할 것과 하지 말 것 순서로 쓴다 |
+
+- 토큰은 `tokens.json`, Figma 변수, Tailwind 테마 설정과 서로 바꾸기 쉽게 설계돼 있다.
+- 마음에 드는 서비스의 디자인을 분석한 DESIGN.md 모음(Apple, Linear, Stripe 등 수백 개)이 공개돼 있어, 하나를 골라 프로젝트에 넣고 레퍼런스로 삼을 수 있다. 다만 브랜드 고유 색·서체를 그대로 베끼기보다 구조와 원칙을 빌리고 값은 자기 것으로 바꾼다.
+
 ### 떠 있는 요소의 안전 규칙
 
 고정·플로팅 UI가 본문 텍스트나 버튼을 가리지 않도록, 화면 크기별 안전 영역에 두라는 지시를 함께 넣는다.
@@ -115,6 +128,7 @@ date: "2026-10-13"
 | 결과만 받아 보기 | 브라우저 도구로 직접 확인·수정하게 하기 |
 
 - AI의 "평균적인 디자인"은 **지시가 비어 있을 때**, 즉 한 줄 치고 잘되길 바랄 때 나온다.
+- 디자인 기준은 `DESIGN.md` 같은 파일로 저장소에 두면 세션과 도구를 넘어 유지된다.
 - **제약(디자인 시스템) + 레퍼런스(이미지) + 서사(콘텐츠 구조) + 검증 도구(브라우저 테스트)** 네 가지를 갖추면 결과물이 확실히 달라진다.
 - 규칙의 대부분은 사람 디자이너에게도 통하는 이야기다. **하나의 화면에는 하나의 메시지**다.
 
