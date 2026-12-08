@@ -120,7 +120,7 @@ export default function AboutPage() {
                 <p className="mt-1 text-sm text-muted">개념 사이의 연결을 한눈에 탐색</p>
               </Link>
               <IntentLink href="/knowledge/dictionary" className="group rounded-2xl border border-line bg-bg-elev p-5 transition hover:border-accent">
-                <div className="mb-5 space-y-1.5 font-mono text-xs text-muted">
+                <div aria-hidden className="mb-5 space-y-1.5 font-mono text-xs text-muted">
                   <p>Frontend</p>
                   <p className="pl-3">└ React</p>
                   <p className="pl-7">└ Hooks</p>

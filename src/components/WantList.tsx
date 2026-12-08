@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import BookCover from "@/components/BookCover";
 import SearchField from "@/components/SearchField";
 import useSearchOnEnter from "@/hooks/useSearchOnEnter";
+import useStickyBarOffset from "@/hooks/useStickyBarOffset";
 import useUrlState from "@/hooks/useUrlState";
 import { compareCategory } from "@/lib/book-categories";
 
@@ -37,6 +38,7 @@ export default function WantList({ books }: { books: WantRow[] }) {
   const [category, setCategory] = useUrlState("category", "all");
   const { query, draft, inputProps } = useSearchOnEnter("q");
   const q = query.trim().toLowerCase();
+  const barRef = useStickyBarOffset<HTMLDivElement>();
 
   const counts = useMemo(() => {
     const map = new Map<string, number>();
@@ -58,7 +60,7 @@ export default function WantList({ books }: { books: WantRow[] }) {
 
   return (
     <div>
-      <div className="sticky top-14 z-20 -mx-4 border-b border-line/70 bg-bg px-4 py-3 sm:-mx-6 sm:px-6">
+      <div ref={barRef} className="sticky top-14 z-20 -mx-4 border-b border-line/70 bg-bg px-4 py-3 sm:-mx-6 sm:px-6">
         <SearchField label="책 검색" placeholder="제목이나 저자로 찾기…" inputProps={inputProps} className="block" />
         <div role="group" aria-label="분류" className="mt-3 flex gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible">
           {[["all", books.length] as const, ...counts].map(([name, count]) => (
@@ -84,7 +86,7 @@ export default function WantList({ books }: { books: WantRow[] }) {
       {shown === 0 ? (
         <p className="py-16 text-center text-muted">조건에 맞는 책이 없어요.</p>
       ) : (
-        <div className="mt-8 space-y-10">
+        <div className="below-sticky-bar mt-8 space-y-10">
           {groups.map((group) => (
             <section key={group.category}>
               <h2 className="flex items-baseline gap-2 text-sm font-semibold text-muted">

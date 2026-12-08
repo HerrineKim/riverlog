@@ -28,7 +28,7 @@
   --control-border: #80898f; /* 3:1 on every light surface */
   --fg: #1f2933;
   --fg-strong: #0b1219;
-  --muted: #5f6b78;
+  --muted: #5c6874; /* 4.5:1 on every light surface and on accent-soft chips over --bg / --bg-elev */
   --accent: #0d6d65; /* 5:1 on --accent-soft, so tinted chips stay readable */
   --accent-ink: #f0fdfa;
   --accent-soft: rgb(13 109 101 / 0.1);
@@ -86,6 +86,17 @@ html {
   h2,
   h3 {
     text-wrap: balance;
+  }
+}
+
+/*
+ * Content beside a filter bar pinned under the header (useStickyBarOffset): Shift+Tab and #anchor jumps stop below
+ * the bar instead of behind it (WCAG 2.4.11). Not on the bar itself: WebKit and Gecko shift the page by that offset
+ * when focus moves inside a stuck sticky box. 8rem stands in until the bar is measured.
+ */
+@utility below-sticky-bar {
+  & * {
+    scroll-margin-top: var(--sticky-bar, 8rem);
   }
 }
 
