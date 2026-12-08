@@ -89,6 +89,17 @@ html {
   }
 }
 
+/*
+ * Content beside a filter bar pinned under the header (useStickyBarOffset): Shift+Tab and #anchor jumps stop below
+ * the bar instead of behind it (WCAG 2.4.11). Not on the bar itself: WebKit and Gecko shift the page by that offset
+ * when focus moves inside a stuck sticky box. 8rem stands in until the bar is measured.
+ */
+@utility below-sticky-bar {
+  & * {
+    scroll-margin-top: var(--sticky-bar, 8rem);
+  }
+}
+
 body {
   background: var(--bg);
   color: var(--fg);

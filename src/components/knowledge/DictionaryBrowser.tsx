@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo } from "react";
 import SearchField from "@/components/SearchField";
 import useSearchOnEnter from "@/hooks/useSearchOnEnter";
+import useStickyBarOffset from "@/hooks/useStickyBarOffset";
 import useUrlState from "@/hooks/useUrlState";
 import { formatDate } from "@/lib/format";
 import { type DateKey, type FlatNote, flattenNotes, groupByInitial, sortByDate } from "@/lib/knowledge-dictionary";
@@ -24,6 +25,7 @@ export default function DictionaryBrowser({ tree }: { tree: LiteNode }) {
   const mode = oneOf<Mode>(modeParam, ["tree", "index", "date"], "tree");
   const dateKey = oneOf<DateKey>(dateParam, ["created", "updated"], "created");
   const newestFirst = order !== "old";
+  const barRef = useStickyBarOffset<HTMLDivElement>();
 
   const all = useMemo(() => flattenNotes(tree), [tree]);
   const matches = useMemo(() => {
@@ -47,7 +49,7 @@ export default function DictionaryBrowser({ tree }: { tree: LiteNode }) {
 
   return (
     <div>
-      <div className="sticky top-14 z-20 -mx-4 flex flex-wrap items-center gap-3 border-b border-line/70 bg-bg px-4 py-3 sm:-mx-6 sm:px-6">
+      <div ref={barRef} className="sticky top-14 z-20 -mx-4 flex flex-wrap items-center gap-3 border-b border-line/70 bg-bg px-4 py-3 sm:-mx-6 sm:px-6">
         <SearchField label="노트 검색" placeholder="용어, 주제, #태그로 찾기…" inputProps={inputProps} className="min-w-0 flex-1 basis-full sm:basis-auto" />
         <Segmented
           label="보기 방식"
@@ -90,9 +92,9 @@ export default function DictionaryBrowser({ tree }: { tree: LiteNode }) {
       {resultCount === 0 && <p className="py-16 text-center text-muted">“{query}”에 해당하는 노트가 없어요.</p>}
 
       {mode === "tree" ? (
-        <div className="mt-8 space-y-14">
+        <div className="below-sticky-bar mt-8 space-y-14">
           {tree.children.filter(visible).map((cat) => (
-            <section key={cat.id} id={`cat-${cat.id}`} className="scroll-mt-32 [contain-intrinsic-size:auto_60rem] [content-visibility:auto]">
+            <section key={cat.id} id={`cat-${cat.id}`} className="[contain-intrinsic-size:auto_60rem] [content-visibility:auto]">
               <header className="flex items-baseline gap-3 border-b border-line pb-3">
                 <span className="size-2.5 translate-y-[-2px] rounded-full" style={{ background: cat.color, boxShadow: `0 0 12px ${cat.color}` }} />
                 <h2 className="text-2xl font-bold text-fg-strong">
@@ -108,7 +110,7 @@ export default function DictionaryBrowser({ tree }: { tree: LiteNode }) {
           ))}
         </div>
       ) : mode === "date" ? (
-        <ol className="mt-8 divide-y divide-line/60">
+        <ol className="below-sticky-bar mt-8 divide-y divide-line/60">
           {byDate.map(({ node, trail }) => (
             <li key={node.id} className="grid gap-1 py-3 [contain-intrinsic-size:auto_5rem] [content-visibility:auto] sm:grid-cols-[7rem_minmax(0,16rem)_1fr] sm:gap-6">
               <p className="text-sm text-muted tabular-nums">
@@ -125,7 +127,7 @@ export default function DictionaryBrowser({ tree }: { tree: LiteNode }) {
           ))}
         </ol>
       ) : (
-        <div className="mt-8">
+        <div className="below-sticky-bar mt-8">
           {index.length > 0 && (
             <nav aria-label="색인 바로가기" className="mb-8 flex flex-wrap gap-1.5">
               {index.map(([k]) => (
@@ -137,7 +139,7 @@ export default function DictionaryBrowser({ tree }: { tree: LiteNode }) {
           )}
           <div className="space-y-10">
             {index.map(([k, items]) => (
-              <section key={k} id={`idx-${k}`} className="scroll-mt-32 [contain-intrinsic-size:auto_30rem] [content-visibility:auto]">
+              <section key={k} id={`idx-${k}`} className="[contain-intrinsic-size:auto_30rem] [content-visibility:auto]">
                 <h2 className="mb-3 font-display text-4xl text-accent">{k}</h2>
                 <dl className="divide-y divide-line/60">
                   {items.map(({ node, trail }) => (

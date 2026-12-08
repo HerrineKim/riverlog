@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useDeferredValue, useRef, useState } from "react";
+import useStickyBarOffset from "@/hooks/useStickyBarOffset";
 import useUrlState from "@/hooks/useUrlState";
 import type { TagPanel, TagSummary } from "@/lib/knowledge-tags";
 
@@ -19,6 +20,7 @@ export default function TagExplorer({ groups, panels }: { groups: Groups; panels
   const q = useDeferredValue(query.trim().toLowerCase().replace(/^#/, ""));
   const [tailOpen, setTailOpen] = useState(false);
   const panelRef = useRef<HTMLElement>(null);
+  const barRef = useStickyBarOffset<HTMLDivElement>();
   const max = Math.max(1, ...groups.top.map((t) => t.count));
 
   const pick = (tag: string) => {
@@ -34,7 +36,7 @@ export default function TagExplorer({ groups, panels }: { groups: Groups; panels
 
   return (
     <div>
-      <div className="sticky top-14 z-20 -mx-4 flex flex-wrap items-end gap-3 border-b border-line/70 bg-bg px-4 py-3 sm:-mx-6 sm:px-6">
+      <div ref={barRef} className="sticky top-14 z-20 -mx-4 flex flex-wrap items-end gap-3 border-b border-line/70 bg-bg px-4 py-3 sm:-mx-6 sm:px-6">
         <label className="min-w-0 flex-1">
           <span className="text-sm font-semibold text-muted">태그 검색</span>
           <span className="relative mt-1.5 block">
@@ -61,7 +63,7 @@ export default function TagExplorer({ groups, panels }: { groups: Groups; panels
         shown.length === 0 ? (
           <p className="py-16 text-center text-muted">“{query}”에 해당하는 태그가 없어요.</p>
         ) : (
-          <ul className="mt-8 flex flex-wrap gap-2">
+          <ul className="below-sticky-bar mt-8 flex flex-wrap gap-2">
             {shown.map((t) => (
               <li key={t.tag}>
                 <TagChip t={t} />
@@ -70,7 +72,7 @@ export default function TagExplorer({ groups, panels }: { groups: Groups; panels
           </ul>
         )
       ) : (
-        <div className="mt-8 grid gap-x-10 gap-y-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="below-sticky-bar mt-8 grid gap-x-10 gap-y-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <section aria-labelledby="top-tags-h" className="min-w-0">
             <h2 id="top-tags-h" className="text-sm font-semibold text-muted">
               많이 쓰는 태그 {groups.top.length}
@@ -103,7 +105,7 @@ export default function TagExplorer({ groups, panels }: { groups: Groups; panels
             <aside
               ref={panelRef}
               aria-labelledby="tag-panel-h"
-              className="scroll-mt-32 lg:col-start-2 lg:row-span-2 lg:row-start-1"
+              className="lg:col-start-2 lg:row-span-2 lg:row-start-1"
             >
               <div className="rounded-2xl border border-line bg-bg-elev p-6 lg:sticky lg:top-36">
                 <div className="flex items-baseline justify-between gap-3">
