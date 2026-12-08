@@ -87,25 +87,27 @@ export default function BookList({ books, statuses = DEFAULT_STATUSES }: { books
     <div>
       <SearchField label="책 검색" placeholder="제목이나 저자로 찾기…" inputProps={inputProps} className="mb-4 block" />
       <div className="flex flex-wrap items-center gap-2">
-        {STATUS.filter((s) => s.key === "all" || allowed.has(s.key)).map((s) => (
-          <button
-            key={s.key}
-            type="button"
-            onClick={() => filter(setStatus)(s.key)}
-            aria-pressed={activeStatus === s.key}
-            className={`min-h-11 rounded-full px-3.5 text-sm transition ${
-              activeStatus === s.key ? "bg-accent font-medium text-accent-ink" : "border border-line text-muted hover:text-fg-strong"
-            }`}
-          >
-            {s.label} <span className="tabular-nums">{count(s.key)}</span>
-          </button>
-        ))}
+        <div role="group" aria-label="읽기 상태" className="flex flex-wrap gap-2">
+          {STATUS.filter((s) => s.key === "all" || allowed.has(s.key)).map((s) => (
+            <button
+              key={s.key}
+              type="button"
+              onClick={() => filter(setStatus)(s.key)}
+              aria-pressed={activeStatus === s.key}
+              className={`min-h-11 rounded-full px-3.5 text-sm transition ${
+                activeStatus === s.key ? "bg-accent font-medium text-accent-ink" : "border border-line text-muted hover:text-fg-strong"
+              }`}
+            >
+              {s.label} <span className="tabular-nums">{count(s.key)}</span>
+            </button>
+          ))}
+        </div>
         <label className="ml-auto flex min-h-11 cursor-pointer items-center gap-2 text-sm text-muted">
           <input type="checkbox" checked={onlyReviewed} onChange={(e) => filter(setReviewed)(e.target.checked ? "1" : "")} className="accent-[var(--accent)]" />
           독후감 있는 책만
         </label>
       </div>
-      <div className="mt-3 flex flex-wrap gap-1.5">
+      <div role="group" aria-label="분류" className="mt-3 flex flex-wrap gap-1.5">
         {["all", ...categories].map((c) => (
           <button
             key={c}
