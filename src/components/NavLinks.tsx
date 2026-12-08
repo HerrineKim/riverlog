@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type FocusEventHandler } from "react";
 
 const LINKS = [
   { href: "/", label: "About" },
@@ -68,9 +68,16 @@ function MobileMenu({ pathname }: { pathname: string }) {
     };
   }, [open]);
 
+  // The open menu lies over the top of the page, so tabbing past it would leave focus hidden behind it (WCAG 2.4.11).
+  // A null relatedTarget means a click on something unfocusable, which the pointerdown handler already covers;
+  // closing on it would pull a menu link out from under a click that started on it.
+  const closeWhenFocusLeaves: FocusEventHandler<HTMLDivElement> = (e) => {
+    if (open && e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+  };
+
   const current = LINKS.find((l) => isActive(l.href, pathname));
   return (
-    <div ref={rootRef} className="sm:hidden">
+    <div ref={rootRef} onBlur={closeWhenFocusLeaves} className="sm:hidden">
       <button
         ref={buttonRef}
         type="button"
