@@ -29,6 +29,12 @@ describe("parseBookInput", () => {
     expect(parseBookInput({ title: "책", status: 1 })).toBe("상태 값이 올바르지 않습니다.");
   });
 
+  it("shouldCheckTextFieldsThenReviewThenStatus", () => {
+    expect(parseBookInput({ title: 1, review: 3, status: "x" })).toBe("title 값이 올바르지 않습니다.");
+    expect(parseBookInput({ title: "책", review: 3, status: "x" })).toBe("독후감이 너무 깁니다.");
+    expect(parseBookInput({ title: "책", review: "좋다", status: "x", rating: 9 })).toBe("상태 값이 올바르지 않습니다.");
+  });
+
   it("shouldRequireATitleUnlessThePatchIsPartial", () => {
     expect(parseBookInput({ status: "read" })).toBe("제목을 입력하세요.");
     expect(parseBookInput({ status: "read" }, true)).toEqual({ status: "read" });

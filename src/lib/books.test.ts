@@ -4,8 +4,8 @@ import { getAllBooks } from "./books";
 
 describe("book lists", () => {
   it("shouldRecognizeOnlyTheThreeReadingStatuses", () => {
-    expect(BOOK_STATUSES.every(isBookStatus)).toBe(true);
-    for (const value of ["done", "READ", "", undefined, null, 1, ["read"]]) expect(isBookStatus(value)).toBe(false);
+    expect(["reading", "read", "want"].filter(isBookStatus)).toEqual(["reading", "read", "want"]);
+    expect(["done", "READ", "", undefined, null, 1, ["read"]].filter(isBookStatus)).toEqual([]);
   });
 
   it("shouldLabelEveryStatusInShelfOrder", () => {
