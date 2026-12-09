@@ -1,5 +1,6 @@
 import matter from "gray-matter";
 import { isBookStatus, type BookStatus } from "@/lib/book-categories";
+import { isRecord } from "@/lib/guards";
 
 /** What the admin editor can change; every other frontmatter key (notionUrl, pdf, tags …) is kept as is. */
 export type BookInput = {
@@ -23,25 +24,24 @@ const TEXT_FIELDS = [
 
 /** Checks a request body; returns the cleaned input or an error message. */
 export function parseBookInput(body: unknown, partial = false): Partial<BookInput> | string {
-  if (!body || typeof body !== "object") return "잘못된 요청입니다.";
-  const b = body as Record<string, unknown>;
+  if (!isRecord(body)) return "잘못된 요청입니다.";
   const out: Partial<BookInput> = {};
   for (const [k, max] of TEXT_FIELDS) {
-    const value = b[k];
+    const value = body[k];
     if (value === undefined) continue;
     if (typeof value !== "string" || value.length > max) return `${k} 값이 올바르지 않습니다.`;
     out[k] = value.trim();
   }
-  if (b.review !== undefined) {
-    if (typeof b.review !== "string" || b.review.length > 200_000) return "독후감이 너무 깁니다.";
-    out.review = b.review.replace(/\r\n/g, "\n").trim();
+  if (body.review !== undefined) {
+    if (typeof body.review !== "string" || body.review.length > 200_000) return "독후감이 너무 깁니다.";
+    out.review = body.review.replace(/\r\n/g, "\n").trim();
   }
-  if (b.status !== undefined) {
-    if (!isBookStatus(b.status)) return "상태 값이 올바르지 않습니다.";
-    out.status = b.status;
+  if (body.status !== undefined) {
+    if (!isBookStatus(body.status)) return "상태 값이 올바르지 않습니다.";
+    out.status = body.status;
   }
-  if (b.rating !== undefined && b.rating !== null && b.rating !== "") {
-    const r = Number(b.rating);
+  if (body.rating !== undefined && body.rating !== null && body.rating !== "") {
+    const r = Number(body.rating);
     if (!Number.isInteger(r) || r < 1 || r > 5) return "별점은 1~5 사이 정수입니다.";
     out.rating = r;
   }

@@ -7,6 +7,11 @@ describe("parseBookInput", () => {
     expect(parseBookInput("title")).toBe("잘못된 요청입니다.");
   });
 
+  it("shouldRejectAnArrayBodyEvenForAPartialPatch", () => {
+    expect(parseBookInput([], true)).toBe("잘못된 요청입니다.");
+    expect(parseBookInput([{ title: "책" }])).toBe("잘못된 요청입니다.");
+  });
+
   it("shouldTrimTextFieldsAndNormalizeReviewLineEndings", () => {
     expect(
       parseBookInput({ title: "  책  ", author: " 저자 ", category: "개발", status: "read", rating: "4", finished: "2026-12-01", cover: "https://example.com/c.jpg", review: " 첫 줄\r\n둘째 줄 " }),
