@@ -109,60 +109,82 @@ const POINT_FRAGMENT = /* glsl */ `
   }
 `;
 
+/** A node with its position and label, kept together so per-node data cannot drift out of step. */
+type NodeEntry = { node: PlacedNode; pos: THREE.Vector3; label: HTMLSpanElement };
+type LinkEnds = { link: GraphLink; source: NodeEntry; target: NodeEntry };
+/** A drawn link and the run of vertices it owns in the line buffer. */
+type Edge = LinkEnds & { start: number; count: number };
+
+type PointUniforms = {
+  uScale: THREE.IUniform<number>;
+  uSprite: THREE.IUniform<number>;
+  uGlow: THREE.IUniform<number>;
+  uFogNear: THREE.IUniform<number>;
+  uFogFar: THREE.IUniform<number>;
+  uFogColor: THREE.IUniform<THREE.Color>;
+};
+
 /** One point per node; per-node color is written later by setStyle. */
-function createPoints(nodes: PlacedNode[]): THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial> {
+function createPoints(nodes: PlacedNode[]): {
+  points: THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial>;
+  uniforms: PointUniforms;
+} {
   const pg = new THREE.BufferGeometry();
   pg.setAttribute("position", new THREE.Float32BufferAttribute(nodes.flatMap((n) => [n.x, n.y, n.z]), 3));
   pg.setAttribute("size", new THREE.Float32BufferAttribute(nodes.map((n) => n.size), 1));
   pg.setAttribute("rgba", new THREE.Float32BufferAttribute(new Float32Array(nodes.length * 4), 4));
-  return new THREE.Points(
+  // The material keeps this very object (Material.setValues assigns it), so writes through it reach the shader
+  const uniforms: PointUniforms = {
+    uScale: { value: 1 },
+    uSprite: { value: 1 },
+    uGlow: { value: 0 },
+    uFogNear: { value: 0 },
+    uFogFar: { value: 1 },
+    uFogColor: { value: new THREE.Color() },
+  };
+  const points = new THREE.Points(
     pg,
     new THREE.ShaderMaterial({
       vertexShader: POINT_VERTEX,
       fragmentShader: POINT_FRAGMENT,
       transparent: true,
       depthWrite: false,
-      uniforms: {
-        uScale: { value: 1 },
-        uSprite: { value: 1 },
-        uGlow: { value: 0 },
-        uFogNear: { value: 0 },
-        uFogFar: { value: 1 },
-        uFogColor: { value: new THREE.Color() },
-      },
+      uniforms,
     }),
   );
+  return { points, uniforms };
 }
 
 /**
- * Line-segment vertices for every link, with each link's first vertex and vertex count.
+ * Line-segment vertices for every link, and where each link's vertices start and how many it has.
  * Reference links bow outward from the center as a curve; the rest are straight.
  */
-function tessellateLinks(links: GraphLink[], posOf: (id: string) => THREE.Vector3) {
+function tessellateLinks(links: LinkEnds[]): { positions: number[]; edges: Edge[] } {
   const positions: number[] = [];
-  const starts: number[] = [];
-  const counts: number[] = [];
+  const edges: Edge[] = [];
   const a = new THREE.Vector3();
   const b = new THREE.Vector3();
   const c = new THREE.Vector3();
   const curve = new THREE.QuadraticBezierCurve3(a, c, b);
-  for (const l of links) {
-    a.copy(posOf(l.source));
-    b.copy(posOf(l.target));
-    starts.push(positions.length / 3);
-    if (l.kind === "reference") {
+  for (const ends of links) {
+    a.copy(ends.source.pos);
+    b.copy(ends.target.pos);
+    const start = positions.length / 3;
+    if (ends.link.kind === "reference") {
       const mid = a.clone().add(b).multiplyScalar(0.5);
       const out = mid.lengthSq() > 1 ? mid.clone().normalize() : new THREE.Vector3(0, 1, 0);
       c.copy(mid).addScaledVector(out, a.distanceTo(b) * 0.18);
-      const pts = curve.getPoints(CURVE_SEGMENTS);
-      for (let i = 0; i < CURVE_SEGMENTS; i++) positions.push(...pts[i].toArray(), ...pts[i + 1].toArray());
-      counts.push(CURVE_SEGMENTS * 2);
+      let prev: THREE.Vector3 | undefined;
+      for (const p of curve.getPoints(CURVE_SEGMENTS)) {
+        if (prev) positions.push(...prev.toArray(), ...p.toArray());
+        prev = p;
+      }
     } else {
       positions.push(...a.toArray(), ...b.toArray());
-      counts.push(2);
     }
+    edges.push({ ...ends, start, count: positions.length / 3 - start });
   }
-  return { positions, starts, counts };
+  return { positions, edges };
 }
 
 /** Edge mesh over pre-tessellated vertices; per-vertex color is written later by setStyle. */
@@ -197,15 +219,14 @@ export class MindMapScene {
   private controls: OrbitControls;
   private scene = new THREE.Scene();
   private points: THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial>;
+  private uniforms: PointUniforms;
   private lines: THREE.LineSegments<THREE.BufferGeometry, THREE.LineBasicMaterial>;
   private labelLayer = document.createElement("div");
-  private labels: HTMLSpanElement[] = [];
-  private shown = new Set<number>();
-  private nodePos: THREE.Vector3[];
-  private linkVerts: number[] = []; // first vertex of each link in the line buffer
-  private linkVertCount: number[] = [];
-  private visibleLinks: GraphLink[];
-  private byId: Map<string, number>;
+  private shown = new Set<NodeEntry>();
+  /** In node order, which is also the order of the point buffer */
+  private entries: NodeEntry[];
+  private edges: Edge[];
+  private byId: Map<string, NodeEntry>;
   private style: Style | null = null;
   private frame = 0;
   private flight: { from: THREE.Vector3; to: THREE.Vector3; fromT: THREE.Vector3; toT: THREE.Vector3; t0: number; ms: number } | null = null;
@@ -214,18 +235,18 @@ export class MindMapScene {
   private pointers = new Set<number>();
   private lastTick = 0;
   private fitted = false;
-  private hovered = -1;
+  private hovered: NodeEntry | null = null;
   private ro: ResizeObserver;
   private projected = new THREE.Vector3();
 
   constructor(
     private host: HTMLElement,
-    private nodes: PlacedNode[],
+    nodes: PlacedNode[],
     links: GraphLink[],
     private cb: Callbacks,
   ) {
-    this.byId = new Map(nodes.map((n, i) => [n.id, i]));
-    this.nodePos = nodes.map((n) => new THREE.Vector3(n.x, n.y, n.z));
+    this.entries = nodes.map((node) => ({ node, pos: new THREE.Vector3(node.x, node.y, node.z), label: createLabel(node) }));
+    this.byId = new Map(this.entries.map((e) => [e.node.id, e]));
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -248,23 +269,27 @@ export class MindMapScene {
     this.controls.addEventListener("change", this.requestRender);
     this.controls.addEventListener("start", this.stopMotion);
 
-    this.points = createPoints(nodes);
+    const { points, uniforms } = createPoints(nodes);
+    this.points = points;
+    this.uniforms = uniforms;
     this.points.frustumCulled = false;
     this.points.renderOrder = 1; // nodes always over edges, whatever the camera angle
     this.scene.add(this.points);
 
     // Edges; note-to-note links bow outward as curves, pre-tessellated into short segments
-    this.visibleLinks = links.filter((l) => l.kind !== "hub" && this.byId.has(l.source) && this.byId.has(l.target));
-    const edges = tessellateLinks(this.visibleLinks, (id) => this.nodePos[this.byId.get(id)!]);
-    this.linkVerts = edges.starts;
-    this.linkVertCount = edges.counts;
-    this.lines = createLines(edges.positions);
+    const visible = links.flatMap((link): LinkEnds[] => {
+      const source = this.byId.get(link.source);
+      const target = this.byId.get(link.target);
+      return link.kind !== "hub" && source && target ? [{ link, source, target }] : [];
+    });
+    const { positions, edges } = tessellateLinks(visible);
+    this.edges = edges;
+    this.lines = createLines(positions);
     this.lines.frustumCulled = false;
     this.scene.add(this.lines);
 
     // Labels: one span per node, only the visible ones get displayed and positioned
-    this.labels = nodes.map(createLabel);
-    this.labelLayer.append(...this.labels);
+    this.labelLayer.append(...this.entries.map((e) => e.label));
 
     const el = this.renderer.domElement;
     el.addEventListener("pointerdown", this.onPointerDown);
@@ -289,7 +314,7 @@ export class MindMapScene {
     if (themeChanged) {
       const bg = new THREE.Color(BG[theme]);
       this.renderer.setClearColor(bg);
-      const u = this.points.material.uniforms;
+      const u = this.uniforms;
       u.uFogColor.value.copy(bg);
       // Dark glows additively; light gets a soft halo instead
       u.uGlow.value = dark ? 1 : 0.55;
@@ -301,7 +326,7 @@ export class MindMapScene {
     // Node colors
     const rgba = this.points.geometry.getAttribute("rgba") as THREE.BufferAttribute;
     const col = new THREE.Color();
-    this.nodes.forEach((n, i) => {
+    this.entries.forEach(({ node: n }, i) => {
       col.set(toneFor(n.color, dark));
       const lit = style.isLit(n.id);
       rgba.setXYZW(i, col.r, col.g, col.b, lit ? (n.kind === "doc" ? 0.9 : 1) : dark ? 0.12 : 0.15);
@@ -312,7 +337,7 @@ export class MindMapScene {
     const lc = this.lines.geometry.getAttribute("color") as THREE.BufferAttribute;
     const ref = new THREE.Color(REFERENCE_EDGE[theme]);
     const related = new THREE.Color(DARK_RELATED_EDGE);
-    this.visibleLinks.forEach((l, i) => {
+    for (const { link: l, source, target, start, count } of this.edges) {
       const lit = style.isLinkLit(l);
       let alpha: number;
       if (l.kind === "reference") {
@@ -321,23 +346,21 @@ export class MindMapScene {
       } else if (l.kind === "related") {
         // Same-tag links are the densest layer; in light mode they carry their note's tone too
         if (dark) col.copy(related);
-        else col.set(toneFor(this.nodes[this.byId.get(l.source)!].color, false));
+        else col.set(toneFor(source.node.color, false));
         alpha = !style.dimmed ? (dark ? 0.18 : 0.06) : lit ? 0.5 : dark ? 0.05 : 0.03;
       } else if (!style.dimmed) {
-        col.set(dark ? DARK_MEMBER_EDGE : toneFor(this.nodes[this.byId.get(l.target)!].color, false));
+        col.set(dark ? DARK_MEMBER_EDGE : toneFor(target.node.color, false));
         alpha = dark ? 0.35 : 0.14;
       } else {
-        col.set(toneFor(this.nodes[this.byId.get(l.target)!].color, dark));
+        col.set(toneFor(target.node.color, dark));
         alpha = lit ? 0.67 : dark ? 0.05 : 0.03;
       }
-      const start = this.linkVerts[i];
-      for (let v = 0; v < this.linkVertCount[i]; v++) lc.setXYZW(start + v, col.r, col.g, col.b, alpha);
-    });
+      for (let v = 0; v < count; v++) lc.setXYZW(start + v, col.r, col.g, col.b, alpha);
+    }
     lc.needsUpdate = true;
 
     // Label look
-    this.nodes.forEach((n, i) => {
-      const s = this.labels[i];
+    for (const { node: n, label: s } of this.entries) {
       const lit = style.isLit(n.id);
       if (n.kind === "doc") {
         s.style.background = dark ? "rgba(16,22,30,0.82)" : "rgba(255,255,255,0.88)";
@@ -347,23 +370,23 @@ export class MindMapScene {
         s.style.textShadow = dark ? `0 0 10px ${n.color}66` : "0 0 4px #f3f4f0";
       }
       s.style.opacity = lit ? "1" : "0.25";
-    });
+    }
     this.requestRender();
   }
 
   /** Fly to a node, close enough to read its neighborhood. */
   focusOn(n: PlacedNode) {
-    const i = this.byId.get(n.id);
-    if (i === undefined) return;
+    const entry = this.byId.get(n.id);
+    if (!entry) return;
     this.stopMotion();
-    const target = this.nodePos[i];
+    const target = entry.pos;
     const dir = this.viewDir();
     this.flyTo(target.clone().addScaledVector(dir, n.kind === "category" ? 300 : 110), target.clone(), 900);
   }
 
   /** Frame the given nodes, or the whole map. */
   fit(ids: Set<string> | null, ms = 800) {
-    const pts = ids ? this.nodes.flatMap((n, i) => (ids.has(n.id) ? [this.nodePos[i]] : [])) : this.nodePos;
+    const pts = (ids ? this.entries.filter((e) => ids.has(e.node.id)) : this.entries).map((e) => e.pos);
     if (!pts.length) return;
     const sphere = new THREE.Sphere().setFromPoints(pts);
     const fitAngle = Math.min(THREE.MathUtils.degToRad(FOV / 2), Math.atan(TAN_HALF_FOV * this.camera.aspect));
@@ -446,8 +469,7 @@ export class MindMapScene {
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     // Pixels per world unit at distance 1, so point sizes match the world radius
-    this.points.material.uniforms.uScale.value =
-      (h * this.renderer.getPixelRatio()) / (2 * TAN_HALF_FOV);
+    this.uniforms.uScale.value = (h * this.renderer.getPixelRatio()) / (2 * TAN_HALF_FOV);
     // Frame the map once the real aspect is known
     if (!this.fitted) {
       this.fitted = true;
@@ -484,7 +506,7 @@ export class MindMapScene {
 
   private render() {
     const dist = this.camera.position.distanceTo(this.controls.target);
-    const u = this.points.material.uniforms;
+    const u = this.uniforms;
     // Fade what lies well behind the focus point, like depth fog
     u.uFogNear.value = dist * 0.9;
     u.uFogFar.value = dist * 2.4;
@@ -503,25 +525,24 @@ export class MindMapScene {
     if (!style) return;
     const w = this.host.clientWidth;
     const h = this.host.clientHeight;
-    const next = new Set<number>();
-    const near: { i: number; d: number }[] = [];
+    const next = new Set<NodeEntry>();
+    const near: { entry: NodeEntry; d: number }[] = [];
     const camPos = this.camera.position;
     const nearLimit = Math.min(LABEL_NEAR, dist * 1.4);
 
-    this.nodes.forEach((n, i) => {
-      if (style.labelled(n)) next.add(i);
-      else if (style.labelNearby && n.kind === "doc") {
-        const d = this.nodePos[i].distanceTo(camPos);
-        if (d < nearLimit) near.push({ i, d });
+    for (const entry of this.entries) {
+      if (style.labelled(entry.node)) next.add(entry);
+      else if (style.labelNearby && entry.node.kind === "doc") {
+        const d = entry.pos.distanceTo(camPos);
+        if (d < nearLimit) near.push({ entry, d });
       }
-    });
+    }
     near.sort((x, y) => x.d - y.d);
-    for (const { i } of near.slice(0, MAX_NEAR_LABELS)) next.add(i);
+    for (const { entry } of near.slice(0, MAX_NEAR_LABELS)) next.add(entry);
 
-    for (const i of this.shown) if (!next.has(i)) this.labels[i].style.display = "none";
-    for (const i of next) {
-      const p = this.projected.copy(this.nodePos[i]).project(this.camera);
-      const s = this.labels[i];
+    for (const entry of this.shown) if (!next.has(entry)) entry.label.style.display = "none";
+    for (const { node, pos, label: s } of next) {
+      const p = this.projected.copy(pos).project(this.camera);
       if (p.z > 1 || p.x < -1.2 || p.x > 1.2 || p.y < -1.2 || p.y > 1.2) {
         s.style.display = "none";
         continue;
@@ -529,7 +550,7 @@ export class MindMapScene {
       const x = ((p.x + 1) / 2) * w;
       const y = ((1 - p.y) / 2) * h;
       // Lift the label above the disc: the node's on-screen radius plus a small gap
-      const r = (this.nodes[i].size * h) / (2 * TAN_HALF_FOV * this.nodePos[i].distanceTo(camPos));
+      const r = (node.size * h) / (2 * TAN_HALF_FOV * pos.distanceTo(camPos));
       s.style.display = "block";
       s.style.transform = `translate(${x}px, ${y - r - 3}px) translate(-50%, -100%)`;
     }
@@ -537,27 +558,27 @@ export class MindMapScene {
   }
 
   /** Nearest node under the pointer, in screen space: cheaper and steadier than ray-casting tiny points. */
-  private pick(clientX: number, clientY: number): number {
+  private pick(clientX: number, clientY: number): NodeEntry | null {
     const rect = this.renderer.domElement.getBoundingClientRect();
     const mx = clientX - rect.left;
     const my = clientY - rect.top;
     const { width: w, height: h } = rect;
     const k = h / (2 * TAN_HALF_FOV);
     const camPos = this.camera.position;
-    let best = -1;
+    let best: NodeEntry | null = null;
     let bestDepth = Infinity;
-    this.nodes.forEach((n, i) => {
-      const p = this.projected.copy(this.nodePos[i]).project(this.camera);
-      if (p.z > 1) return;
+    for (const entry of this.entries) {
+      const p = this.projected.copy(entry.pos).project(this.camera);
+      if (p.z > 1) continue;
       const dx = ((p.x + 1) / 2) * w - mx;
       const dy = ((1 - p.y) / 2) * h - my;
-      const depth = this.nodePos[i].distanceTo(camPos);
-      const r = Math.max(6, (n.size * k) / depth + 3);
+      const depth = entry.pos.distanceTo(camPos);
+      const r = Math.max(6, (entry.node.size * k) / depth + 3);
       if (dx * dx + dy * dy <= r * r && depth < bestDepth) {
-        best = i;
+        best = entry;
         bestDepth = depth;
       }
-    });
+    }
     return best;
   }
 
@@ -574,22 +595,22 @@ export class MindMapScene {
     this.down = null;
     // A drag rotates the map; only a near-stationary press counts as a click
     if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 5) return;
-    const i = this.pick(e.clientX, e.clientY);
-    if (i >= 0) this.cb.onSelect(this.nodes[i]);
+    const hit = this.pick(e.clientX, e.clientY);
+    if (hit) this.cb.onSelect(hit.node);
     else this.cb.onBackground();
   };
 
   private onPointerMove = (e: PointerEvent) => {
     if (e.pointerType !== "mouse" || e.buttons) return;
-    const i = this.pick(e.clientX, e.clientY);
-    if (i !== this.hovered) {
-      this.hovered = i;
-      this.renderer.domElement.style.cursor = i >= 0 ? "pointer" : "grab";
+    const hit = this.pick(e.clientX, e.clientY);
+    if (hit !== this.hovered) {
+      this.hovered = hit;
+      this.renderer.domElement.style.cursor = hit ? "pointer" : "grab";
     }
   };
 
   private onPointerLeave = () => {
-    this.hovered = -1;
+    this.hovered = null;
     this.renderer.domElement.style.cursor = "grab";
   };
 
