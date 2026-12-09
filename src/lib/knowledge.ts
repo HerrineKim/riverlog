@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import matter from "gray-matter";
+import { isRecord } from "./guards";
 import { readingOrderOf, type ReadingStep } from "./knowledge-reading-order";
 import { excerptOf } from "./markdown";
 import { cachedRead, isHiddenName, isPublished, KNOWLEDGE_BASE, resolveNote, safeDecode, slugify, stringList } from "./vault";
@@ -12,10 +13,20 @@ const DATES_FILE = path.join(process.cwd(), "content/.knowledge-dates.json"); //
 
 type NoteDates = { created: string; updated: string };
 
+const isNoteDates = (value: unknown): value is NoteDates =>
+  isRecord(value) && typeof value.created === "string" && typeof value.updated === "string";
+
+/** An entry of another shape is left out, so its note shows no date rather than a wrong one. */
+export function parseNoteDates(json: unknown): Record<string, NoteDates> {
+  if (!isRecord(json)) return {};
+  return Object.fromEntries(Object.entries(json).filter((entry): entry is [string, NoteDates] => isNoteDates(entry[1])));
+}
+
 /** When a note was first added to the knowledge base and last changed, keyed by path under content/knowledge. */
 const noteDates = cachedRead((): Record<string, NoteDates> => {
   try {
-    return JSON.parse(fs.readFileSync(DATES_FILE, "utf8"));
+    const json: unknown = JSON.parse(fs.readFileSync(DATES_FILE, "utf8"));
+    return parseNoteDates(json);
   } catch {
     return {};
   }
