@@ -40,4 +40,17 @@ describe("bookFormOf", () => {
       review: "",
     });
   });
+
+  it("shouldReadAnUnknownStatusAsWantLikeTheBookshelf", () => {
+    expect(["reading", "read", "want", "done", "READ", "", 1, ["read"]].map((status) => bookFormOf({ status }).status)).toEqual([
+      "reading",
+      "read",
+      "want",
+      "want",
+      "want",
+      "want",
+      "want",
+      "want",
+    ]);
+  });
 });

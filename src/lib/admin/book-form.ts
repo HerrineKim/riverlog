@@ -1,3 +1,5 @@
+import { isBookStatus } from "@/lib/book-categories";
+
 /** The editor's fields as the form holds them: every value is a string, "" when unset. */
 export type BookForm = {
   title: string;
@@ -18,7 +20,7 @@ export function bookFormOf(book: Record<string, unknown>): BookForm {
     title: text(book.title),
     author: text(book.author),
     category: text(book.category) || "기타",
-    status: text(book.status) || "want",
+    status: isBookStatus(book.status) ? book.status : "want",
     rating: text(book.rating),
     finished: text(book.finished),
     cover: text(book.cover),
