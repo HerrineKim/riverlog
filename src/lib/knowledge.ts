@@ -72,12 +72,12 @@ const CATEGORIES: { id: string; label: string; color: string }[] = [
 const CATEGORY_LABELS = Object.fromEntries(CATEGORIES.map((c) => [c.id, c.label]));
 const CATEGORY_COLORS = Object.fromEntries(CATEGORIES.map((c) => [c.id, c.color]));
 const CATEGORY_ORDER = CATEGORIES.map((c) => c.id);
-const FALLBACK_COLORS = ["#67e8f9", "#fda4af", "#bef264", "#fcd34d"];
+const FALLBACK_COLORS = ["#67e8f9", "#fda4af", "#bef264", "#fcd34d"] as const;
 
 export function categoryColor(category: string): string {
   if (CATEGORY_COLORS[category]) return CATEGORY_COLORS[category];
   const n = [...category].reduce((a, c) => a + c.charCodeAt(0), 0);
-  return FALLBACK_COLORS[n % FALLBACK_COLORS.length];
+  return FALLBACK_COLORS[n % FALLBACK_COLORS.length] ?? FALLBACK_COLORS[0];
 }
 
 function prettyFolder(name: string, depth: number): string {
