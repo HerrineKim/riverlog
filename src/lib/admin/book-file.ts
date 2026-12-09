@@ -1,5 +1,5 @@
 import matter from "gray-matter";
-import type { BookStatus } from "@/lib/books";
+import { isBookStatus, type BookStatus } from "@/lib/book-categories";
 
 /** What the admin editor can change; every other frontmatter key (notionUrl, pdf, tags …) is kept as is. */
 export type BookInput = {
@@ -13,34 +13,32 @@ export type BookInput = {
   review: string;
 };
 
-export const STATUSES: BookStatus[] = ["reading", "read", "want"];
+const TEXT_FIELDS = [
+  ["title", 200],
+  ["author", 200],
+  ["category", 50],
+  ["finished", 10],
+  ["cover", 1000],
+] as const satisfies readonly (readonly [keyof BookInput, number])[];
 
 /** Checks a request body; returns the cleaned input or an error message. */
 export function parseBookInput(body: unknown, partial = false): Partial<BookInput> | string {
   if (!body || typeof body !== "object") return "잘못된 요청입니다.";
   const b = body as Record<string, unknown>;
   const out: Partial<BookInput> = {};
-  const text = (k: keyof BookInput, max: number) => {
-    if (b[k] === undefined) return;
-    if (typeof b[k] !== "string" || (b[k] as string).length > max) throw new Error(`${k} 값이 올바르지 않습니다.`);
-    (out as Record<string, unknown>)[k] = (b[k] as string).trim();
-  };
-  try {
-    text("title", 200);
-    text("author", 200);
-    text("category", 50);
-    text("finished", 10);
-    text("cover", 1000);
-    if (b.review !== undefined) {
-      if (typeof b.review !== "string" || b.review.length > 200_000) throw new Error("독후감이 너무 깁니다.");
-      out.review = b.review.replace(/\r\n/g, "\n").trim();
-    }
-  } catch (e) {
-    return (e as Error).message;
+  for (const [k, max] of TEXT_FIELDS) {
+    const value = b[k];
+    if (value === undefined) continue;
+    if (typeof value !== "string" || value.length > max) return `${k} 값이 올바르지 않습니다.`;
+    out[k] = value.trim();
+  }
+  if (b.review !== undefined) {
+    if (typeof b.review !== "string" || b.review.length > 200_000) return "독후감이 너무 깁니다.";
+    out.review = b.review.replace(/\r\n/g, "\n").trim();
   }
   if (b.status !== undefined) {
-    if (!STATUSES.includes(b.status as BookStatus)) return "상태 값이 올바르지 않습니다.";
-    out.status = b.status as BookStatus;
+    if (!isBookStatus(b.status)) return "상태 값이 올바르지 않습니다.";
+    out.status = b.status;
   }
   if (b.rating !== undefined && b.rating !== null && b.rating !== "") {
     const r = Number(b.rating);
@@ -92,7 +90,7 @@ export function bookSlug(title: string): string {
   for (const ch of title.normalize("NFC")) {
     const code = ch.charCodeAt(0) - 0xac00;
     if (code >= 0 && code < 11172) {
-      out += INITIALS[Math.floor(code / 588)] + VOWELS[Math.floor((code % 588) / 28)] + FINALS[code % 28];
+      out += [INITIALS[Math.floor(code / 588)], VOWELS[Math.floor((code % 588) / 28)], FINALS[code % 28]].join("");
     } else out += /[a-z0-9]/i.test(ch) ? ch.toLowerCase() : "-";
   }
   return out.replace(/-+/g, "-").replace(/^-|-$/g, "").slice(0, 80) || "book";

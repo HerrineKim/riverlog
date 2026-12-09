@@ -6,7 +6,7 @@ import BookCover from "@/components/BookCover";
 import Prose from "@/components/Prose";
 import SiteFooter from "@/components/SiteFooter";
 import BookAdminControls from "@/components/admin/BookAdminControls";
-import { bookIsIndexable, getAllBooks, getBook, STATUS_LABEL } from "@/lib/books";
+import { BOOK_STATUS_LABEL, bookIsIndexable, getAllBooks, getBook } from "@/lib/books";
 import { formatDate } from "@/lib/format";
 import { pageMeta } from "@/lib/seo";
 
@@ -55,7 +55,7 @@ export default async function BookPage({ params }: PageProps<"/books/[slug]">) {
             <h1 className="mt-2 text-3xl leading-tight font-bold text-balance text-fg-strong sm:text-4xl">{book.title}</h1>
             <p className="mt-2 text-lg text-muted">{book.author || "저자 정보 없음"}</p>
             <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
-              <span className="rounded-full bg-accent-soft px-3 py-1 text-accent">{STATUS_LABEL[book.status]}</span>
+              <span className="rounded-full bg-accent-soft px-3 py-1 text-accent">{BOOK_STATUS_LABEL[book.status]}</span>
               {book.rating && (
                 <span role="img" aria-label={`별점 5점 중 ${book.rating}점`} className="tracking-tight text-accent">
                   {"★".repeat(book.rating) + "☆".repeat(5 - book.rating)}

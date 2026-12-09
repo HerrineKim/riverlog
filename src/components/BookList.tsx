@@ -6,32 +6,26 @@ import BookCover from "@/components/BookCover";
 import SearchField from "@/components/SearchField";
 import useSearchOnEnter from "@/hooks/useSearchOnEnter";
 import useUrlState from "@/hooks/useUrlState";
+import { BOOK_STATUS_LABEL, BOOK_STATUSES, type BookStatus } from "@/lib/book-categories";
 
 export type BookRow = {
   slug: string;
   title: string;
   author: string;
   category: string;
-  status: "read" | "reading" | "want";
+  status: BookStatus;
   rating?: number;
   finished?: string;
   cover?: string;
   hasReview: boolean;
 };
 
-const STATUS: { key: "all" | BookRow["status"]; label: string }[] = [
-  { key: "all", label: "전체" },
-  { key: "reading", label: "읽는 중" },
-  { key: "read", label: "다 읽음" },
-  { key: "want", label: "안 읽음" },
-];
-const DEFAULT_STATUSES: BookRow["status"][] = ["reading", "read", "want"];
-const STATUS_STYLE: Record<BookRow["status"], string> = {
+const STATUS: { key: "all" | BookStatus; label: string }[] = [{ key: "all", label: "전체" }, ...BOOK_STATUSES.map((key) => ({ key, label: BOOK_STATUS_LABEL[key] }))];
+const STATUS_STYLE: Record<BookStatus, string> = {
   reading: "bg-accent-soft text-accent",
   read: "border border-line text-fg",
   want: "text-muted",
 };
-const STATUS_LABEL: Record<BookRow["status"], string> = { reading: "읽는 중", read: "다 읽음", want: "안 읽음" };
 // A long shelf still pages; the want-to-read catalog is a separate page
 const PAGE = 60;
 type View = "gallery" | "list";
@@ -46,7 +40,7 @@ function storedView(): View {
 }
 const noSubscribe = () => () => {};
 
-export default function BookList({ books, statuses = DEFAULT_STATUSES }: { books: BookRow[]; statuses?: BookRow["status"][] }) {
+export default function BookList({ books, statuses = BOOK_STATUSES }: { books: BookRow[]; statuses?: readonly BookStatus[] }) {
   // Filters live in the URL, so a filtered shelf can be shared or bookmarked
   const [status, setStatus] = useUrlState("status", "all");
   const allowed = new Set<string>(statuses);
@@ -155,7 +149,7 @@ export default function BookList({ books, statuses = DEFAULT_STATUSES }: { books
                 <BookCover title={b.title} author={b.author} cover={b.cover} className="w-full transition group-hover:-translate-y-0.5 group-hover:shadow-md" />
                 <p className="mt-2 line-clamp-2 text-sm leading-snug font-medium text-fg-strong group-hover:text-accent">{b.title}</p>
                 <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
-                  <span className={`rounded-full px-1.5 py-px whitespace-nowrap ${STATUS_STYLE[b.status]}`}>{STATUS_LABEL[b.status]}</span>
+                  <span className={`rounded-full px-1.5 py-px whitespace-nowrap ${STATUS_STYLE[b.status]}`}>{BOOK_STATUS_LABEL[b.status]}</span>
                   {b.hasReview && (
                     <span className="text-accent" title="독후감 있음">
                       <span aria-hidden>✎</span>
@@ -190,7 +184,7 @@ export default function BookList({ books, statuses = DEFAULT_STATUSES }: { books
                   {b.rating ? "★".repeat(b.rating) + "☆".repeat(5 - b.rating) : <span className="text-muted">-</span>}
                 </span>
                 <span className={`justify-self-end rounded-full px-2.5 py-0.5 text-xs whitespace-nowrap ${STATUS_STYLE[b.status]}`}>
-                  {STATUS_LABEL[b.status]}
+                  {BOOK_STATUS_LABEL[b.status]}
                 </span>
               </Link>
             </li>

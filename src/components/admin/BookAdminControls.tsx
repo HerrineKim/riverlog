@@ -3,17 +3,11 @@
 import Link from "next/link";
 import { useState } from "react";
 import useIsAdmin from "@/hooks/useIsAdmin";
-import { adminFetch, DEPLOY_NOTE } from "@/lib/admin/client";
-
-type Status = "reading" | "read" | "want";
-const OPTIONS: { key: Status; label: string }[] = [
-  { key: "reading", label: "읽는 중" },
-  { key: "read", label: "다 읽음" },
-  { key: "want", label: "안 읽음" },
-];
+import { adminFetch, DEPLOY_NOTE, errorMessage } from "@/lib/admin/client";
+import { BOOK_STATUS_LABEL, BOOK_STATUSES, type BookStatus } from "@/lib/book-categories";
 
 /** The owner's tools on a book page: reading status, and writing, editing or deleting the review. Hidden for everyone else. */
-export default function BookAdminControls({ slug, status: initial, hasReview }: { slug: string; status: Status; hasReview: boolean }) {
+export default function BookAdminControls({ slug, status: initial, hasReview }: { slug: string; status: BookStatus; hasReview: boolean }) {
   const admin = useIsAdmin();
   const [status, setStatus] = useState(initial);
   const [busy, setBusy] = useState(false);
@@ -28,7 +22,7 @@ export default function BookAdminControls({ slug, status: initial, hasReview }: 
       after?.();
       setMessage(DEPLOY_NOTE);
     } catch (e) {
-      setMessage((e as Error).message);
+      setMessage(errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -39,16 +33,16 @@ export default function BookAdminControls({ slug, status: initial, hasReview }: 
       <p className="text-xs font-semibold text-accent">관리</p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <div role="group" aria-label="읽기 상태" className="flex rounded-full border border-line bg-bg-elev p-0.5">
-          {OPTIONS.map((o) => (
+          {BOOK_STATUSES.map((key) => (
             <button
-              key={o.key}
+              key={key}
               type="button"
               disabled={busy}
-              aria-pressed={status === o.key}
-              onClick={() => status !== o.key && run({ status: o.key }, () => setStatus(o.key))}
-              className={`min-h-11 rounded-full px-3 transition disabled:opacity-60 ${status === o.key ? "bg-accent font-medium text-accent-ink" : "text-muted hover:text-fg-strong"}`}
+              aria-pressed={status === key}
+              onClick={() => status !== key && run({ status: key }, () => setStatus(key))}
+              className={`min-h-11 rounded-full px-3 transition disabled:opacity-60 ${status === key ? "bg-accent font-medium text-accent-ink" : "text-muted hover:text-fg-strong"}`}
             >
-              {o.label}
+              {BOOK_STATUS_LABEL[key]}
             </button>
           ))}
         </div>

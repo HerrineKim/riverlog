@@ -4,16 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, type MouseEvent, useEffect, useRef, useState } from "react";
 import BookCover from "@/components/BookCover";
-import { adminFetch, DEPLOY_NOTE } from "@/lib/admin/client";
-import { CATEGORY_ORDER } from "@/lib/book-categories";
-const STATUSES = [
-  ["reading", "읽는 중"],
-  ["read", "다 읽음"],
-  ["want", "안 읽음"],
-] as const;
+import { bookFormOf, isCreatedBook, isStoredBook, type BookForm } from "@/lib/admin/book-form";
+import { adminFetch, DEPLOY_NOTE, errorMessage } from "@/lib/admin/client";
+import { BOOK_STATUS_LABEL, BOOK_STATUSES, CATEGORY_ORDER } from "@/lib/book-categories";
 
-type Form = { title: string; author: string; category: string; status: string; rating: string; finished: string; cover: string; review: string };
-const EMPTY: Form = { title: "", author: "", category: "기타", status: "reading", rating: "", finished: "", cover: "", review: "" };
+const EMPTY: BookForm = { title: "", author: "", category: "기타", status: "reading", rating: "", finished: "", cover: "", review: "" };
 
 const field = "mt-1.5 w-full rounded-lg min-h-11 border border-control bg-bg-elev px-3 py-2 text-fg-strong focus:border-accent";
 
@@ -22,9 +17,9 @@ export default function BookEditor({ slug: initialSlug }: { slug?: string }) {
   const router = useRouter();
   // A new book becomes an edit once it is registered
   const [slug, setSlug] = useState(initialSlug);
-  const [form, setForm] = useState<Form>(EMPTY);
+  const [form, setForm] = useState<BookForm>(EMPTY);
   // What was last loaded or saved; anything else is an unsaved edit
-  const [baseline, setBaseline] = useState<Form>(EMPTY);
+  const [baseline, setBaseline] = useState<BookForm>(EMPTY);
   const [sha, setSha] = useState<string>();
   const [loading, setLoading] = useState(!!slug);
   const [busy, setBusy] = useState(false);
@@ -49,28 +44,18 @@ export default function BookEditor({ slug: initialSlug }: { slug?: string }) {
 
   useEffect(() => {
     if (!initialSlug) return;
-    adminFetch<Record<string, unknown> & { sha: string }>(`/api/admin/books/${initialSlug}`, { method: "GET" })
+    adminFetch(`/api/admin/books/${initialSlug}`, { method: "GET" }, isStoredBook)
       .then((d) => {
-        const str = (v: unknown) => (v === undefined || v === null ? "" : String(v));
-        const loaded = {
-          title: str(d.title),
-          author: str(d.author),
-          category: str(d.category) || "기타",
-          status: str(d.status) || "want",
-          rating: str(d.rating),
-          finished: str(d.finished),
-          cover: str(d.cover),
-          review: str(d.review),
-        };
+        const loaded = bookFormOf(d);
         setForm(loaded);
         setBaseline(loaded);
         setSha(d.sha);
       })
-      .catch((e) => setError((e as Error).message))
+      .catch((e: unknown) => setError(errorMessage(e)))
       .finally(() => setLoading(false));
   }, [initialSlug]);
 
-  const bind = (k: keyof Form) => ({
+  const bind = (k: keyof BookForm) => ({
     name: k,
     autoComplete: "off",
     value: form[k],
@@ -91,12 +76,12 @@ export default function BookEditor({ slug: initialSlug }: { slug?: string }) {
       if (slug) {
         await adminFetch(`/api/admin/books/${slug}`, { method: "PATCH", body: { ...body, sha } });
         // The next save must build on this commit
-        const fresh = await adminFetch<{ sha: string }>(`/api/admin/books/${slug}`, { method: "GET" });
+        const fresh = await adminFetch(`/api/admin/books/${slug}`, { method: "GET" }, isStoredBook);
         setSha(fresh.sha);
         setSaved(slug);
       } else {
-        const { slug: created } = await adminFetch<{ slug: string }>("/api/admin/books", { method: "POST", body });
-        setSha((await adminFetch<{ sha: string }>(`/api/admin/books/${created}`, { method: "GET" })).sha);
+        const { slug: created } = await adminFetch("/api/admin/books", { method: "POST", body }, isCreatedBook);
+        setSha((await adminFetch(`/api/admin/books/${created}`, { method: "GET" }, isStoredBook)).sha);
         setSlug(created);
         setSaved(created);
         window.history.replaceState(null, "", `/admin/books/${created}`);
@@ -104,7 +89,7 @@ export default function BookEditor({ slug: initialSlug }: { slug?: string }) {
       setBaseline(form);
       setMessage(DEPLOY_NOTE);
     } catch (err) {
-      setError((err as Error).message);
+      setError(errorMessage(err));
     } finally {
       setBusy(false);
     }
@@ -117,7 +102,7 @@ export default function BookEditor({ slug: initialSlug }: { slug?: string }) {
       await adminFetch(`/api/admin/books/${slug}`, { method: "DELETE" });
       router.replace("/admin");
     } catch (err) {
-      setError((err as Error).message);
+      setError(errorMessage(err));
       setBusy(false);
     }
   }
@@ -153,9 +138,9 @@ export default function BookEditor({ slug: initialSlug }: { slug?: string }) {
           <label className="block text-sm text-muted">
             읽기 상태
             <select {...bind("status")} className={field}>
-              {STATUSES.map(([v, l]) => (
+              {BOOK_STATUSES.map((v) => (
                 <option key={v} value={v}>
-                  {l}
+                  {BOOK_STATUS_LABEL[v]}
                 </option>
               ))}
             </select>

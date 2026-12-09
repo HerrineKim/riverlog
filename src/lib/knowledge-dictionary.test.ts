@@ -6,9 +6,9 @@ function lite(id: string, over: Partial<LiteNode> = {}, children: LiteNode[] = [
   const parts = id.split("/");
   return {
     id,
-    name: parts[parts.length - 1],
+    name: parts.at(-1) ?? "",
     href: `/knowledge/dictionary/${id}`,
-    category: parts[0],
+    category: parts[0] ?? "",
     color: "#000",
     depth: id ? parts.length : 0,
     tags: [],
@@ -78,9 +78,9 @@ describe("groupByInitial", () => {
   });
 
   it("shouldSortNotesInAGroupByNameWithNumbersInNumericOrder", () => {
-    const [[, notes]] = groupByInitial(["노트 10", "노트 2", "나무"].map((n) => note(n)));
+    const groups = groupByInitial(["노트 10", "노트 2", "나무"].map((n) => note(n)));
 
-    expect(names(notes)).toEqual(["나무", "노트 2", "노트 10"]);
+    expect(groups.map(([, notes]) => names(notes))).toEqual([["나무", "노트 2", "노트 10"]]);
   });
 
   it("shouldLeaveTheGivenListInItsOriginalOrder", () => {

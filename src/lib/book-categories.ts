@@ -1,4 +1,13 @@
-export type BookStatus = "read" | "reading" | "want";
+/** Shelf order: the list, the filter chips and the editor all show statuses in this order. */
+export const BOOK_STATUSES = ["reading", "read", "want"] as const;
+
+export type BookStatus = (typeof BOOK_STATUSES)[number];
+
+export const BOOK_STATUS_LABEL = { reading: "읽는 중", read: "다 읽음", want: "안 읽음" } as const satisfies Record<BookStatus, string>;
+
+export function isBookStatus(value: unknown): value is BookStatus {
+  return (BOOK_STATUSES as readonly unknown[]).includes(value);
+}
 
 /** Static segment under /books. A card must not use it, or its detail URL is the list page. */
 export const BOOK_LIST_SLUGS = ["want"] as const;

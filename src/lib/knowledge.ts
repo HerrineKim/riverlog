@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import matter from "gray-matter";
+import { isRecord } from "./guards";
 import { readingOrderOf, type ReadingStep } from "./knowledge-reading-order";
 import { excerptOf } from "./markdown";
 import { cachedRead, isHiddenName, isPublished, KNOWLEDGE_BASE, resolveNote, safeDecode, slugify, stringList } from "./vault";
@@ -12,10 +13,20 @@ const DATES_FILE = path.join(process.cwd(), "content/.knowledge-dates.json"); //
 
 type NoteDates = { created: string; updated: string };
 
+const isNoteDates = (value: unknown): value is NoteDates =>
+  isRecord(value) && typeof value.created === "string" && typeof value.updated === "string";
+
+/** An entry of another shape is left out, so its note shows no date rather than a wrong one. */
+export function parseNoteDates(json: unknown): Record<string, NoteDates> {
+  if (!isRecord(json)) return {};
+  return Object.fromEntries(Object.entries(json).filter((entry): entry is [string, NoteDates] => isNoteDates(entry[1])));
+}
+
 /** When a note was first added to the knowledge base and last changed, keyed by path under content/knowledge. */
 const noteDates = cachedRead((): Record<string, NoteDates> => {
   try {
-    return JSON.parse(fs.readFileSync(DATES_FILE, "utf8"));
+    const json: unknown = JSON.parse(fs.readFileSync(DATES_FILE, "utf8"));
+    return parseNoteDates(json);
   } catch {
     return {};
   }
@@ -61,12 +72,12 @@ const CATEGORIES: { id: string; label: string; color: string }[] = [
 const CATEGORY_LABELS = Object.fromEntries(CATEGORIES.map((c) => [c.id, c.label]));
 const CATEGORY_COLORS = Object.fromEntries(CATEGORIES.map((c) => [c.id, c.color]));
 const CATEGORY_ORDER = CATEGORIES.map((c) => c.id);
-const FALLBACK_COLORS = ["#67e8f9", "#fda4af", "#bef264", "#fcd34d"];
+const FALLBACK_COLORS = ["#67e8f9", "#fda4af", "#bef264", "#fcd34d"] as const;
 
 export function categoryColor(category: string): string {
   if (CATEGORY_COLORS[category]) return CATEGORY_COLORS[category];
   const n = [...category].reduce((a, c) => a + c.charCodeAt(0), 0);
-  return FALLBACK_COLORS[n % FALLBACK_COLORS.length];
+  return FALLBACK_COLORS[n % FALLBACK_COLORS.length] ?? FALLBACK_COLORS[0];
 }
 
 function prettyFolder(name: string, depth: number): string {

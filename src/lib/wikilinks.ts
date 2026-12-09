@@ -9,7 +9,7 @@ const WIKILINK = /(!?)\[\[([^\]|\n]+?)(?:\\?\|([^\]\n]+))?\]\]/g;
 const IMAGE_EXT = /\.(png|jpe?g|gif|webp|svg|avif)$/i;
 
 function wikiNode(bang: string, rawTarget: string, alias?: string): PhrasingContent {
-  const [name, heading] = rawTarget.replace(/\\$/, "").trim().split("#");
+  const [name = "", heading] = rawTarget.replace(/\\$/, "").trim().split("#");
   const fallback = heading && !name ? heading : name.split("/").pop()!.replace(/\.md$/, "");
   const text = (value: string): Link["children"] => [{ type: "text", value }];
 

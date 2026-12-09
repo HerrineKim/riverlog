@@ -1,8 +1,8 @@
-import type { BookStatus } from "./book-categories";
+import { BOOK_STATUSES, isBookStatus, type BookStatus } from "./book-categories";
 import { cachedRead, readSection, resolveAttachment, stringList } from "./vault";
 
 export type { BookStatus } from "./book-categories";
-export { CATEGORY_ORDER, bookIsIndexable, compareCategory, isShelfStatus } from "./book-categories";
+export { BOOK_STATUS_LABEL, CATEGORY_ORDER, bookIsIndexable, compareCategory, isShelfStatus } from "./book-categories";
 
 export type Book = {
   slug: string;
@@ -18,9 +18,6 @@ export type Book = {
   review: string; // markdown 독후감, may be empty
 };
 
-export const STATUS_LABEL: Record<BookStatus, string> = { reading: "읽는 중", read: "다 읽음", want: "안 읽음" };
-const STATUS_ORDER: BookStatus[] = ["reading", "read", "want"];
-
 /**
  * Every published card in content/books, whatever its status.
  * Want-to-read stays in this folder so detail URLs, wikilinks, and the admin editor keep working.
@@ -30,7 +27,7 @@ export const getAllBooks = cachedRead((): Book[] => {
   const collator = new Intl.Collator("ko", { numeric: true });
   return readSection("books")
     .map(({ file, slug, data, content }): Book => {
-      const status: BookStatus = ["read", "reading", "want"].includes(data.status) ? data.status : "want";
+      const status: BookStatus = isBookStatus(data.status) ? data.status : "want";
       const rating = Number(data.rating);
       return {
         slug,
@@ -48,7 +45,7 @@ export const getAllBooks = cachedRead((): Book[] => {
     })
     .sort(
       (a, b) =>
-        STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status) ||
+        BOOK_STATUSES.indexOf(a.status) - BOOK_STATUSES.indexOf(b.status) ||
         (b.finished ?? "").localeCompare(a.finished ?? "") ||
         collator.compare(a.title, b.title),
     );
