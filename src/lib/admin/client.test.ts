@@ -22,7 +22,9 @@ describe("adminFetch", () => {
     await expect(adminFetch("/api/admin/books/x", { method: "GET" }, hasSha)).rejects.toThrow("서버 응답을 읽지 못했습니다.");
   });
 
-  it("shouldIgnoreTheBodyWhenNoGuardIsGiven", async () => {
+  it("shouldResolveWithTheUncheckedBodyWhenNoGuardIsGiven", async () => {
+    respond(200, JSON.stringify({ ok: true }));
+    await expect(adminFetch("/api/admin/books/x", { method: "DELETE" })).resolves.toEqual({ ok: true });
     respond(200, "");
     await expect(adminFetch("/api/admin/books/x", { method: "DELETE" })).resolves.toEqual({});
   });
