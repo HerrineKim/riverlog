@@ -1,12 +1,20 @@
 const REQUEST_FAILED = "요청에 실패했습니다";
+const UNREADABLE_REPLY = "서버 응답을 읽지 못했습니다.";
 
 function serverMessage(data: unknown): string | undefined {
   if (typeof data !== "object" || data === null || !("error" in data)) return undefined;
   return typeof data.error === "string" && data.error !== "" ? data.error : undefined;
 }
 
-/** Browser-side calls to the admin API; throws the server's message on failure. */
-export async function adminFetch<T = unknown>(url: string, init: { method: string; body?: unknown }): Promise<T> {
+type AdminRequest = { method: string; body?: unknown };
+
+/**
+ * Browser-side calls to the admin API; throws the server's message on failure.
+ * A caller that reads the reply passes `isExpected`, so a reply of another shape throws instead of reaching state.
+ */
+export function adminFetch(url: string, init: AdminRequest): Promise<unknown>;
+export function adminFetch<T>(url: string, init: AdminRequest, isExpected: (data: unknown) => data is T): Promise<T>;
+export async function adminFetch<T>(url: string, init: AdminRequest, isExpected?: (data: unknown) => data is T): Promise<unknown> {
   const res = await fetch(url, {
     method: init.method,
     headers: init.body === undefined ? undefined : { "Content-Type": "application/json" },
@@ -14,7 +22,8 @@ export async function adminFetch<T = unknown>(url: string, init: { method: strin
   });
   const data: unknown = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(serverMessage(data) ?? `${REQUEST_FAILED} (${res.status}).`);
-  return data as T;
+  if (isExpected && !isExpected(data)) throw new Error(UNREADABLE_REPLY);
+  return data;
 }
 
 /** `catch` receives any thrown value; one without a usable message would otherwise leave the error line blank. */

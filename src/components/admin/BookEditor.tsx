@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, type MouseEvent, useEffect, useRef, useState } from "react";
 import BookCover from "@/components/BookCover";
-import { bookFormOf, type BookForm } from "@/lib/admin/book-form";
+import { bookFormOf, isCreatedBook, isStoredBook, type BookForm } from "@/lib/admin/book-form";
 import { adminFetch, DEPLOY_NOTE, errorMessage } from "@/lib/admin/client";
 import { BOOK_STATUS_LABEL, BOOK_STATUSES, CATEGORY_ORDER } from "@/lib/book-categories";
 
@@ -44,7 +44,7 @@ export default function BookEditor({ slug: initialSlug }: { slug?: string }) {
 
   useEffect(() => {
     if (!initialSlug) return;
-    adminFetch<Record<string, unknown> & { sha: string }>(`/api/admin/books/${initialSlug}`, { method: "GET" })
+    adminFetch(`/api/admin/books/${initialSlug}`, { method: "GET" }, isStoredBook)
       .then((d) => {
         const loaded = bookFormOf(d);
         setForm(loaded);
@@ -76,12 +76,12 @@ export default function BookEditor({ slug: initialSlug }: { slug?: string }) {
       if (slug) {
         await adminFetch(`/api/admin/books/${slug}`, { method: "PATCH", body: { ...body, sha } });
         // The next save must build on this commit
-        const fresh = await adminFetch<{ sha: string }>(`/api/admin/books/${slug}`, { method: "GET" });
+        const fresh = await adminFetch(`/api/admin/books/${slug}`, { method: "GET" }, isStoredBook);
         setSha(fresh.sha);
         setSaved(slug);
       } else {
-        const { slug: created } = await adminFetch<{ slug: string }>("/api/admin/books", { method: "POST", body });
-        setSha((await adminFetch<{ sha: string }>(`/api/admin/books/${created}`, { method: "GET" })).sha);
+        const { slug: created } = await adminFetch("/api/admin/books", { method: "POST", body }, isCreatedBook);
+        setSha((await adminFetch(`/api/admin/books/${created}`, { method: "GET" }, isStoredBook)).sha);
         setSlug(created);
         setSaved(created);
         window.history.replaceState(null, "", `/admin/books/${created}`);

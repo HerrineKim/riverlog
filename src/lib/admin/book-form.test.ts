@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bookFormOf } from "./book-form";
+import { bookFormOf, isCreatedBook, isStoredBook } from "./book-form";
 
 describe("bookFormOf", () => {
   it("shouldTurnEveryStoredFieldIntoFormText", () => {
@@ -52,5 +52,17 @@ describe("bookFormOf", () => {
       "want",
       "want",
     ]);
+  });
+});
+
+describe("book replies", () => {
+  it("shouldAcceptAStoredBookOnlyWithItsSha", () => {
+    expect(isStoredBook({ title: "리팩터링", sha: "abc" })).toBe(true);
+    expect([{ title: "리팩터링" }, { sha: "" }, { sha: 1 }, [{ sha: "abc" }], null, "abc"].filter(isStoredBook)).toEqual([]);
+  });
+
+  it("shouldAcceptACreatedBookOnlyWithItsSlug", () => {
+    expect(isCreatedBook({ slug: "ripaekteoring" })).toBe(true);
+    expect([{}, { slug: "" }, { slug: 1 }, [{ slug: "a" }], null].filter(isCreatedBook)).toEqual([]);
   });
 });

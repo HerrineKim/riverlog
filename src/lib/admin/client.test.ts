@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { adminFetch, errorMessage } from "./client";
 
+const hasSha = (data: unknown): data is { sha: string } => typeof data === "object" && data !== null && "sha" in data && typeof data.sha === "string";
+
 const respond = (status: number, body: string) => vi.stubGlobal("fetch", vi.fn(async () => new Response(body, { status })));
 
 afterEach(() => {
@@ -10,7 +12,19 @@ afterEach(() => {
 describe("adminFetch", () => {
   it("shouldReturnTheParsedBodyOnSuccess", async () => {
     respond(200, JSON.stringify({ sha: "abc" }));
-    await expect(adminFetch<{ sha: string }>("/api/admin/books/x", { method: "GET" })).resolves.toEqual({ sha: "abc" });
+    await expect(adminFetch("/api/admin/books/x", { method: "GET" }, hasSha)).resolves.toEqual({ sha: "abc" });
+  });
+
+  it("shouldRejectASuccessfulReplyThatFailsTheGuard", async () => {
+    respond(200, JSON.stringify({ sha: 1 }));
+    await expect(adminFetch("/api/admin/books/x", { method: "GET" }, hasSha)).rejects.toThrow("서버 응답을 읽지 못했습니다.");
+    respond(200, "<!doctype html>");
+    await expect(adminFetch("/api/admin/books/x", { method: "GET" }, hasSha)).rejects.toThrow("서버 응답을 읽지 못했습니다.");
+  });
+
+  it("shouldIgnoreTheBodyWhenNoGuardIsGiven", async () => {
+    respond(200, "");
+    await expect(adminFetch("/api/admin/books/x", { method: "DELETE" })).resolves.toEqual({});
   });
 
   it("shouldThrowTheServersErrorMessage", async () => {
