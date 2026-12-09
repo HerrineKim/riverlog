@@ -5,12 +5,7 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, type MouseEvent, useEffect, useRef, useState } from "react";
 import BookCover from "@/components/BookCover";
 import { adminFetch, DEPLOY_NOTE } from "@/lib/admin/client";
-import { CATEGORY_ORDER } from "@/lib/book-categories";
-const STATUSES = [
-  ["reading", "읽는 중"],
-  ["read", "다 읽음"],
-  ["want", "안 읽음"],
-] as const;
+import { BOOK_STATUS_LABEL, BOOK_STATUSES, CATEGORY_ORDER } from "@/lib/book-categories";
 
 type Form = { title: string; author: string; category: string; status: string; rating: string; finished: string; cover: string; review: string };
 const EMPTY: Form = { title: "", author: "", category: "기타", status: "reading", rating: "", finished: "", cover: "", review: "" };
@@ -153,9 +148,9 @@ export default function BookEditor({ slug: initialSlug }: { slug?: string }) {
           <label className="block text-sm text-muted">
             읽기 상태
             <select {...bind("status")} className={field}>
-              {STATUSES.map(([v, l]) => (
+              {BOOK_STATUSES.map((v) => (
                 <option key={v} value={v}>
-                  {l}
+                  {BOOK_STATUS_LABEL[v]}
                 </option>
               ))}
             </select>

@@ -1,8 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { bookIsIndexable, compareCategory, isReservedBookSlug, isShelfStatus } from "./book-categories";
+import { BOOK_STATUS_LABEL, BOOK_STATUSES, bookIsIndexable, compareCategory, isBookStatus, isReservedBookSlug, isShelfStatus } from "./book-categories";
 import { getAllBooks } from "./books";
 
 describe("book lists", () => {
+  it("shouldRecognizeOnlyTheThreeReadingStatuses", () => {
+    expect(BOOK_STATUSES.every(isBookStatus)).toBe(true);
+    for (const value of ["done", "READ", "", undefined, null, 1, ["read"]]) expect(isBookStatus(value)).toBe(false);
+  });
+
+  it("shouldLabelEveryStatusInShelfOrder", () => {
+    expect(BOOK_STATUSES.map((s) => BOOK_STATUS_LABEL[s])).toEqual(["읽는 중", "다 읽음", "안 읽음"]);
+  });
+
   it("shouldTreatOnlyReadAndReadingAsTheShelf", () => {
     expect(isShelfStatus("read")).toBe(true);
     expect(isShelfStatus("reading")).toBe(true);
