@@ -156,10 +156,10 @@ export default function AboutPage() {
 function Constellation() {
   const pts = [
     [70, 30], [120, 18], [160, 44], [110, 60], [200, 26], [230, 58], [180, 74],
-  ];
+  ] as const;
   return (
     <svg viewBox="0 0 260 90" className="mb-2 h-16 w-full text-accent" aria-hidden>
-      {[[0, 3], [1, 3], [2, 3], [2, 4], [4, 5], [2, 6], [5, 6]].map(([a, b], i) => (
+      {([[0, 3], [1, 3], [2, 3], [2, 4], [4, 5], [2, 6], [5, 6]] as const).map(([a, b], i) => (
         <line key={i} x1={pts[a][0]} y1={pts[a][1]} x2={pts[b][0]} y2={pts[b][1]} stroke="currentColor" strokeOpacity=".3" />
       ))}
       {pts.map(([x, y], i) => (

@@ -27,7 +27,8 @@ export default function KnowledgeOverviewPage() {
   // Fields that wrote down a reading order get a starting point
   const starts = tree.children.flatMap((f) => {
     const steps = f.doc?.readingOrder ? resolveReadingOrder(f.doc.readingOrder, f.children) : [];
-    return steps.length ? [{ field: f, steps }] : [];
+    const [first] = steps;
+    return first ? [{ field: f, steps, first }] : [];
   });
 
   return (
@@ -82,7 +83,7 @@ export default function KnowledgeOverviewPage() {
             ))}
           </div>
 
-          <FieldTile field={biggest} wide />
+          {biggest && <FieldTile field={biggest} wide />}
           <ul className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-3">
             {rest.map((f) => (
               <li key={f.id}>
@@ -130,12 +131,12 @@ export default function KnowledgeOverviewPage() {
                   어디서 시작할지 모르겠다면
                 </h2>
                 <ul className="mt-3 space-y-2">
-                  {starts.map(({ field, steps }) => (
+                  {starts.map(({ field, steps, first }) => (
                     <li key={field.id}>
                       <Link href={field.href} className="block rounded-2xl border border-line bg-bg-elev p-5 transition hover:border-control">
                         <span className="text-xs text-muted">{field.name} 읽는 순서</span>
                         <span className="mt-1 block font-semibold leading-snug text-fg-strong">{steps.map((s) => s.label).join(" → ")}</span>
-                        <span className="mt-2 block text-sm text-accent">1단계 {steps[0].label}부터</span>
+                        <span className="mt-2 block text-sm text-accent">1단계 {first.label}부터</span>
                       </Link>
                     </li>
                   ))}
