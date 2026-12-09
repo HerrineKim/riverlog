@@ -1,3 +1,5 @@
+import { isRecord } from "@/lib/guards";
+
 /**
  * The site is built from the repo's markdown, so admin edits are commits: saving a book writes its file
  * through the GitHub contents API, and the push redeploys the site a few minutes later.
@@ -37,10 +39,18 @@ async function api(path: string, init: RequestInit = {}, query = "") {
 
 export type RepoFile = { text: string; sha: string };
 
+type ContentsFile = { encoding: "base64"; content: string; sha: string };
+
+/** A directory comes back as an array, and a file over 1 MB without base64 content. */
+function isContentsFile(data: unknown): data is ContentsFile {
+  return isRecord(data) && data.encoding === "base64" && typeof data.content === "string" && typeof data.sha === "string";
+}
+
 export async function readFile(path: string): Promise<RepoFile | undefined> {
   const res = await api(path, {}, `?ref=${BRANCH}`);
   if (res.status === 404) return undefined;
-  const json = (await res.json()) as { content: string; sha: string };
+  const json: unknown = await res.json();
+  if (!isContentsFile(json)) throw new GitHubError(`GitHub API 응답에서 ${path} 파일 내용을 읽지 못했습니다.`, 502);
   return { text: Buffer.from(json.content, "base64").toString("utf8"), sha: json.sha };
 }
 
