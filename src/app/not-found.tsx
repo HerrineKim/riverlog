@@ -12,13 +12,13 @@ export default function NotFound() {
         <h1 className="mt-3 font-display text-4xl text-fg-strong sm:text-5xl">길을 잃은 것 같아요</h1>
         <p className="mt-4 max-w-md text-muted">찾는 페이지가 없거나 옮겨졌어요. 아래에서 다시 시작해 보세요.</p>
         <ul className="mt-8 flex flex-wrap justify-center gap-2 text-sm">
-          {[
+          {([
             ["/", "홈"],
             ["/blog", "블로그"],
             ["/knowledge/dictionary", "지식 사전"],
             ["/knowledge/tags", "태그"],
             ["/books", "책장"],
-          ].map(([href, label]) => {
+          ] as const).map(([href, label]) => {
             // The dictionary index is a large RSC payload; prefetch it on intent
             const L = href === "/knowledge/dictionary" ? IntentLink : Link;
             return (

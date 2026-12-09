@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { applyBookInput, parseBookInput } from "@/lib/admin/book-file";
 import { deleteFile, readFile, writeFile } from "@/lib/admin/github";
 import { adminOnly, BOOK_SLUG, bookPath, fail } from "@/lib/admin/request";
+import { isRecord } from "@/lib/guards";
 
 type Ctx = { params: Promise<{ slug: string }> };
 
@@ -25,13 +26,14 @@ export async function GET(req: NextRequest, { params }: Ctx) {
 export async function PATCH(req: NextRequest, { params }: Ctx) {
   return adminOnly(req, async () => {
     const slug = (await params).slug;
-    const body = await req.json().catch(() => null);
+    const body: unknown = await req.json().catch(() => null);
+    if (!isRecord(body)) return fail("잘못된 요청입니다.", 400);
     const input = parseBookInput(body, true);
     if (typeof input === "string") return fail(input, 400);
-    if (body && "rating" in body && (body.rating === null || body.rating === "")) input.rating = undefined;
+    if (body.rating === null || body.rating === "") input.rating = undefined;
     const file = await load(slug);
     if (!file) return fail("책을 찾을 수 없습니다.", 404);
-    if (typeof body?.sha === "string" && body.sha !== file.sha) return fail("다른 곳에서 먼저 수정됐습니다. 새로고침 후 다시 저장하세요.", 409);
+    if (typeof body.sha === "string" && body.sha !== file.sha) return fail("다른 곳에서 먼저 수정됐습니다. 새로고침 후 다시 저장하세요.", 409);
     const title = String(matter(file.text).data.title ?? slug);
     const what = Object.keys(input).length === 1 && input.status ? "status" : "review" in input && !input.review ? "remove review" : "update";
     await writeFile(bookPath(slug), applyBookInput(file.text, input), `Book ${what}: ${title}`, file.sha);

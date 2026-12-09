@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { isRecord } from "@/lib/guards";
 
 /** Pages are static, so whether the owner is signed in is only known in the browser. */
 export default function useIsAdmin(): boolean {
@@ -8,8 +9,8 @@ export default function useIsAdmin(): boolean {
   useEffect(() => {
     let alive = true;
     fetch("/api/admin/session", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : { admin: false }))
-      .then((d) => alive && setAdmin(d.admin === true))
+      .then((r): Promise<unknown> | null => (r.ok ? r.json() : null))
+      .then((d) => alive && setAdmin(isRecord(d) && d.admin === true))
       .catch(() => {});
     return () => {
       alive = false;

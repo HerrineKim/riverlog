@@ -10,6 +10,8 @@ describe("readingOrderOf", () => {
       { label: "", topics: ["React"] },
       { label: "빈 단계", topics: [] },
       "not a step",
+      null,
+      ["배열 단계", ["Web"]],
     ];
 
     expect(readingOrderOf(raw)).toEqual([
