@@ -21,7 +21,10 @@ import { remarkObsidian } from "./wikilinks";
 const WIKILINK_TEXT = /\[\[([^\]|\n]+?)(?:\\?\|([^\]\n]+))?\]\]/g;
 
 /** Visible text of a [[wikilink]]: its alias, else the note name without folders or heading. */
-const wikilinkLabel = (_: string, target: string, alias?: string) => alias ?? target.split("#")[0].split("/").pop()!;
+const wikilinkLabel = (_: string, target: string, alias?: string) => {
+  const [note = ""] = target.split("#");
+  return alias ?? note.split("/").pop()!;
+};
 
 export type TocItem = { id: string; text: string; depth: 2 | 3 };
 
@@ -44,8 +47,8 @@ function rehypeFigures() {
     visit(tree, "element", (node: Element) => {
       if (node.tagName !== "p") return;
       const kids = node.children.filter((c) => !(c.type === "text" && !c.value.trim()));
-      const img = kids[0];
-      if (kids.length !== 1 || img.type !== "element" || img.tagName !== "img") return;
+      const [img] = kids;
+      if (kids.length !== 1 || img?.type !== "element" || img.tagName !== "img") return;
       const alt = String(img.properties.alt ?? "").trim();
       node.tagName = "figure";
       node.children = alt ? [img, { type: "element", tagName: "figcaption", properties: {}, children: [{ type: "text", value: alt }] }] : [img];
@@ -57,7 +60,8 @@ function rehypeFigures() {
 function localImageSize(src: string) {
   if (!src.startsWith("/") || src.startsWith("//")) return;
   try {
-    const { width, height } = imageSize(fs.readFileSync(path.join(process.cwd(), "public", decodeURI(src.split(/[?#]/)[0]))));
+    const [file = ""] = src.split(/[?#]/);
+    const { width, height } = imageSize(fs.readFileSync(path.join(process.cwd(), "public", decodeURI(file))));
     return width && height ? { width, height } : undefined;
   } catch {
     return;
@@ -176,8 +180,9 @@ export async function renderMarkdown(markdown: string, { figures = false }: { fi
 export function splitLeadingQuote(markdown: string): { lead: string; rest: string } {
   const m = markdown.match(/^\s*((?:>.*(?:\n|$))+(?:\n*>.*(?:\n|$))*)/);
   if (!m) return { lead: "", rest: markdown };
-  const lead = m[1].replace(/^> ?/gm, "").trim();
-  return { lead, rest: markdown.slice(m[0].length) };
+  const [quoted, inner = ""] = m;
+  const lead = inner.replace(/^> ?/gm, "").trim();
+  return { lead, rest: markdown.slice(quoted.length) };
 }
 
 /** h2/h3 headings with the same ids rehype-slug generates. */
@@ -190,9 +195,11 @@ export function extractToc(markdown: string): TocItem[] {
     if (inFence) continue;
     const m = line.match(/^(#{1,6})\s+(.+?)\s*#*\s*$/);
     if (!m) continue;
-    const text = stripInline(m[2]);
+    const [, hashes = "", heading = ""] = m;
+    const text = stripInline(heading);
     const id = slugger.slug(text);
-    if (m[1].length === 2 || m[1].length === 3) toc.push({ id, text, depth: m[1].length as 2 | 3 });
+    const depth = hashes.length;
+    if (depth === 2 || depth === 3) toc.push({ id, text, depth });
   }
   return toc;
 }

@@ -6,9 +6,9 @@ import { resolveNote } from "./vault";
 export function referencedIds(body: string): string[] {
   const prefix = `${KNOWLEDGE_BASE}/`;
   const hrefs: string[] = [];
-  for (const m of body.matchAll(/\]\((\/knowledge\/dictionary\/[^)\s#]+)/g)) hrefs.push(m[1]);
-  for (const m of body.matchAll(/!?\[\[([^\]|#\n]+)(?:#[^\]|\n]*)?(?:\\?\|[^\]\n]+)?\]\]/g)) {
-    const href = resolveNote(m[1].replace(/\\$/, "").trim())?.href;
+  for (const [, href = ""] of body.matchAll(/\]\((\/knowledge\/dictionary\/[^)\s#]+)/g)) hrefs.push(href);
+  for (const [, target = ""] of body.matchAll(/!?\[\[([^\]|#\n]+)(?:#[^\]|\n]*)?(?:\\?\|[^\]\n]+)?\]\]/g)) {
+    const href = resolveNote(target.replace(/\\$/, "").trim())?.href;
     if (href) hrefs.push(href);
   }
   return hrefs.filter((h) => h.startsWith(prefix)).map((h) => decodeURIComponent(h.slice(prefix.length)));

@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import IntentLink from "@/components/IntentLink";
 import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
-import { GRAPH_URL, unpackGraph, type PackedGraph } from "@/lib/graph-wire";
+import { GRAPH_URL, isPackedGraph, unpackGraph } from "@/lib/graph-wire";
 
 const Status = ({ children }: { children: ReactNode }) => (
   <div role="status" className="grid h-full place-items-center text-sm text-muted">
@@ -36,9 +36,12 @@ export default function MindMap(props: Props) {
     fetch(GRAPH_URL, { signal: ctrl.signal })
       .then((r) => {
         if (!r.ok) throw new Error(`${GRAPH_URL} ${r.status}`);
-        return r.json() as Promise<PackedGraph>;
+        return r.json();
       })
-      .then((data) => setGraph(unpackGraph(data)))
+      .then((data: unknown) => {
+        if (!isPackedGraph(data)) throw new TypeError(`${GRAPH_URL}: not a packed graph`);
+        setGraph(unpackGraph(data));
+      })
       .catch((e) => {
         if (!ctrl.signal.aborted) {
           console.error(e);

@@ -13,7 +13,7 @@ export function placeGraph({ nodes, links }: { nodes: GraphNode[]; links: GraphL
   nodes: PlacedNode[];
   links: GraphLink[];
 } {
-  const sim = nodes.map((n) => ({ id: n.id }) as { id: string; x?: number; y?: number; z?: number });
+  const sim = nodes.map((node): { node: GraphNode; id: string; x?: number; y?: number; z?: number } => ({ node, id: node.id }));
   forceSimulation(sim, 3)
     .force(
       "link",
@@ -25,5 +25,5 @@ export function placeGraph({ nodes, links }: { nodes: GraphNode[]; links: GraphL
     .tick(300);
 
   const round = (v = 0) => Math.round(v * 10) / 10;
-  return { nodes: nodes.map((n, i) => ({ ...n, x: round(sim[i].x), y: round(sim[i].y), z: round(sim[i].z) })), links };
+  return { nodes: sim.map(({ node, x, y, z }) => ({ ...node, x: round(x), y: round(y), z: round(z) })), links };
 }

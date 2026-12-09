@@ -10,7 +10,7 @@ export function initialOf(title: string): string {
   const ch = title.trim().replace(/^[^\p{L}\p{N}]+/u, "")[0] ?? "#";
   const code = ch.charCodeAt(0);
   if (code >= 0xac00 && code <= 0xd7a3) {
-    const c = CHO[Math.floor((code - 0xac00) / 588)];
+    const c = CHO[Math.floor((code - 0xac00) / 588)] ?? "#";
     return BASE[c] ?? c;
   }
   if (/[a-z]/i.test(ch)) return ch.toUpperCase();

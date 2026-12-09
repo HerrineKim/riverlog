@@ -1,4 +1,5 @@
 import type { PlacedNode } from "./graph-layout";
+import { isRecord, isStringArray } from "./guards";
 import type { GraphLink } from "./knowledge-graph";
 
 /**
@@ -33,7 +34,56 @@ export function packGraph({ nodes, links }: { nodes: PlacedNode[]; links: GraphL
   return { base, colors, nodes: wire, links: links.map((l) => [index.get(l.source)!, index.get(l.target)!, KINDS.indexOf(l.kind)]) };
 }
 
+const isCoordinate = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
+
+function isWireNode(value: unknown): value is WireNode {
+  return (
+    isRecord(value) &&
+    typeof value.id === "string" &&
+    typeof value.name === "string" &&
+    (value.kind === "category" || value.kind === "doc") &&
+    typeof value.category === "string" &&
+    (value.excerpt === undefined || typeof value.excerpt === "string") &&
+    isStringArray(value.tags) &&
+    typeof value.path === "string" &&
+    isCoordinate(value.size) &&
+    isCoordinate(value.x) &&
+    isCoordinate(value.y) &&
+    isCoordinate(value.z)
+  );
+}
+
+const isWireLink = (value: unknown): value is [number, number, number] =>
+  Array.isArray(value) && value.length === 3 && value.every(Number.isInteger);
+
+/** graph.json arrives as unknown JSON; this checks its shape, and unpackGraph checks that the indexes resolve. */
+export function isPackedGraph(value: unknown): value is PackedGraph {
+  return (
+    isRecord(value) &&
+    typeof value.base === "string" &&
+    isRecord(value.colors) &&
+    Object.values(value.colors).every((color) => typeof color === "string") &&
+    Array.isArray(value.nodes) &&
+    value.nodes.every(isWireNode) &&
+    Array.isArray(value.links) &&
+    value.links.every(isWireLink)
+  );
+}
+
+function at<T>(list: readonly T[], index: number, what: string): T {
+  const item = list[index];
+  if (item === undefined) throw new RangeError(`graph-wire: no ${what} at ${index}`);
+  return item;
+}
+
 export function unpackGraph({ base, colors, nodes: wire, links }: PackedGraph): { nodes: PlacedNode[]; links: GraphLink[] } {
-  const nodes = wire.map((n) => ({ ...n, href: `${base}/${n.id}`, color: colors[n.category] }));
-  return { nodes, links: links.map(([s, t, k]) => ({ source: nodes[s].id, target: nodes[t].id, kind: KINDS[k] })) };
+  const nodes = wire.map((n) => {
+    const color = Object.hasOwn(colors, n.category) ? colors[n.category] : undefined;
+    if (color === undefined) throw new RangeError(`graph-wire: category ${n.category} has no color`);
+    return { ...n, href: `${base}/${n.id}`, color };
+  });
+  return {
+    nodes,
+    links: links.map(([s, t, k]) => ({ source: at(nodes, s, "node").id, target: at(nodes, t, "node").id, kind: at(KINDS, k, "link kind") })),
+  };
 }

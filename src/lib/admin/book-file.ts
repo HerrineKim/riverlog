@@ -90,7 +90,7 @@ export function bookSlug(title: string): string {
   for (const ch of title.normalize("NFC")) {
     const code = ch.charCodeAt(0) - 0xac00;
     if (code >= 0 && code < 11172) {
-      out += INITIALS[Math.floor(code / 588)] + VOWELS[Math.floor((code % 588) / 28)] + FINALS[code % 28];
+      out += [INITIALS[Math.floor(code / 588)], VOWELS[Math.floor((code % 588) / 28)], FINALS[code % 28]].join("");
     } else out += /[a-z0-9]/i.test(ch) ? ch.toLowerCase() : "-";
   }
   return out.replace(/-+/g, "-").replace(/^-|-$/g, "").slice(0, 80) || "book";

@@ -70,7 +70,8 @@ function readProjects(markdown: string): Project[] {
   });
   return headings
     .map((h, i) => {
-      const next = lines.slice(starts[i] + 1).find((l) => l.trim());
+      const start = starts[i];
+      const next = start === undefined ? undefined : lines.slice(start + 1).find((l) => l.trim());
       const summary = next?.startsWith(">") ? next.replace(/^>\s*/, "").trim() : undefined;
       return { id: h.id, title: h.text, summary };
     })
@@ -79,9 +80,12 @@ function readProjects(markdown: string): Project[] {
 
 /** Months between two YYYY-MM values, counting both ends. */
 export function monthSpan(start: string, end: string): number {
-  const [sy, sm] = start.split("-").map(Number);
-  const [ey, em] = end.split("-").map(Number);
-  return Math.max(1, (ey - sy) * 12 + (em - sm) + 1);
+  return Math.max(1, monthIndex(end) - monthIndex(start) + 1);
+}
+
+function monthIndex(yearMonth: string): number {
+  const [year = NaN, month = NaN] = yearMonth.split("-").map(Number);
+  return year * 12 + month;
 }
 
 /** Works that belong on the career timeline, i.e. everything except standalone projects. */

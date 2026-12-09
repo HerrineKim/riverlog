@@ -7,14 +7,15 @@ const doc = (over: Partial<KDoc> = {}): KDoc => ({ title: "t", source: "other", 
 /** A node whose docCount follows its children, like buildNode makes it. */
 function node(id: string, children: KNode[] = [], d?: KDoc): KNode {
   const slug = id.split("/");
+  const name = slug.at(-1) ?? "";
   return {
     id,
     slug,
     href: `/knowledge/dictionary/${id}`,
-    name: slug[slug.length - 1],
-    category: slug[0],
+    name,
+    category: slug[0] ?? "",
     depth: slug.length,
-    doc: d ?? (children.length ? undefined : doc({ title: slug[slug.length - 1] })),
+    doc: d ?? (children.length ? undefined : doc({ title: name })),
     children,
     docCount: children.reduce((a, c) => a + c.docCount, d || !children.length ? 1 : 0),
   };
@@ -48,11 +49,11 @@ describe("fieldSummaries", () => {
       ]),
     ]);
 
-    const [a] = fieldSummaries(tree);
-
-    expect(a.topics.map((t) => [t.name, t.count])).toEqual([
-      ["Big", 2],
-      ["Small", 1],
+    expect(fieldSummaries(tree).map((f) => f.topics.map((t) => [t.name, t.count]))).toEqual([
+      [
+        ["Big", 2],
+        ["Small", 1],
+      ],
     ]);
   });
 });

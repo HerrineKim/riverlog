@@ -82,11 +82,15 @@ function collectNodes(tree: KNode): { nodes: GraphNode[]; members: GraphLink[]; 
   return { nodes, members, docs };
 }
 
+/** Every unordered pair of `items`, each once, in list order. */
+function* pairs<T>(items: readonly T[]): Generator<[T, T]> {
+  for (const [i, a] of items.entries()) for (const b of items.slice(i + 1)) yield [a, b];
+}
+
 /** Invisible hub-to-hub springs keep the category clusters together as one constellation. */
 function hubLinks(hubs: string[]): GraphLink[] {
   const links: GraphLink[] = [];
-  for (let i = 0; i < hubs.length; i++)
-    for (let j = i + 1; j < hubs.length; j++) links.push({ source: hubs[i], target: hubs[j], kind: "hub" });
+  for (const [source, target] of pairs(hubs)) links.push({ source, target, kind: "hub" });
   return links;
 }
 
@@ -108,12 +112,11 @@ function crossLinks(docs: DocRefs[]): GraphLink[] {
       links.push({ source: d.id, target: ref, kind: "reference" });
     }
 
-  for (let i = 0; i < docs.length; i++)
-    for (let j = i + 1; j < docs.length; j++) {
-      if (linked.has(pairKey(docs[i].id, docs[j].id))) continue;
-      const shared = docs[i].tags.filter((t) => docs[j].tags.includes(t)).length;
-      if (shared >= 2) links.push({ source: docs[i].id, target: docs[j].id, kind: "related" });
-    }
+  for (const [a, b] of pairs(docs)) {
+    if (linked.has(pairKey(a.id, b.id))) continue;
+    const shared = a.tags.filter((t) => b.tags.includes(t)).length;
+    if (shared >= 2) links.push({ source: a.id, target: b.id, kind: "related" });
+  }
   return links;
 }
 

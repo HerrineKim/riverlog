@@ -104,7 +104,7 @@ const index = cachedRead(() => {
     ["books", "/books"],
     ["blog", "/blog"],
     ["portfolio", "/portfolio"],
-  ]) {
+  ] as const) {
     walk(path.join(CONTENT_DIR, section), (file, rel) => {
       const title = published(file);
       if (rel.includes("/") || !title) return;
@@ -129,11 +129,10 @@ export function resolveNote(target: string): NoteRef | undefined {
 
 /** `file.pdf`, `[[file.pdf]]`, `attachments/file.pdf`, `../../attachments/file.pdf` → `/attachments/file.pdf`. */
 export function resolveAttachment(ref: string): string | undefined {
-  const bare = ref
+  const [target = ""] = ref
     .trim()
     .replace(/^!?\[\[|\]\]$/g, "")
-    .split("|")[0]
-    .replace(/^(\.\.?\/)+/, "")
-    .normalize("NFC");
+    .split("|");
+  const bare = target.replace(/^(\.\.?\/)+/, "").normalize("NFC");
   return index().attachments.get(bare.toLowerCase());
 }
