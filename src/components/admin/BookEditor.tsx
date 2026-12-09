@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, type MouseEvent, useEffect, useRef, useState } from "react";
 import BookCover from "@/components/BookCover";
-import { adminFetch, DEPLOY_NOTE } from "@/lib/admin/client";
+import { adminFetch, DEPLOY_NOTE, errorMessage } from "@/lib/admin/client";
 import { BOOK_STATUS_LABEL, BOOK_STATUSES, CATEGORY_ORDER } from "@/lib/book-categories";
 
 type Form = { title: string; author: string; category: string; status: string; rating: string; finished: string; cover: string; review: string };
@@ -61,7 +61,7 @@ export default function BookEditor({ slug: initialSlug }: { slug?: string }) {
         setBaseline(loaded);
         setSha(d.sha);
       })
-      .catch((e) => setError((e as Error).message))
+      .catch((e: unknown) => setError(errorMessage(e)))
       .finally(() => setLoading(false));
   }, [initialSlug]);
 
@@ -99,7 +99,7 @@ export default function BookEditor({ slug: initialSlug }: { slug?: string }) {
       setBaseline(form);
       setMessage(DEPLOY_NOTE);
     } catch (err) {
-      setError((err as Error).message);
+      setError(errorMessage(err));
     } finally {
       setBusy(false);
     }
@@ -112,7 +112,7 @@ export default function BookEditor({ slug: initialSlug }: { slug?: string }) {
       await adminFetch(`/api/admin/books/${slug}`, { method: "DELETE" });
       router.replace("/admin");
     } catch (err) {
-      setError((err as Error).message);
+      setError(errorMessage(err));
       setBusy(false);
     }
   }

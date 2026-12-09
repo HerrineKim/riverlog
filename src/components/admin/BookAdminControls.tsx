@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import useIsAdmin from "@/hooks/useIsAdmin";
-import { adminFetch, DEPLOY_NOTE } from "@/lib/admin/client";
+import { adminFetch, DEPLOY_NOTE, errorMessage } from "@/lib/admin/client";
 import { BOOK_STATUS_LABEL, BOOK_STATUSES, type BookStatus } from "@/lib/book-categories";
 
 /** The owner's tools on a book page: reading status, and writing, editing or deleting the review. Hidden for everyone else. */
@@ -22,7 +22,7 @@ export default function BookAdminControls({ slug, status: initial, hasReview }: 
       after?.();
       setMessage(DEPLOY_NOTE);
     } catch (e) {
-      setMessage((e as Error).message);
+      setMessage(errorMessage(e));
     } finally {
       setBusy(false);
     }

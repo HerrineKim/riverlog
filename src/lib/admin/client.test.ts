@@ -1,0 +1,41 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { adminFetch, errorMessage } from "./client";
+
+const respond = (status: number, body: string) => vi.stubGlobal("fetch", vi.fn(async () => new Response(body, { status })));
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("adminFetch", () => {
+  it("shouldReturnTheParsedBodyOnSuccess", async () => {
+    respond(200, JSON.stringify({ sha: "abc" }));
+    await expect(adminFetch<{ sha: string }>("/api/admin/books/x", { method: "GET" })).resolves.toEqual({ sha: "abc" });
+  });
+
+  it("shouldThrowTheServersErrorMessage", async () => {
+    respond(409, JSON.stringify({ error: "다른 곳에서 먼저 수정됐습니다." }));
+    await expect(adminFetch("/api/admin/books/x", { method: "PATCH", body: {} })).rejects.toThrow("다른 곳에서 먼저 수정됐습니다.");
+  });
+
+  it("shouldFallBackToTheStatusWhenTheBodyHasNoUsableMessage", async () => {
+    respond(500, "Internal Server Error");
+    await expect(adminFetch("/api/admin/books", { method: "POST", body: {} })).rejects.toThrow("요청에 실패했습니다 (500).");
+    respond(502, JSON.stringify({ error: { code: 1 } }));
+    await expect(adminFetch("/api/admin/books", { method: "POST", body: {} })).rejects.toThrow("요청에 실패했습니다 (502).");
+    respond(400, JSON.stringify({ error: "" }));
+    await expect(adminFetch("/api/admin/books", { method: "POST", body: {} })).rejects.toThrow("요청에 실패했습니다 (400).");
+  });
+});
+
+describe("errorMessage", () => {
+  it("shouldUseTheMessageOfAnError", () => {
+    expect(errorMessage(new TypeError("Failed to fetch"))).toBe("Failed to fetch");
+  });
+
+  it("shouldGiveAReadableMessageForAnythingElse", () => {
+    expect(errorMessage("boom")).toBe("요청에 실패했습니다.");
+    expect(errorMessage(undefined)).toBe("요청에 실패했습니다.");
+    expect(errorMessage(new Error(""))).toBe("요청에 실패했습니다.");
+  });
+});

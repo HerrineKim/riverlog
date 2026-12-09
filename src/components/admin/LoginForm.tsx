@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
-import { adminFetch } from "@/lib/admin/client";
+import { adminFetch, errorMessage } from "@/lib/admin/client";
 
 const input = "mt-1.5 w-full rounded-lg min-h-11 border border-control bg-bg-elev px-3 py-2 text-fg-strong focus:border-accent";
 
@@ -21,7 +21,7 @@ export default function LoginForm() {
       router.replace("/admin");
       router.refresh();
     } catch (err) {
-      setError((err as Error).message);
+      setError(errorMessage(err));
       setBusy(false);
     }
   }
