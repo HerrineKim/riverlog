@@ -4,11 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, type MouseEvent, useEffect, useRef, useState } from "react";
 import BookCover from "@/components/BookCover";
+import { bookFormOf, type BookForm } from "@/lib/admin/book-form";
 import { adminFetch, DEPLOY_NOTE, errorMessage } from "@/lib/admin/client";
 import { BOOK_STATUS_LABEL, BOOK_STATUSES, CATEGORY_ORDER } from "@/lib/book-categories";
 
-type Form = { title: string; author: string; category: string; status: string; rating: string; finished: string; cover: string; review: string };
-const EMPTY: Form = { title: "", author: "", category: "기타", status: "reading", rating: "", finished: "", cover: "", review: "" };
+const EMPTY: BookForm = { title: "", author: "", category: "기타", status: "reading", rating: "", finished: "", cover: "", review: "" };
 
 const field = "mt-1.5 w-full rounded-lg min-h-11 border border-control bg-bg-elev px-3 py-2 text-fg-strong focus:border-accent";
 
@@ -17,9 +17,9 @@ export default function BookEditor({ slug: initialSlug }: { slug?: string }) {
   const router = useRouter();
   // A new book becomes an edit once it is registered
   const [slug, setSlug] = useState(initialSlug);
-  const [form, setForm] = useState<Form>(EMPTY);
+  const [form, setForm] = useState<BookForm>(EMPTY);
   // What was last loaded or saved; anything else is an unsaved edit
-  const [baseline, setBaseline] = useState<Form>(EMPTY);
+  const [baseline, setBaseline] = useState<BookForm>(EMPTY);
   const [sha, setSha] = useState<string>();
   const [loading, setLoading] = useState(!!slug);
   const [busy, setBusy] = useState(false);
@@ -46,17 +46,7 @@ export default function BookEditor({ slug: initialSlug }: { slug?: string }) {
     if (!initialSlug) return;
     adminFetch<Record<string, unknown> & { sha: string }>(`/api/admin/books/${initialSlug}`, { method: "GET" })
       .then((d) => {
-        const str = (v: unknown) => (v === undefined || v === null ? "" : String(v));
-        const loaded = {
-          title: str(d.title),
-          author: str(d.author),
-          category: str(d.category) || "기타",
-          status: str(d.status) || "want",
-          rating: str(d.rating),
-          finished: str(d.finished),
-          cover: str(d.cover),
-          review: str(d.review),
-        };
+        const loaded = bookFormOf(d);
         setForm(loaded);
         setBaseline(loaded);
         setSha(d.sha);
@@ -65,7 +55,7 @@ export default function BookEditor({ slug: initialSlug }: { slug?: string }) {
       .finally(() => setLoading(false));
   }, [initialSlug]);
 
-  const bind = (k: keyof Form) => ({
+  const bind = (k: keyof BookForm) => ({
     name: k,
     autoComplete: "off",
     value: form[k],
