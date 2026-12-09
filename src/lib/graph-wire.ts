@@ -78,7 +78,7 @@ function at<T>(list: readonly T[], index: number, what: string): T {
 
 export function unpackGraph({ base, colors, nodes: wire, links }: PackedGraph): { nodes: PlacedNode[]; links: GraphLink[] } {
   const nodes = wire.map((n) => {
-    const color = colors[n.category];
+    const color = Object.hasOwn(colors, n.category) ? colors[n.category] : undefined;
     if (color === undefined) throw new RangeError(`graph-wire: category ${n.category} has no color`);
     return { ...n, href: `${base}/${n.id}`, color };
   });

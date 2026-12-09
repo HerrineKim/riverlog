@@ -63,5 +63,6 @@ describe("graph wire format", () => {
     expect(() => unpackGraph({ ...packed, links: [[0, 5, 0]] })).toThrow(RangeError);
     expect(() => unpackGraph({ ...packed, links: [[0, 1, 9]] })).toThrow(RangeError);
     expect(() => unpackGraph({ ...packed, colors: {} })).toThrow(RangeError);
+    expect(() => unpackGraph({ ...packed, nodes: packed.nodes.map((n) => ({ ...n, category: "constructor" })), links: [] })).toThrow(RangeError);
   });
 });
