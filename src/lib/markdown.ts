@@ -126,9 +126,12 @@ function rehypeTableWidths() {
   };
 }
 
+const tableLabel = (headers: string, n?: number) => [n ? `표 ${n}` : "표", headers].filter(Boolean).join(": ");
+
 /**
  * Wraps each table in a div that scrolls sideways, so the scrolling box is not the table and the table keeps its role.
- * `data-scroll-label` names the box after the header cells for when it overflows (see scroll-regions.ts).
+ * `data-scroll-label` names the box after the header cells for when it overflows, numbering tables whose headers
+ * match (see scroll-regions.ts).
  */
 function rehypeTableScroll() {
   return (tree: HastRoot) => {
@@ -138,13 +141,18 @@ function rehypeTableScroll() {
       tables.push({ node, parent, index });
       return SKIP;
     });
-    tables.forEach(({ node, parent, index }) => {
-      const headers: string[] = [];
-      visit(node, "element", (cell: Element) => {
-        if (cell.tagName === "th") headers.push(textOf(cell).trim());
-      });
-      const label = ["표", headers.filter(Boolean).join(", ")].filter(Boolean).join(": ");
-      parent.children[index] = { type: "element", tagName: "div", properties: { className: ["table-scroll"], dataScrollLabel: label }, children: [node] };
+    const labels = numberRepeatedLabels(
+      tables.map(({ node }) => {
+        const headers: string[] = [];
+        visit(node, "element", (cell: Element) => {
+          if (cell.tagName === "th") headers.push(textOf(cell).trim());
+        });
+        return headers.filter(Boolean).join(", ");
+      }),
+      tableLabel,
+    );
+    tables.forEach(({ node, parent, index }, i) => {
+      parent.children[index] = { type: "element", tagName: "div", properties: { className: ["table-scroll"], dataScrollLabel: labels[i] }, children: [node] };
     });
   };
 }
