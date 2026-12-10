@@ -178,7 +178,7 @@ export default function BookEditor({ slug: initialSlug }: { slug?: string }) {
       </label>
 
       {error && (
-        <p ref={errorRef} role="alert" tabIndex={-1} className="mt-4 text-sm text-red-500">
+        <p ref={errorRef} role="alert" tabIndex={-1} className="mt-4 text-sm text-danger">
           {error}
         </p>
       )}
@@ -205,7 +205,7 @@ export default function BookEditor({ slug: initialSlug }: { slug?: string }) {
             type="button"
             onClick={remove}
             disabled={busy}
-            className="rounded-full border border-line px-4 py-2 text-sm text-muted transition hover:border-red-500 hover:text-red-500 disabled:opacity-60"
+            className="rounded-full border border-line px-4 py-2 text-sm text-muted transition hover:border-danger hover:text-danger disabled:opacity-60"
           >
             책 삭제
           </button>

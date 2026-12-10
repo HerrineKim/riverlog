@@ -16,6 +16,7 @@
   --accent: #5eead4;
   --accent-ink: #042f2e;
   --accent-soft: rgb(94 234 212 / 0.12);
+  --danger: #f87171;
   --code-bg: #0d1218;
   color-scheme: dark;
 }
@@ -32,6 +33,7 @@
   --accent: #0d6d65; /* 5:1 on --accent-soft, so tinted chips stay readable */
   --accent-ink: #f0fdfa;
   --accent-soft: rgb(13 109 101 / 0.1);
+  --danger: #b91c1c; /* 4.5:1 on every light surface, so error text stays readable */
   --code-bg: #f1f3ef;
   color-scheme: light;
 }
@@ -48,6 +50,7 @@
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
   --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
   --font-sans: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", system-ui, sans-serif;
   --font-display: var(--font-display), "Pretendard Variable", serif;
   --font-mono: var(--font-code), ui-monospace, monospace;

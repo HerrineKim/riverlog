@@ -37,7 +37,7 @@ export default function LoginForm() {
         <input name="password" type="password" autoComplete="current-password" required className={input} />
       </label>
       {error && (
-        <p role="alert" className="text-sm text-red-500">
+        <p role="alert" className="text-sm text-danger">
           {error}
         </p>
       )}
