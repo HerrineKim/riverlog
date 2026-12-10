@@ -29,6 +29,13 @@ describe("syncScrollRegion", () => {
     syncScrollRegion(el);
     expect(el.attrs()).toEqual({ "data-scroll-label": "ts 코드" });
   });
+
+  it("shouldKeepAFocusedBoxInTheTabOrderWhenItStopsOverflowing", () => {
+    const region = { "data-scroll-label": "ts 코드", tabindex: "0", role: "region", "aria-label": "ts 코드" };
+    const el = box(360, 360, region, { focused: true });
+    syncScrollRegion(el);
+    expect(el.attrs()).toEqual(region);
+  });
 });
 
 describe("watchScrollRegions", () => {
@@ -66,6 +73,19 @@ describe("watchScrollRegions", () => {
     stop();
     el.scrollWidth = 535;
     fonts.dispatchEvent(new Event("loadingdone"));
+    flush();
+    expect(el.attrs()).toEqual({ "data-scroll-label": "ts 코드" });
+  });
+
+  it("shouldTakeABoxThatStoppedOverflowingOutOfTheTabOrderOnceFocusLeavesIt", () => {
+    const el = box(535, 360, { "data-scroll-label": "ts 코드" }, { focused: true });
+    const { fonts, root, flush } = watch(el);
+    el.scrollWidth = 360;
+    fonts.dispatchEvent(new Event("loadingdone"));
+    flush();
+    expect(el.attrs()).toMatchObject({ tabindex: "0" });
+    el.ownerDocument.activeElement = null;
+    root.dispatchEvent(new Event("focusout"));
     flush();
     expect(el.attrs()).toEqual({ "data-scroll-label": "ts 코드" });
   });
