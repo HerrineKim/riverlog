@@ -192,7 +192,7 @@ export default async function KnowledgeEntry({ params }: PageProps<"/knowledge/d
           )}
       </main>
       <div className="hidden xl:block">
-        <div className="sticky top-20 max-h-[calc(100dvh-6rem)] overflow-y-auto pb-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="sticky top-20 max-h-[calc(100dvh-6rem)] overflow-y-auto pb-8 [scrollbar-width:thin]">
           <Toc items={toc} />
           {hasConn && (
             <div className={toc.length >= 2 ? "mt-8 border-t border-line pt-6" : ""}>

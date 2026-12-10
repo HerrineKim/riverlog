@@ -60,7 +60,7 @@ export default function EntryLayout({ sidebar, children }: { sidebar: ReactNode;
           <div
             id="dictionary-tree"
             hidden={collapsed}
-            className="overflow-y-auto pr-2 pb-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="overflow-y-auto pr-2 pb-8 [scrollbar-width:thin]"
           >
             {sidebar}
           </div>
