@@ -87,7 +87,7 @@ export default function AboutPage() {
             <div className="flex items-baseline justify-between">
               <h2 className="text-sm font-semibold text-muted">최근 글</h2>
               <Link href="/blog" className="text-sm text-muted hover:text-accent pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
-                전체 <span aria-hidden>→</span>
+                모든 글 <span aria-hidden>→</span>
               </Link>
             </div>
             <ul className="mt-5 divide-y divide-line border-t border-line">
