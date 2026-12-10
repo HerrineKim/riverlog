@@ -105,7 +105,7 @@ export default function WantList({ books }: { books: WantRow[] }) {
                         <p className="truncate text-sm font-medium text-fg-strong group-hover:text-accent" title={book.title}>
                           {book.title}
                           {book.hasNote && (
-                            <span className="ml-1.5 align-middle text-[0.7rem] font-normal text-accent">
+                            <span className="ml-1.5 align-middle text-xs font-normal text-accent">
                               <span aria-hidden>✎</span> 메모
                             </span>
                           )}

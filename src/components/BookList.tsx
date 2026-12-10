@@ -172,7 +172,7 @@ export default function BookList({ books, statuses = BOOK_STATUSES }: { books: B
                   <p className="truncate font-medium text-fg-strong group-hover:text-accent">
                     {b.title}
                     {b.hasReview && (
-                      <span className="ml-2 align-middle text-[0.7rem] font-normal text-accent" title="독후감 있음">
+                      <span className="ml-2 align-middle text-xs font-normal text-accent" title="독후감 있음">
                         <span aria-hidden>✎</span> 독후감
                       </span>
                     )}
