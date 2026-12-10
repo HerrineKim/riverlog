@@ -6,7 +6,14 @@ export default function ThemeToggle() {
   function toggle() {
     const root = document.documentElement;
     const next = root.getAttribute("data-theme") === "light" ? "dark" : "light";
+    // Elements with `transition` would fade into the new colors while everything else snaps. The forced style flush
+    // commits the new theme under the override, which comes off only after that frame is painted.
+    const freeze = document.createElement("style");
+    freeze.textContent = "*,*::before,*::after{transition:none!important}";
+    document.head.append(freeze);
     root.setAttribute("data-theme", next);
+    void document.body.offsetHeight;
+    requestAnimationFrame(() => requestAnimationFrame(() => freeze.remove()));
     paintThemeColor(next);
     try {
       localStorage.setItem("theme", next);
