@@ -114,7 +114,7 @@ export default function KnowledgeOverviewPage() {
                     </time>
                     <span className="font-medium text-fg-strong">{n.title}</span>
                     <span className="col-start-2 flex items-center gap-1.5 text-xs text-muted sm:col-start-3">
-                      <span aria-hidden className="size-2 rounded-full" style={{ background: categoryColor(n.category) }} />
+                      <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: categoryColor(n.category) }} />
                       {n.field}
                     </span>
                   </Link>

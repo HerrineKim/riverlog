@@ -70,7 +70,7 @@ export default async function TagPage({ params }: PageProps<"/knowledge/tags/[ta
             return (
               <li key={n.id} className="py-5">
                 <p className="flex items-center gap-1.5 text-xs text-muted">
-                  <span className="size-1.5 rounded-full" style={{ background: color }} />
+                  <span className="size-1.5 shrink-0 rounded-full" style={{ background: color }} />
                   {trail.map((t) => t.name).join(" › ")}
                 </p>
                 <Link href={n.href} className="mt-1 block text-lg font-semibold text-fg-strong hover:text-accent">

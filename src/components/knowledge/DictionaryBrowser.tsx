@@ -96,7 +96,7 @@ export default function DictionaryBrowser({ tree }: { tree: LiteNode }) {
           {tree.children.filter(visible).map((cat) => (
             <section key={cat.id} id={`cat-${cat.id}`} className="[contain-intrinsic-size:auto_60rem] [content-visibility:auto]">
               <header className="flex items-baseline gap-3 border-b border-line pb-3">
-                <span className="size-2.5 translate-y-[-2px] rounded-full" style={{ background: cat.color, boxShadow: `0 0 12px ${cat.color}` }} />
+                <span className="size-2.5 shrink-0 translate-y-[-2px] rounded-full" style={{ background: cat.color, boxShadow: `0 0 12px ${cat.color}` }} />
                 <h2 className="text-2xl font-bold text-fg-strong">
                   <Link href={cat.href} className="hover:text-accent pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
                     {cat.name}
@@ -168,7 +168,7 @@ function NoteTitle({ node, trail }: FlatNote) {
         {node.name}
       </Link>
       <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
-        <span className="size-1.5 rounded-full" style={{ background: node.color }} />
+        <span className="size-1.5 shrink-0 rounded-full" style={{ background: node.color }} />
         {trail.join(" › ")}
       </p>
     </>

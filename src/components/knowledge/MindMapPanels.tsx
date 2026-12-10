@@ -87,7 +87,7 @@ export function CategoryLegend({ categories, dark, onPick }: { categories: Categ
             onClick={() => onPick(c.id)}
             className="flex items-center gap-1.5 rounded-full border border-line bg-bg-elev/95 px-2.5 py-1 text-xs text-fg transition hover:border-accent pointer-coarse:min-h-11"
           >
-            <span className="size-2 rounded-full" style={{ background: toneFor(c.color, dark), boxShadow: `0 0 8px ${toneFor(c.color, dark)}${dark ? "" : "66"}` }} />
+            <span className="size-2 shrink-0 rounded-full" style={{ background: toneFor(c.color, dark), boxShadow: `0 0 8px ${toneFor(c.color, dark)}${dark ? "" : "66"}` }} />
             {c.name}
             <span className="text-muted tabular-nums">{c.count}</span>
           </button>
@@ -137,7 +137,7 @@ export function SelectedNodeCard({
         className="pointer-events-auto w-full max-w-sm rounded-2xl border border-line bg-bg-elev p-4 shadow-2xl"
       >
         <p className="flex items-center gap-2 text-xs text-muted">
-          <span className="size-2 rounded-full" style={{ background: selected.color }} />
+          <span className="size-2 shrink-0 rounded-full" style={{ background: selected.color }} />
           {selected.path}
         </p>
         <p className="mt-1.5 text-lg font-semibold text-fg-strong">{selected.name}</p>

@@ -133,7 +133,7 @@ export default function AboutPage() {
               {tree.children.map((c) => (
                 <li key={c.id}>
                   <Link href={c.href} className="flex items-center gap-2 rounded-full border border-line px-3 py-1.5 text-sm text-fg transition hover:border-accent pointer-coarse:min-h-11">
-                    <span className="size-2 rounded-full" style={{ background: categoryColor(c.category) }} />
+                    <span className="size-2 shrink-0 rounded-full" style={{ background: categoryColor(c.category) }} />
                     {c.name}
                     <span className="text-xs text-muted tabular-nums">{c.docCount}</span>
                   </Link>

@@ -85,7 +85,7 @@ export default async function KnowledgeEntry({ params }: PageProps<"/knowledge/d
 
           <header className="mt-5 border-b border-line pb-7">
             <div className="flex items-center gap-2 text-xs font-semibold text-fg">
-              <span className="size-2 rounded-full" style={{ background: color, boxShadow: `0 0 10px ${color}` }} />
+              <span className="size-2 shrink-0 rounded-full" style={{ background: color, boxShadow: `0 0 10px ${color}` }} />
               {trail[0]?.name}
             </div>
             <h1 className="mt-3 text-3xl leading-tight font-bold text-balance text-fg-strong sm:text-4xl">
