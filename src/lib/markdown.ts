@@ -14,7 +14,7 @@ import remarkParse from "remark-parse";
 import remarkRehype from "remark-rehype";
 import type { Element, ElementContent, Root as HastRoot } from "hast";
 import { unified } from "unified";
-import { visit } from "unist-util-visit";
+import { SKIP, visit } from "unist-util-visit";
 import { remarkObsidian } from "./wikilinks";
 
 /** [[target|alias]] in plain-text contexts (TOC, excerpts); group 1 is the target, group 2 the alias. */
@@ -125,6 +125,17 @@ function rehypeTableWidths() {
   };
 }
 
+/** Wraps each table in a div that scrolls sideways, so the scrolling box is not the table and the table keeps its role. */
+function rehypeTableScroll() {
+  return (tree: HastRoot) => {
+    visit(tree, "element", (node: Element, index, parent) => {
+      if (node.tagName !== "table" || !parent || index === undefined) return;
+      parent.children[index] = { type: "element", tagName: "div", properties: { className: ["table-scroll"] }, children: [node] };
+      return SKIP;
+    });
+  };
+}
+
 /**
  * ```mermaid blocks become a figure holding the source; MermaidDiagrams draws the SVG in the browser.
  * Without JS the source stays readable as a plain code block. Runs before rehype-pretty-code would highlight it.
@@ -155,6 +166,7 @@ const processor = unified()
   .use(rehypeLazyImages)
   // After sanitize, which would strip the style attribute it adds
   .use(rehypeTableWidths)
+  .use(rehypeTableScroll)
   .use(rehypeSlug)
   .use(rehypeAutolinkHeadings, { behavior: "wrap" })
   .use(rehypeMermaid)
