@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import BookCover from "@/components/BookCover";
+import NoResults from "@/components/NoResults";
 import SearchField from "@/components/SearchField";
 import useSearchOnEnter from "@/hooks/useSearchOnEnter";
 import useUrlState from "@/hooks/useUrlState";
@@ -59,13 +60,27 @@ export default function BookList({ books, statuses = BOOK_STATUSES }: { books: B
       localStorage.setItem(VIEW_KEY, v);
     } catch {}
   };
-  const { query, draft, inputProps } = useSearchOnEnter("q", () => setLimit(PAGE));
+  const { query, draft, inputProps, clear, focus } = useSearchOnEnter("q", () => setLimit(PAGE));
   const q = query.toLowerCase();
   // Any filter change starts the list over from the top
   const filter = <T,>(set: (v: T) => void) => (v: T) => {
     set(v);
     setLimit(PAGE);
   };
+  const filtered = activeStatus !== "all" || category !== "all" || onlyReviewed;
+  const clearAll = () => {
+    setStatus("all");
+    setCategory("all");
+    setReviewed("");
+    clear();
+    setLimit(PAGE);
+    focus();
+  };
+  const noResults = (
+    <NoResults className="py-12" searched={!!query} filtered={filtered} onClear={clearAll}>
+      조건에 맞는 책이 없어요.
+    </NoResults>
+  );
 
   const categories = useMemo(() => [...new Set(books.map((b) => b.category))].sort((a, b) => a.localeCompare(b, "ko")), [books]);
   const count = (k: string) => (k === "all" ? books.length : books.filter((b) => b.status === k).length);
@@ -160,7 +175,7 @@ export default function BookList({ books, statuses = BOOK_STATUSES }: { books: B
               </Link>
             </li>
           ))}
-          {shown.length === 0 && <li className="col-span-full py-12 text-center text-muted">조건에 맞는 책이 없어요.</li>}
+          {shown.length === 0 && <li className="col-span-full">{noResults}</li>}
         </ul>
       ) : (
         <ul className="mt-2 divide-y divide-line border-y border-line">
@@ -189,7 +204,7 @@ export default function BookList({ books, statuses = BOOK_STATUSES }: { books: B
               </Link>
             </li>
           ))}
-          {shown.length === 0 && <li className="py-12 text-center text-muted">조건에 맞는 책이 없어요.</li>}
+          {shown.length === 0 && <li>{noResults}</li>}
         </ul>
       )}
       {shown.length > limit && (

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useDeferredValue, useRef, useState } from "react";
+import NoResults from "@/components/NoResults";
 import useStickyBarOffset from "@/hooks/useStickyBarOffset";
 import useUrlState from "@/hooks/useUrlState";
 import type { TagPanel, TagSummary } from "@/lib/knowledge-tags";
@@ -20,6 +21,7 @@ export default function TagExplorer({ groups, panels }: { groups: Groups; panels
   const q = useDeferredValue(query.trim().toLowerCase().replace(/^#/, ""));
   const [tailOpen, setTailOpen] = useState(false);
   const panelRef = useRef<HTMLElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const barRef = useStickyBarOffset<HTMLDivElement>();
   const max = Math.max(1, ...groups.top.map((t) => t.count));
 
@@ -44,6 +46,7 @@ export default function TagExplorer({ groups, panels }: { groups: Groups; panels
               #
             </span>
             <input
+              ref={inputRef}
               type="search"
               autoComplete="off"
               value={query}
@@ -61,7 +64,16 @@ export default function TagExplorer({ groups, panels }: { groups: Groups; panels
 
       {q ? (
         shown.length === 0 ? (
-          <p className="py-16 text-center text-muted">“{query}”에 해당하는 태그가 없어요.</p>
+          <NoResults
+            className="py-16"
+            searched
+            onClear={() => {
+              setQuery("");
+              inputRef.current?.focus();
+            }}
+          >
+            “{query}”에 해당하는 태그가 없어요.
+          </NoResults>
         ) : (
           <ul className="below-sticky-bar mt-8 flex flex-wrap gap-2">
             {shown.map((t) => (

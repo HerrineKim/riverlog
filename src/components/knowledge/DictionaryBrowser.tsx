@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
+import NoResults from "@/components/NoResults";
 import SearchField from "@/components/SearchField";
 import useSearchOnEnter from "@/hooks/useSearchOnEnter";
 import useStickyBarOffset from "@/hooks/useStickyBarOffset";
@@ -18,7 +19,7 @@ const oneOf = <T extends string>(v: string, allowed: readonly T[], fallback: T):
 
 export default function DictionaryBrowser({ tree }: { tree: LiteNode }) {
   // View, sort and search live in the URL, so "the index, filtered to #react" is a shareable link
-  const { query, draft, inputProps } = useSearchOnEnter("q");
+  const { query, draft, inputProps, clear, focus } = useSearchOnEnter("q");
   const [modeParam, setMode] = useUrlState("view", "tree");
   const [dateParam, setDateKey] = useUrlState("date", "created");
   const [order, setOrder] = useUrlState("order", "new");
@@ -26,6 +27,10 @@ export default function DictionaryBrowser({ tree }: { tree: LiteNode }) {
   const dateKey = oneOf<DateKey>(dateParam, ["created", "updated"], "created");
   const newestFirst = order !== "old";
   const barRef = useStickyBarOffset<HTMLDivElement>();
+  const clearSearch = () => {
+    clear();
+    focus();
+  };
 
   const all = useMemo(() => flattenNotes(tree), [tree]);
   const matches = useMemo(() => {
@@ -89,7 +94,11 @@ export default function DictionaryBrowser({ tree }: { tree: LiteNode }) {
         </span>
       </div>
 
-      {resultCount === 0 && <p className="py-16 text-center text-muted">“{query}”에 해당하는 노트가 없어요.</p>}
+      {resultCount === 0 && (
+        <NoResults className="py-16" searched={!!query} onClear={clearSearch}>
+          “{query}”에 해당하는 노트가 없어요.
+        </NoResults>
+      )}
 
       {mode === "tree" ? (
         <div className="below-sticky-bar mt-8 space-y-14">
