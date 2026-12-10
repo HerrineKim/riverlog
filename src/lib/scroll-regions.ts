@@ -20,7 +20,10 @@ export function syncScrollRegion(el: ScrollBox) {
   }
 }
 
-/** Re-syncs every scroll box under `root` when it or its content resizes, or when a diagram is drawn in. Returns the cleanup. */
+/**
+ * Re-syncs every scroll box under `root` when it or its content resizes, when a diagram is drawn in, or when a web font
+ * finishes loading. Returns the cleanup.
+ */
 export function watchScrollRegions(root: HTMLElement) {
   let frame = 0;
   const syncAll = () => {
@@ -44,11 +47,14 @@ export function watchScrollRegions(root: HTMLElement) {
     schedule();
   });
   mutations.observe(root, { childList: true, subtree: true });
+  // A code line that grows when its font swaps in overflows its block without resizing it, so no observer sees it
+  document.fonts.addEventListener("loadingdone", schedule);
   observeAll();
   schedule();
   return () => {
     cancelAnimationFrame(frame);
     resizes.disconnect();
     mutations.disconnect();
+    document.fonts.removeEventListener("loadingdone", schedule);
   };
 }
