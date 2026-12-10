@@ -10,7 +10,7 @@ import { BOOK_STATUS_LABEL, BOOK_STATUSES, CATEGORY_ORDER } from "@/lib/book-cat
 
 const EMPTY: BookForm = { title: "", author: "", category: "기타", status: "reading", rating: "", finished: "", cover: "", review: "" };
 
-const field = "mt-1.5 w-full rounded-lg min-h-11 border border-control bg-bg-elev px-3 py-2 text-fg-strong focus:border-accent";
+const field = "mt-1.5 w-full rounded-lg min-h-11 border border-control bg-bg-elev px-3 py-2 text-fg-strong focus:border-accent pointer-coarse:text-base";
 
 /** Writes a new book (no slug) or edits one, reading the current file from GitHub so a pending deploy is not lost. */
 export default function BookEditor({ slug: initialSlug }: { slug?: string }) {

@@ -40,7 +40,7 @@ export default function TagExplorer({ groups, panels }: { groups: Groups; panels
         <label className="min-w-0 flex-1">
           <span className="text-sm font-semibold text-muted">태그 검색</span>
           <span className="relative mt-1.5 block">
-            <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-sm text-muted" aria-hidden>
+            <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-sm text-muted pointer-coarse:text-base" aria-hidden>
               #
             </span>
             <input
@@ -50,7 +50,7 @@ export default function TagExplorer({ groups, panels }: { groups: Groups; panels
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => e.key === "Escape" && setQuery("")}
               placeholder="예: react, agent"
-              className="min-h-11 w-full rounded-lg border border-control bg-bg-elev py-2 pr-4 pl-8 text-sm text-fg-strong placeholder:text-muted focus:border-accent"
+              className="min-h-11 w-full rounded-lg border border-control bg-bg-elev py-2 pr-4 pl-8 text-sm text-fg-strong placeholder:text-muted pointer-coarse:text-base focus:border-accent"
             />
           </span>
         </label>

@@ -84,7 +84,7 @@ export default function BugReport() {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="예: 마인드맵에서 검색 결과가 안 보여요…"
-              className="rounded-lg min-h-11 border border-control bg-bg px-3 py-2 text-fg-strong placeholder:text-muted focus:border-accent"
+              className="rounded-lg min-h-11 border border-control bg-bg px-3 py-2 text-fg-strong placeholder:text-muted focus:border-accent pointer-coarse:text-base"
             />
           </label>
           <label className="flex flex-col gap-1.5 text-sm">
@@ -96,7 +96,7 @@ export default function BugReport() {
               onChange={(e) => setDetails(e.target.value)}
               rows={5}
               placeholder="어떻게 했더니 어떤 일이 생겼는지, 원래 기대한 동작은 무엇인지…"
-              className="resize-y rounded-lg border border-control bg-bg px-3 py-2 text-fg-strong placeholder:text-muted focus:border-accent"
+              className="resize-y rounded-lg border border-control bg-bg px-3 py-2 text-fg-strong placeholder:text-muted focus:border-accent pointer-coarse:text-base"
             />
           </label>
           <p className="truncate text-xs text-muted" title={page}>

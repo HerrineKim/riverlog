@@ -35,7 +35,7 @@ export function SearchPanel({
           {...inputProps}
           placeholder="노드나 #태그 찾기…"
           aria-label="마인드맵에서 노드 찾기"
-          className="w-full min-h-11 rounded-lg border border-control bg-bg-elev/95 px-4 py-2 text-sm text-fg-strong placeholder:text-muted focus:border-accent"
+          className="w-full min-h-11 rounded-lg border border-control bg-bg-elev/95 px-4 py-2 text-sm text-fg-strong placeholder:text-muted focus:border-accent pointer-coarse:text-base"
         />
         <p className="sr-only" aria-live="polite">
           {results ? `검색 결과 ${results.length}개${results.length ? ", 일치하는 노드만 강조했어요" : ""}` : ""}

@@ -45,6 +45,7 @@ UI 작업 전에 읽는 방향 문서. 다이얼과 결정은 소유자(River)�
 - 디스플레이: Instrument Serif. 로고 `riverlog`, 큰 제목, 포트폴리오 숫자에 쓴다. 라틴 전용이라 한글 제목은 Pretendard로 표시된다.
 - 코드: JetBrains Mono, 코드 블록에만.
 - 소제목은 대문자나 넓은 자간 없이 `text-sm font-semibold text-muted`로 쓴다.
+- 입력칸(검색창, 폼)의 글자가 `text-sm`이면 `pointer-coarse:text-base`를 함께 붙여 터치 기기에서 16px로 키운다. iOS Safari는 16px보다 작은 입력칸에 포커스가 가면 화면을 확대한다.
 
 ## 모양
 
