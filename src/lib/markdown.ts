@@ -125,13 +125,37 @@ function rehypeTableWidths() {
   };
 }
 
-/** Wraps each table in a div that scrolls sideways, so the scrolling box is not the table and the table keeps its role. */
+/**
+ * Wraps each table in a div that scrolls sideways, so the scrolling box is not the table and the table keeps its role.
+ * `data-scroll-label` names the box after the header cells for when it overflows (see scroll-regions.ts).
+ */
 function rehypeTableScroll() {
   return (tree: HastRoot) => {
     visit(tree, "element", (node: Element, index, parent) => {
       if (node.tagName !== "table" || !parent || index === undefined) return;
-      parent.children[index] = { type: "element", tagName: "div", properties: { className: ["table-scroll"] }, children: [node] };
+      const headers: string[] = [];
+      visit(node, "element", (cell: Element) => {
+        if (cell.tagName === "th") headers.push(textOf(cell).trim());
+      });
+      const label = ["표", headers.filter(Boolean).join(", ")].filter(Boolean).join(": ");
+      parent.children[index] = { type: "element", tagName: "div", properties: { className: ["table-scroll"], dataScrollLabel: label }, children: [node] };
       return SKIP;
+    });
+  };
+}
+
+const PLAIN_LANGUAGES = new Set(["plaintext", "text", "txt"]);
+
+/** Names every code block after its language for when it overflows (see scroll-regions.ts). Runs after rehype-pretty-code sets `data-language`. */
+function rehypeCodeScrollLabels() {
+  return (tree: HastRoot) => {
+    visit(tree, "element", (node: Element) => {
+      if (node.tagName !== "pre") return;
+      const classes = node.properties.className;
+      const mermaid = Array.isArray(classes) && classes.includes("mermaid-source");
+      // Shiki keys its properties by attribute name, not hast's camelCase
+      const language = mermaid ? "mermaid" : String(node.properties["data-language"] ?? "");
+      node.properties.dataScrollLabel = !language || PLAIN_LANGUAGES.has(language) ? "코드" : `${language} 코드`;
     });
   };
 }
@@ -176,6 +200,7 @@ const processor = unified()
     keepBackground: false,
     defaultLang: { block: "plaintext" },
   })
+  .use(rehypeCodeScrollLabels)
   .use(rehypeStringify);
 
 // Same pipeline plus captions; runs after sanitize, so the figure markup is our own

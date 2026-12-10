@@ -1,0 +1,54 @@
+/** Boxes that scroll sideways when too wide: table wrappers and code blocks from markdown.ts, diagrams from MermaidDiagrams. */
+const SCROLL_REGION = "[data-scroll-label]";
+
+type ScrollBox = Pick<Element, "scrollWidth" | "clientWidth" | "getAttribute" | "setAttribute" | "removeAttribute">;
+
+/**
+ * Safari does not put a scroll box in the tab order on its own, so one that overflows becomes a named region there
+ * and arrow keys can scroll it. A box that fits leaves the tab order, rather than adding a stop that scrolls nothing.
+ */
+export function syncScrollRegion(el: ScrollBox) {
+  const label = el.getAttribute("data-scroll-label");
+  if (label && el.scrollWidth > el.clientWidth) {
+    el.setAttribute("tabindex", "0");
+    el.setAttribute("role", "region");
+    el.setAttribute("aria-label", label);
+  } else {
+    el.removeAttribute("tabindex");
+    el.removeAttribute("role");
+    el.removeAttribute("aria-label");
+  }
+}
+
+/** Re-syncs every scroll box under `root` when it or its content resizes, or when a diagram is drawn in. Returns the cleanup. */
+export function watchScrollRegions(root: HTMLElement) {
+  let frame = 0;
+  const syncAll = () => {
+    frame = 0;
+    root.querySelectorAll(SCROLL_REGION).forEach(syncScrollRegion);
+  };
+  const schedule = () => {
+    frame ||= requestAnimationFrame(syncAll);
+  };
+  const resizes = new ResizeObserver(schedule);
+  const observeAll = () => {
+    resizes.disconnect();
+    for (const el of root.querySelectorAll(SCROLL_REGION)) {
+      resizes.observe(el);
+      // Content can outgrow a box whose own size stays put (a font swap, a diagram redrawn for the other theme)
+      if (el.firstElementChild) resizes.observe(el.firstElementChild);
+    }
+  };
+  const mutations = new MutationObserver(() => {
+    observeAll();
+    schedule();
+  });
+  mutations.observe(root, { childList: true, subtree: true });
+  observeAll();
+  schedule();
+  return () => {
+    cancelAnimationFrame(frame);
+    resizes.disconnect();
+    mutations.disconnect();
+  };
+}

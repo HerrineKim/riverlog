@@ -52,6 +52,7 @@ export default function MermaidDiagrams() {
           if (!out) {
             out = document.createElement("div");
             out.className = "mermaid-svg";
+            out.dataset.scrollLabel = "다이어그램";
             figure.append(out);
           }
           out.innerHTML = svg;
