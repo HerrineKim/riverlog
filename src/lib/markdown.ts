@@ -12,7 +12,7 @@ import remarkCjkFriendly from "remark-cjk-friendly/parseOnly";
 import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
 import remarkRehype from "remark-rehype";
-import type { Element, ElementContent, Root as HastRoot } from "hast";
+import type { Element, ElementContent, Parents, Root as HastRoot } from "hast";
 import { unified } from "unified";
 import { SKIP, visit } from "unist-util-visit";
 import { numberRepeatedLabels } from "./scroll-regions";
@@ -132,15 +132,19 @@ function rehypeTableWidths() {
  */
 function rehypeTableScroll() {
   return (tree: HastRoot) => {
+    const tables: { node: Element; parent: Parents; index: number }[] = [];
     visit(tree, "element", (node: Element, index, parent) => {
       if (node.tagName !== "table" || !parent || index === undefined) return;
+      tables.push({ node, parent, index });
+      return SKIP;
+    });
+    tables.forEach(({ node, parent, index }) => {
       const headers: string[] = [];
       visit(node, "element", (cell: Element) => {
         if (cell.tagName === "th") headers.push(textOf(cell).trim());
       });
       const label = ["표", headers.filter(Boolean).join(", ")].filter(Boolean).join(": ");
       parent.children[index] = { type: "element", tagName: "div", properties: { className: ["table-scroll"], dataScrollLabel: label }, children: [node] };
-      return SKIP;
     });
   };
 }
