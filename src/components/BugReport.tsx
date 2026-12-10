@@ -82,7 +82,11 @@ export default function BugReport() {
               autoComplete="off"
               required
               value={title}
-              onChange={(e) => setTitle(e.target.value)}
+              onChange={(e) => {
+                setTitle(e.target.value);
+                // `required` lets a title of only spaces through
+                e.target.setCustomValidity(e.target.value.trim() ? "" : "한 줄 요약을 적어 주세요.");
+              }}
               placeholder="예: 마인드맵에서 검색 결과가 안 보여요…"
               className="rounded-lg min-h-11 border border-control bg-bg px-3 py-2 text-fg-strong placeholder:text-muted focus:border-accent pointer-coarse:text-base"
             />
@@ -108,9 +112,8 @@ export default function BugReport() {
             </button>
             <button
               type="button"
-              disabled={!title.trim()}
-              onClick={() => send("email")}
-              className="min-h-11 rounded-lg border border-line px-4 text-sm text-fg hover:border-accent hover:text-accent disabled:opacity-40"
+              onClick={(e) => e.currentTarget.form?.reportValidity() && send("email")}
+              className="min-h-11 rounded-lg border border-line px-4 text-sm text-fg hover:border-accent hover:text-accent"
             >
               메일로 보내기
             </button>
