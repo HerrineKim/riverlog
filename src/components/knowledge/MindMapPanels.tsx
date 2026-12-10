@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { InputHTMLAttributes, ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import type { PlacedNode } from "@/lib/graph-layout";
 import { REFERENCE_COLOR, toneFor } from "./mindmap-scene";
 import type { Connection } from "./useGraphIndex";
@@ -18,7 +18,7 @@ export function SearchPanel({
   onClear,
   onSelect,
 }: {
-  inputProps: InputHTMLAttributes<HTMLInputElement>;
+  inputProps: ComponentProps<"input">;
   draft: string;
   query: string;
   results: PlacedNode[] | null;
