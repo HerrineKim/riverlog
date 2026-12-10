@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { titleValidity } from "@/lib/bug-report";
 import { site } from "@/lib/site";
 
 /**
@@ -9,6 +10,7 @@ import { site } from "@/lib/site";
  */
 export default function BugReport() {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleRef = useRef<HTMLInputElement>(null);
   const [title, setTitle] = useState("");
   const [details, setDetails] = useState("");
   const [page, setPage] = useState("");
@@ -18,6 +20,11 @@ export default function BugReport() {
     dialogRef.current?.showModal();
   };
   const close = () => dialogRef.current?.close();
+
+  // `required` alone lets a title of only spaces through and words an empty one in the browser's language
+  useEffect(() => {
+    titleRef.current?.setCustomValidity(titleValidity(title));
+  }, [title]);
 
   const subject = `[버그] ${title.trim()}`;
   const body = () =>
@@ -78,15 +85,12 @@ export default function BugReport() {
           <label className="flex flex-col gap-1.5 text-sm">
             <span className="font-medium text-fg-strong">한 줄 요약</span>
             <input
+              ref={titleRef}
               name="title"
               autoComplete="off"
               required
               value={title}
-              onChange={(e) => {
-                setTitle(e.target.value);
-                // `required` lets a title of only spaces through
-                e.target.setCustomValidity(e.target.value.trim() ? "" : "한 줄 요약을 적어 주세요.");
-              }}
+              onChange={(e) => setTitle(e.target.value)}
               placeholder="예: 마인드맵에서 검색 결과가 안 보여요…"
               className="rounded-lg min-h-11 border border-control bg-bg px-3 py-2 text-fg-strong placeholder:text-muted focus:border-accent pointer-coarse:text-base"
             />
