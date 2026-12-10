@@ -73,7 +73,7 @@ export default function AboutPage() {
                 <Prose markdown={about.body} />
               </div>
               <section aria-labelledby="contact-heading" className="lg:pt-1">
-                <h2 id="contact-heading" className="mb-3 text-xs font-semibold text-muted">
+                <h2 id="contact-heading" className="mb-3 text-sm font-semibold text-muted">
                   연락·구독
                 </h2>
                 <SocialLinks />

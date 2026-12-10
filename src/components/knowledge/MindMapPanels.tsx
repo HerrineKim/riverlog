@@ -157,7 +157,7 @@ export function SelectedNodeCard({
         )}
         {selected.kind === "doc" && connections.length > 0 && (
           <div className="mt-3 border-t border-line pt-2">
-            <p className="mb-1 text-xs font-semibold tracking-wide text-muted">연결된 노트</p>
+            <p className="mb-1 text-xs font-semibold text-muted">연결된 노트</p>
             <ul className="max-h-40 space-y-0.5 overflow-y-auto text-sm">
               {connections.map(({ node: c, kind }) => (
                 <NodeButton key={c.id} node={c} onSelect={onSelect}>
