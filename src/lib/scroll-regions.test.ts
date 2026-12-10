@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { syncScrollRegion, watchScrollRegions } from "./scroll-regions";
+import { numberRepeatedLabels, syncScrollRegion, watchScrollRegions } from "./scroll-regions";
 
 function box(scrollWidth: number, clientWidth: number, attrs: Record<string, string>, { focused = false } = {}) {
   const map = new Map(Object.entries(attrs));
@@ -88,5 +88,11 @@ describe("watchScrollRegions", () => {
     root.dispatchEvent(new Event("focusout"));
     flush();
     expect(el.attrs()).toEqual({ "data-scroll-label": "ts 코드" });
+  });
+});
+
+describe("numberRepeatedLabels", () => {
+  it("shouldNumberOnlyTheLabelsThatRepeatInDocumentOrder", () => {
+    expect(numberRepeatedLabels(["ts 코드", "bash 코드", "ts 코드", "다이어그램"])).toEqual(["ts 코드 1", "bash 코드", "ts 코드 2", "다이어그램"]);
   });
 });

@@ -5,6 +5,19 @@ type ScrollBox = Pick<Element, "scrollWidth" | "clientWidth" | "getAttribute" | 
   ownerDocument: { activeElement: unknown };
 };
 
+/** Region names must tell boxes apart, so a label that repeats gets a number in document order ("ts 코드 1", "ts 코드 2"). */
+export function numberRepeatedLabels(labels: string[]): string[] {
+  const total = new Map<string, number>();
+  for (const label of labels) total.set(label, (total.get(label) ?? 0) + 1);
+  const seen = new Map<string, number>();
+  return labels.map((label) => {
+    if (total.get(label) === 1) return label;
+    const n = (seen.get(label) ?? 0) + 1;
+    seen.set(label, n);
+    return `${label} ${n}`;
+  });
+}
+
 /**
  * Safari does not put a scroll box in the tab order on its own, so one that overflows becomes a named region there
  * and arrow keys can scroll it. A box that fits leaves the tab order, rather than adding a stop that scrolls nothing,

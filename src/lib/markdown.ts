@@ -15,6 +15,7 @@ import remarkRehype from "remark-rehype";
 import type { Element, ElementContent, Root as HastRoot } from "hast";
 import { unified } from "unified";
 import { SKIP, visit } from "unist-util-visit";
+import { numberRepeatedLabels } from "./scroll-regions";
 import { remarkObsidian } from "./wikilinks";
 
 /** [[target|alias]] in plain-text contexts (TOC, excerpts); group 1 is the target, group 2 the alias. */
@@ -146,17 +147,26 @@ function rehypeTableScroll() {
 
 const PLAIN_LANGUAGES = new Set(["plaintext", "text", "txt"]);
 
-/** Names every code block after its language for when it overflows (see scroll-regions.ts). Runs after rehype-pretty-code sets `data-language`. */
+/**
+ * Names every code block after its language for when it overflows, numbering blocks that share one (see scroll-regions.ts).
+ * Runs after rehype-pretty-code sets `data-language`.
+ */
 function rehypeCodeScrollLabels() {
   return (tree: HastRoot) => {
+    const blocks: Element[] = [];
     visit(tree, "element", (node: Element) => {
-      if (node.tagName !== "pre") return;
-      const classes = node.properties.className;
-      const mermaid = Array.isArray(classes) && classes.includes("mermaid-source");
-      // Shiki keys its properties by attribute name, not hast's camelCase
-      const language = mermaid ? "mermaid" : String(node.properties["data-language"] ?? "");
-      node.properties.dataScrollLabel = !language || PLAIN_LANGUAGES.has(language) ? "코드" : `${language} 코드`;
+      if (node.tagName === "pre") blocks.push(node);
     });
+    const labels = numberRepeatedLabels(
+      blocks.map((node) => {
+        const classes = node.properties.className;
+        const mermaid = Array.isArray(classes) && classes.includes("mermaid-source");
+        // Shiki keys its properties by attribute name, not hast's camelCase
+        const language = mermaid ? "mermaid" : String(node.properties["data-language"] ?? "");
+        return !language || PLAIN_LANGUAGES.has(language) ? "코드" : `${language} 코드`;
+      }),
+    );
+    blocks.forEach((node, i) => (node.properties.dataScrollLabel = labels[i]));
   };
 }
 

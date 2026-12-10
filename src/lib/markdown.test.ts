@@ -21,4 +21,9 @@ describe("renderMarkdown scroll region labels", () => {
     expect(await renderMarkdown("```\nplain\n```")).toMatch(/<pre [^>]*data-scroll-label="코드"/);
     expect(await renderMarkdown("```mermaid\nflowchart LR\n a --> b\n```")).toMatch(/<pre [^>]*data-scroll-label="mermaid 코드"/);
   });
+
+  it("shouldNumberCodeBlocksThatWouldOtherwiseShareAName", async () => {
+    const html = await renderMarkdown("```ts\na;\n```\n\n```bash\nb\n```\n\n```ts\nc;\n```");
+    expect(html.match(/data-scroll-label="[^"]*"/g)).toEqual(['data-scroll-label="ts 코드 1"', 'data-scroll-label="bash 코드"', 'data-scroll-label="ts 코드 2"']);
+  });
 });
