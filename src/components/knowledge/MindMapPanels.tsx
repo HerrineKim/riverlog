@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { InputHTMLAttributes, ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import type { PlacedNode } from "@/lib/graph-layout";
 import { REFERENCE_COLOR, toneFor } from "./mindmap-scene";
 import type { Connection } from "./useGraphIndex";
@@ -18,7 +18,7 @@ export function SearchPanel({
   onClear,
   onSelect,
 }: {
-  inputProps: InputHTMLAttributes<HTMLInputElement>;
+  inputProps: ComponentProps<"input">;
   draft: string;
   query: string;
   results: PlacedNode[] | null;
@@ -35,7 +35,7 @@ export function SearchPanel({
           {...inputProps}
           placeholder="노드나 #태그 찾기…"
           aria-label="마인드맵에서 노드 찾기"
-          className="w-full min-h-11 rounded-lg border border-control bg-bg-elev/95 px-4 py-2 text-sm text-fg-strong placeholder:text-muted focus:border-accent"
+          className="w-full min-h-11 rounded-lg border border-control bg-bg-elev/95 px-4 py-2 text-sm text-fg-strong placeholder:text-muted focus:border-accent pointer-coarse:text-base"
         />
         <p className="sr-only" aria-live="polite">
           {results ? `검색 결과 ${results.length}개${results.length ? ", 일치하는 노드만 강조했어요" : ""}` : ""}
@@ -87,7 +87,7 @@ export function CategoryLegend({ categories, dark, onPick }: { categories: Categ
             onClick={() => onPick(c.id)}
             className="flex items-center gap-1.5 rounded-full border border-line bg-bg-elev/95 px-2.5 py-1 text-xs text-fg transition hover:border-accent pointer-coarse:min-h-11"
           >
-            <span className="size-2 rounded-full" style={{ background: toneFor(c.color, dark), boxShadow: `0 0 8px ${toneFor(c.color, dark)}${dark ? "" : "66"}` }} />
+            <span className="size-2 shrink-0 rounded-full" style={{ background: toneFor(c.color, dark), boxShadow: `0 0 8px ${toneFor(c.color, dark)}${dark ? "" : "66"}` }} />
             {c.name}
             <span className="text-muted tabular-nums">{c.count}</span>
           </button>
@@ -137,7 +137,7 @@ export function SelectedNodeCard({
         className="pointer-events-auto w-full max-w-sm rounded-2xl border border-line bg-bg-elev p-4 shadow-2xl"
       >
         <p className="flex items-center gap-2 text-xs text-muted">
-          <span className="size-2 rounded-full" style={{ background: selected.color }} />
+          <span className="size-2 shrink-0 rounded-full" style={{ background: selected.color }} />
           {selected.path}
         </p>
         <p className="mt-1.5 text-lg font-semibold text-fg-strong">{selected.name}</p>
@@ -157,11 +157,11 @@ export function SelectedNodeCard({
         )}
         {selected.kind === "doc" && connections.length > 0 && (
           <div className="mt-3 border-t border-line pt-2">
-            <p className="mb-1 text-xs font-semibold tracking-wide text-muted">연결된 노트</p>
+            <p className="mb-1 text-xs font-semibold text-muted">연결된 노트</p>
             <ul className="max-h-40 space-y-0.5 overflow-y-auto text-sm">
               {connections.map(({ node: c, kind }) => (
                 <NodeButton key={c.id} node={c} onSelect={onSelect}>
-                  <span className="ml-auto shrink-0 text-[0.7rem]" style={{ color: kind === "reference" ? REFERENCE_COLOR[theme] : undefined }}>
+                  <span className="ml-auto shrink-0 text-xs" style={{ color: kind === "reference" ? REFERENCE_COLOR[theme] : undefined }}>
                     {kind === "reference" ? "링크" : "같은 태그"}
                   </span>
                 </NodeButton>

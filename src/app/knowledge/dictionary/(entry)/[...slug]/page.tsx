@@ -85,7 +85,7 @@ export default async function KnowledgeEntry({ params }: PageProps<"/knowledge/d
 
           <header className="mt-5 border-b border-line pb-7">
             <div className="flex items-center gap-2 text-xs font-semibold text-fg">
-              <span className="size-2 rounded-full" style={{ background: color, boxShadow: `0 0 10px ${color}` }} />
+              <span className="size-2 shrink-0 rounded-full" style={{ background: color, boxShadow: `0 0 10px ${color}` }} />
               {trail[0]?.name}
             </div>
             <h1 className="mt-3 text-3xl leading-tight font-bold text-balance text-fg-strong sm:text-4xl">
@@ -192,7 +192,7 @@ export default async function KnowledgeEntry({ params }: PageProps<"/knowledge/d
           )}
       </main>
       <div className="hidden xl:block">
-        <div className="sticky top-20 max-h-[calc(100dvh-6rem)] overflow-y-auto pb-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="sticky top-20 max-h-[calc(100dvh-6rem)] overflow-y-auto pb-8 [scrollbar-width:thin] [scrollbar-gutter:stable]">
           <Toc items={toc} />
           {hasConn && (
             <div className={toc.length >= 2 ? "mt-8 border-t border-line pt-6" : ""}>

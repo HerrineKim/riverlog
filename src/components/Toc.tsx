@@ -109,7 +109,7 @@ export function NoteSheet({ items, children, label }: { items: TocItem[]; childr
         ref={ref}
         aria-labelledby="note-sheet-title"
         onClick={(e) => e.target === e.currentTarget && close()}
-        className="fixed inset-x-0 top-auto bottom-0 m-0 max-h-[80dvh] w-full max-w-none overflow-y-auto rounded-t-2xl border border-line bg-bg-elev p-0 text-fg backdrop:bg-black/50"
+        className="fixed inset-x-0 top-auto bottom-0 m-0 max-h-[80dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-2xl border border-line bg-bg-elev p-0 text-fg backdrop:bg-black/50"
       >
         <div className="px-5 pt-3 pb-8">
           <span aria-hidden className="mx-auto block h-1 w-10 rounded-full bg-line" />

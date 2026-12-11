@@ -54,7 +54,7 @@ export default function BookAdminControls({ slug, status: initial, hasReview }: 
             type="button"
             disabled={busy}
             onClick={() => confirm("이 책의 독후감을 삭제할까요?") && run({ review: "" })}
-            className="flex min-h-11 items-center rounded-lg border border-line bg-bg-elev px-4 text-muted transition hover:border-red-500 hover:text-red-500 disabled:opacity-60"
+            className="flex min-h-11 items-center rounded-lg border border-line bg-bg-elev px-4 text-muted transition hover:border-danger hover:text-danger disabled:opacity-60"
           >
             독후감 삭제
           </button>

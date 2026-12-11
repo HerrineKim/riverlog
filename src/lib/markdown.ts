@@ -12,9 +12,10 @@ import remarkCjkFriendly from "remark-cjk-friendly/parseOnly";
 import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
 import remarkRehype from "remark-rehype";
-import type { Element, ElementContent, Root as HastRoot } from "hast";
+import type { Element, ElementContent, Parents, Root as HastRoot } from "hast";
 import { unified } from "unified";
-import { visit } from "unist-util-visit";
+import { SKIP, visit } from "unist-util-visit";
+import { numberRepeatedLabels } from "./scroll-regions";
 import { remarkObsidian } from "./wikilinks";
 
 /** [[target|alias]] in plain-text contexts (TOC, excerpts); group 1 is the target, group 2 the alias. */
@@ -125,6 +126,62 @@ function rehypeTableWidths() {
   };
 }
 
+const tableLabel = (headers: string, n?: number) => [n ? `표 ${n}` : "표", headers].filter(Boolean).join(": ");
+
+/**
+ * Wraps each table in a div that scrolls sideways, so the scrolling box is not the table and the table keeps its role.
+ * `data-scroll-label` names the box after the header cells for when it overflows, numbering tables whose headers
+ * match (see scroll-regions.ts).
+ */
+function rehypeTableScroll() {
+  return (tree: HastRoot) => {
+    const tables: { node: Element; parent: Parents; index: number }[] = [];
+    visit(tree, "element", (node: Element, index, parent) => {
+      if (node.tagName !== "table" || !parent || index === undefined) return;
+      tables.push({ node, parent, index });
+      return SKIP;
+    });
+    const labels = numberRepeatedLabels(
+      tables.map(({ node }) => {
+        const headers: string[] = [];
+        visit(node, "element", (cell: Element) => {
+          if (cell.tagName === "th") headers.push(textOf(cell).trim());
+        });
+        return headers.filter(Boolean).join(", ");
+      }),
+      tableLabel,
+    );
+    tables.forEach(({ node, parent, index }, i) => {
+      parent.children[index] = { type: "element", tagName: "div", properties: { className: ["table-scroll"], dataScrollLabel: labels[i] }, children: [node] };
+    });
+  };
+}
+
+const PLAIN_LANGUAGES = new Set(["plaintext", "text", "txt"]);
+
+/**
+ * Names every code block after its language for when it overflows, numbering blocks that share one (see scroll-regions.ts).
+ * Runs after rehype-pretty-code sets `data-language`.
+ */
+function rehypeCodeScrollLabels() {
+  return (tree: HastRoot) => {
+    const blocks: Element[] = [];
+    visit(tree, "element", (node: Element) => {
+      if (node.tagName === "pre") blocks.push(node);
+    });
+    const labels = numberRepeatedLabels(
+      blocks.map((node) => {
+        const classes = node.properties.className;
+        const mermaid = Array.isArray(classes) && classes.includes("mermaid-source");
+        // Shiki keys its properties by attribute name, not hast's camelCase
+        const language = mermaid ? "mermaid" : String(node.properties["data-language"] ?? "");
+        return !language || PLAIN_LANGUAGES.has(language) ? "코드" : `${language} 코드`;
+      }),
+    );
+    blocks.forEach((node, i) => (node.properties.dataScrollLabel = labels[i]));
+  };
+}
+
 /**
  * ```mermaid blocks become a figure holding the source; MermaidDiagrams draws the SVG in the browser.
  * Without JS the source stays readable as a plain code block. Runs before rehype-pretty-code would highlight it.
@@ -155,6 +212,7 @@ const processor = unified()
   .use(rehypeLazyImages)
   // After sanitize, which would strip the style attribute it adds
   .use(rehypeTableWidths)
+  .use(rehypeTableScroll)
   .use(rehypeSlug)
   .use(rehypeAutolinkHeadings, { behavior: "wrap" })
   .use(rehypeMermaid)
@@ -164,6 +222,7 @@ const processor = unified()
     keepBackground: false,
     defaultLang: { block: "plaintext" },
   })
+  .use(rehypeCodeScrollLabels)
   .use(rehypeStringify);
 
 // Same pipeline plus captions; runs after sanitize, so the figure markup is our own

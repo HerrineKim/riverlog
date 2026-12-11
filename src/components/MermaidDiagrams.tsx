@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { numberRepeatedLabels } from "@/lib/scroll-regions";
 
 /** Theme tokens from globals.css, read at draw time so diagrams match whichever theme is active. */
 function themeVariables() {
@@ -43,7 +44,8 @@ export default function MermaidDiagrams() {
       if (!figures.length) return;
       const { default: mermaid } = await import("mermaid");
       mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: "base", look: "classic", themeVariables: themeVariables() });
-      for (const figure of figures) {
+      const labels = numberRepeatedLabels(figures.map(() => "다이어그램"));
+      for (const [i, figure] of figures.entries()) {
         const source = figure.querySelector("pre.mermaid-source")?.textContent ?? "";
         try {
           const { svg } = await mermaid.render(`mermaid-${++seq}`, source);
@@ -52,6 +54,7 @@ export default function MermaidDiagrams() {
           if (!out) {
             out = document.createElement("div");
             out.className = "mermaid-svg";
+            out.dataset.scrollLabel = labels[i];
             figure.append(out);
           }
           out.innerHTML = svg;

@@ -54,7 +54,7 @@ function Item({ n, compact, note }: { n: Connected; compact: boolean; note?: str
     <Link href={n.href} className="flex h-full flex-col gap-1 rounded-xl border border-line p-4 transition hover:border-accent">
       <span className="font-medium leading-snug text-fg-strong">{n.title}</span>
       <span className="flex items-center gap-1.5 text-xs text-muted">
-        <span aria-hidden className="size-2 rounded-full" style={{ background: categoryColor(n.category) }} />
+        <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: categoryColor(n.category) }} />
         {n.field}
         {note && <span>· {note}</span>}
       </span>

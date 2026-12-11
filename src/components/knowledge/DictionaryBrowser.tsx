@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
+import NoResults from "@/components/NoResults";
 import SearchField from "@/components/SearchField";
 import useSearchOnEnter from "@/hooks/useSearchOnEnter";
 import useStickyBarOffset from "@/hooks/useStickyBarOffset";
@@ -18,7 +19,7 @@ const oneOf = <T extends string>(v: string, allowed: readonly T[], fallback: T):
 
 export default function DictionaryBrowser({ tree }: { tree: LiteNode }) {
   // View, sort and search live in the URL, so "the index, filtered to #react" is a shareable link
-  const { query, draft, inputProps } = useSearchOnEnter("q");
+  const { query, draft, inputProps, clear, focus } = useSearchOnEnter("q");
   const [modeParam, setMode] = useUrlState("view", "tree");
   const [dateParam, setDateKey] = useUrlState("date", "created");
   const [order, setOrder] = useUrlState("order", "new");
@@ -26,6 +27,10 @@ export default function DictionaryBrowser({ tree }: { tree: LiteNode }) {
   const dateKey = oneOf<DateKey>(dateParam, ["created", "updated"], "created");
   const newestFirst = order !== "old";
   const barRef = useStickyBarOffset<HTMLDivElement>();
+  const clearSearch = () => {
+    clear();
+    focus();
+  };
 
   const all = useMemo(() => flattenNotes(tree), [tree]);
   const matches = useMemo(() => {
@@ -89,14 +94,18 @@ export default function DictionaryBrowser({ tree }: { tree: LiteNode }) {
         </span>
       </div>
 
-      {resultCount === 0 && <p className="py-16 text-center text-muted">“{query}”에 해당하는 노트가 없어요.</p>}
+      {resultCount === 0 && (
+        <NoResults className="py-16" searched={!!query} onClear={clearSearch}>
+          “{query}”에 해당하는 노트가 없어요.
+        </NoResults>
+      )}
 
       {mode === "tree" ? (
         <div className="below-sticky-bar mt-8 space-y-14">
           {tree.children.filter(visible).map((cat) => (
             <section key={cat.id} id={`cat-${cat.id}`} className="[contain-intrinsic-size:auto_60rem] [content-visibility:auto]">
               <header className="flex items-baseline gap-3 border-b border-line pb-3">
-                <span className="size-2.5 translate-y-[-2px] rounded-full" style={{ background: cat.color, boxShadow: `0 0 12px ${cat.color}` }} />
+                <span className="size-2.5 shrink-0 translate-y-[-2px] rounded-full" style={{ background: cat.color, boxShadow: `0 0 12px ${cat.color}` }} />
                 <h2 className="text-2xl font-bold text-fg-strong">
                   <Link href={cat.href} className="hover:text-accent pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
                     {cat.name}
@@ -168,7 +177,7 @@ function NoteTitle({ node, trail }: FlatNote) {
         {node.name}
       </Link>
       <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
-        <span className="size-1.5 rounded-full" style={{ background: node.color }} />
+        <span className="size-1.5 shrink-0 rounded-full" style={{ background: node.color }} />
         {trail.join(" › ")}
       </p>
     </>

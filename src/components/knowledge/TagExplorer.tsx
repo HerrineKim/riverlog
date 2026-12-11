@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useDeferredValue, useRef, useState } from "react";
+import NoResults from "@/components/NoResults";
 import useStickyBarOffset from "@/hooks/useStickyBarOffset";
 import useUrlState from "@/hooks/useUrlState";
 import type { TagPanel, TagSummary } from "@/lib/knowledge-tags";
@@ -17,9 +18,12 @@ export default function TagExplorer({ groups, panels }: { groups: Groups; panels
   const [selected, setSelected] = useUrlState("tag", groups.top[0]?.tag ?? "");
   const panel = panels[selected] ?? panels[groups.top[0]?.tag];
   const [query, setQuery] = useUrlState("q", "");
-  const q = useDeferredValue(query.trim().toLowerCase().replace(/^#/, ""));
+  // The results and the no-match message both read the deferred value, so clearing the box never echoes “” for a frame
+  const searched = useDeferredValue(query);
+  const q = searched.trim().toLowerCase().replace(/^#/, "");
   const [tailOpen, setTailOpen] = useState(false);
   const panelRef = useRef<HTMLElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const barRef = useStickyBarOffset<HTMLDivElement>();
   const max = Math.max(1, ...groups.top.map((t) => t.count));
 
@@ -40,17 +44,18 @@ export default function TagExplorer({ groups, panels }: { groups: Groups; panels
         <label className="min-w-0 flex-1">
           <span className="text-sm font-semibold text-muted">태그 검색</span>
           <span className="relative mt-1.5 block">
-            <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-sm text-muted" aria-hidden>
+            <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-sm text-muted pointer-coarse:text-base" aria-hidden>
               #
             </span>
             <input
+              ref={inputRef}
               type="search"
               autoComplete="off"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => e.key === "Escape" && setQuery("")}
               placeholder="예: react, agent"
-              className="min-h-11 w-full rounded-lg border border-control bg-bg-elev py-2 pr-4 pl-8 text-sm text-fg-strong placeholder:text-muted focus:border-accent"
+              className="min-h-11 w-full rounded-lg border border-control bg-bg-elev py-2 pr-4 pl-8 text-sm text-fg-strong placeholder:text-muted pointer-coarse:text-base focus:border-accent"
             />
           </span>
         </label>
@@ -61,7 +66,16 @@ export default function TagExplorer({ groups, panels }: { groups: Groups; panels
 
       {q ? (
         shown.length === 0 ? (
-          <p className="py-16 text-center text-muted">“{query}”에 해당하는 태그가 없어요.</p>
+          <NoResults
+            className="py-16"
+            searched
+            onClear={() => {
+              setQuery("");
+              inputRef.current?.focus();
+            }}
+          >
+            “{searched}”에 해당하는 태그가 없어요.
+          </NoResults>
         ) : (
           <ul className="below-sticky-bar mt-8 flex flex-wrap gap-2">
             {shown.map((t) => (

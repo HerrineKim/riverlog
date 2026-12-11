@@ -26,10 +26,12 @@ UI 작업 전에 읽는 방향 문서. 다이얼과 결정은 소유자(River)�
 | `--fg` / `--fg-strong` | #e4ebf2 / #f8fafc | #1f2933 / #0b1219 | 본문 / 제목 |
 | `--muted` | #8a9aad | #5c6874 | 보조 글자 (모든 바탕과 `--bg`·`--bg-elev` 위의 `--accent-soft` 칩에서 4.5:1 이상) |
 | `--accent` | #5eead4 | #0d6d65 | 강조색 하나: 현재 위치, 주요 버튼, 링크 |
+| `--danger` | #f87171 | #b91c1c | 오류 문구, 삭제 버튼의 hover (모든 바탕에서 4.5:1 이상) |
 | `--border` | #1d2733 | #dfe2dc | 구분선 (장식용, 대비 기준 없음) |
 | `--control-border` | #55667a | #80898f | 입력칸 테두리 (3:1 이상) |
 
 - 강조색은 청록 하나만 쓴다. 분야별 색(`categoryColor`)은 지식 창고에서 분야를 구분할 때만 쓴다.
+- 빨강은 `--danger` 하나로 오류와 삭제에만 쓴다. Tailwind 팔레트(`red-500` 등)를 직접 쓰지 않는다. `red-500`은 라이트 바탕에서 3.5:1에 그친다.
 - 청록을 고른 이유: [소유자 작성]
 
 ## 테마
@@ -43,6 +45,7 @@ UI 작업 전에 읽는 방향 문서. 다이얼과 결정은 소유자(River)�
 - 디스플레이: Instrument Serif. 로고 `riverlog`, 큰 제목, 포트폴리오 숫자에 쓴다. 라틴 전용이라 한글 제목은 Pretendard로 표시된다.
 - 코드: JetBrains Mono, 코드 블록에만.
 - 소제목은 대문자나 넓은 자간 없이 `text-sm font-semibold text-muted`로 쓴다.
+- 입력칸(검색창, 폼)의 글자가 `text-sm`이면 `pointer-coarse:text-base`를 함께 붙여 터치 기기에서 16px로 키운다. iOS Safari는 16px보다 작은 입력칸에 포커스가 가면 화면을 확대한다.
 
 ## 모양
 

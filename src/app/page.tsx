@@ -73,7 +73,7 @@ export default function AboutPage() {
                 <Prose markdown={about.body} />
               </div>
               <section aria-labelledby="contact-heading" className="lg:pt-1">
-                <h2 id="contact-heading" className="mb-3 text-xs font-semibold text-muted">
+                <h2 id="contact-heading" className="mb-3 text-sm font-semibold text-muted">
                   연락·구독
                 </h2>
                 <SocialLinks />
@@ -87,7 +87,7 @@ export default function AboutPage() {
             <div className="flex items-baseline justify-between">
               <h2 className="text-sm font-semibold text-muted">최근 글</h2>
               <Link href="/blog" className="text-sm text-muted hover:text-accent pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
-                전체 <span aria-hidden>→</span>
+                모든 글 <span aria-hidden>→</span>
               </Link>
             </div>
             <ul className="mt-5 divide-y divide-line border-t border-line">
@@ -133,7 +133,7 @@ export default function AboutPage() {
               {tree.children.map((c) => (
                 <li key={c.id}>
                   <Link href={c.href} className="flex items-center gap-2 rounded-full border border-line px-3 py-1.5 text-sm text-fg transition hover:border-accent pointer-coarse:min-h-11">
-                    <span className="size-2 rounded-full" style={{ background: categoryColor(c.category) }} />
+                    <span className="size-2 shrink-0 rounded-full" style={{ background: categoryColor(c.category) }} />
                     {c.name}
                     <span className="text-xs text-muted tabular-nums">{c.docCount}</span>
                   </Link>

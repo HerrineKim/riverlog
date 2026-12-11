@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import BookCover from "@/components/BookCover";
+import NoResults from "@/components/NoResults";
 import SearchField from "@/components/SearchField";
 import useSearchOnEnter from "@/hooks/useSearchOnEnter";
 import useStickyBarOffset from "@/hooks/useStickyBarOffset";
@@ -36,7 +37,7 @@ function groupBooks(books: WantRow[]) {
  */
 export default function WantList({ books }: { books: WantRow[] }) {
   const [category, setCategory] = useUrlState("category", "all");
-  const { query, draft, inputProps } = useSearchOnEnter("q");
+  const { query, draft, inputProps, clear, focus } = useSearchOnEnter("q");
   const q = query.trim().toLowerCase();
   const barRef = useStickyBarOffset<HTMLDivElement>();
 
@@ -57,6 +58,11 @@ export default function WantList({ books }: { books: WantRow[] }) {
     return groupBooks(matched);
   }, [books, activeCategory, q]);
   const shown = groups.reduce((n, group) => n + group.books.length, 0);
+  const clearAll = () => {
+    setCategory("all");
+    clear();
+    focus();
+  };
 
   return (
     <div>
@@ -84,7 +90,9 @@ export default function WantList({ books }: { books: WantRow[] }) {
       </div>
 
       {shown === 0 ? (
-        <p className="py-16 text-center text-muted">조건에 맞는 책이 없어요.</p>
+        <NoResults className="py-16" searched={!!q} filtered={activeCategory !== "all"} onClear={clearAll}>
+          조건에 맞는 책이 없어요.
+        </NoResults>
       ) : (
         <div className="below-sticky-bar mt-8 space-y-10">
           {groups.map((group) => (
@@ -105,7 +113,7 @@ export default function WantList({ books }: { books: WantRow[] }) {
                         <p className="truncate text-sm font-medium text-fg-strong group-hover:text-accent" title={book.title}>
                           {book.title}
                           {book.hasNote && (
-                            <span className="ml-1.5 align-middle text-[0.7rem] font-normal text-accent">
+                            <span className="ml-1.5 align-middle text-xs font-normal text-accent">
                               <span aria-hidden>✎</span> 메모
                             </span>
                           )}
