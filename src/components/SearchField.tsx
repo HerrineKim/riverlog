@@ -1,4 +1,4 @@
-import type { InputHTMLAttributes } from "react";
+import type { ComponentProps } from "react";
 
 export default function SearchField({
   label,
@@ -8,7 +8,7 @@ export default function SearchField({
 }: {
   label: string;
   placeholder: string;
-  inputProps: InputHTMLAttributes<HTMLInputElement>;
+  inputProps: ComponentProps<"input">;
   className: string;
 }) {
   return (

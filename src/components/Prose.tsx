@@ -1,4 +1,5 @@
 import MermaidDiagrams from "@/components/MermaidDiagrams";
+import ProseBody from "@/components/ProseBody";
 import { renderMarkdown } from "@/lib/markdown";
 
 export default async function Prose({
@@ -14,9 +15,9 @@ export default async function Prose({
   const html = await renderMarkdown(markdown, { figures });
   return (
     <>
-      <div
+      <ProseBody
+        html={html}
         className={`prose prose-river prose-headings:font-semibold prose-h2:mt-12 prose-h3:mt-8 prose-pre:bg-[var(--code-bg)] ${className}`}
-        dangerouslySetInnerHTML={{ __html: html }}
       />
       {html.includes('class="mermaid-diagram"') && <MermaidDiagrams />}
     </>

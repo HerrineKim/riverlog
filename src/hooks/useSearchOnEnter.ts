@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import useUrlState from "./useUrlState";
 
 /**
@@ -10,6 +10,7 @@ import useUrlState from "./useUrlState";
 export default function useSearchOnEnter(param: string, onSubmit?: (query: string) => void) {
   const [query, setQuery] = useUrlState(param, "");
   const [draft, setDraft] = useState(query);
+  const inputRef = useRef<HTMLInputElement>(null);
   // A query arriving from the URL (first load, back/forward) fills the box
   const [shown, setShown] = useState(query);
   if (query !== shown) {
@@ -21,6 +22,7 @@ export default function useSearchOnEnter(param: string, onSubmit?: (query: strin
     setQuery("");
   };
   const inputProps = {
+    ref: inputRef,
     value: draft,
     autoComplete: "off",
     onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -37,5 +39,6 @@ export default function useSearchOnEnter(param: string, onSubmit?: (query: strin
       if (e.key === "Escape") clear();
     },
   };
-  return { query, draft, inputProps, clear };
+  const focus = () => inputRef.current?.focus();
+  return { query, draft, inputProps, clear, focus };
 }

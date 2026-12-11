@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { InputHTMLAttributes, ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import type { PlacedNode } from "@/lib/graph-layout";
 import { REFERENCE_COLOR, toneFor } from "./mindmap-scene";
 import type { Connection } from "./useGraphIndex";
@@ -18,7 +18,7 @@ export function SearchPanel({
   onClear,
   onSelect,
 }: {
-  inputProps: InputHTMLAttributes<HTMLInputElement>;
+  inputProps: ComponentProps<"input">;
   draft: string;
   query: string;
   results: PlacedNode[] | null;
@@ -161,7 +161,7 @@ export function SelectedNodeCard({
             <ul className="max-h-40 space-y-0.5 overflow-y-auto text-sm">
               {connections.map(({ node: c, kind }) => (
                 <NodeButton key={c.id} node={c} onSelect={onSelect}>
-                  <span className="ml-auto shrink-0 text-[0.7rem]" style={{ color: kind === "reference" ? REFERENCE_COLOR[theme] : undefined }}>
+                  <span className="ml-auto shrink-0 text-xs" style={{ color: kind === "reference" ? REFERENCE_COLOR[theme] : undefined }}>
                     {kind === "reference" ? "링크" : "같은 태그"}
                   </span>
                 </NodeButton>
