@@ -16,6 +16,20 @@ describe("renderMarkdown scroll region labels", () => {
     expect(await renderMarkdown(TABLE)).toContain('<div class="table-scroll" data-scroll-label="표: 원칙, 내용"><table>');
   });
 
+  it("shouldNumberTablesThatWouldOtherwiseShareAName", async () => {
+    const html = await renderMarkdown(`${TABLE}\n문단\n\n| 항목 | 설명 |\n| --- | --- |\n| a | b |\n\n문단\n\n${TABLE}`);
+    expect(html.match(/data-scroll-label="[^"]*"/g)).toEqual([
+      'data-scroll-label="표 1: 원칙, 내용"',
+      'data-scroll-label="표: 항목, 설명"',
+      'data-scroll-label="표 2: 원칙, 내용"',
+    ]);
+  });
+
+  it("shouldNumberTablesWithoutHeaderCellsByThemselves", async () => {
+    const html = await renderMarkdown("<table><tr><td>a</td></tr></table>\n\n<table><tr><td>b</td></tr></table>");
+    expect(html.match(/data-scroll-label="[^"]*"/g)).toEqual(['data-scroll-label="표 1"', 'data-scroll-label="표 2"']);
+  });
+
   it("shouldNameACodeBlockAfterItsLanguage", async () => {
     expect(await renderMarkdown("```ts\nconst x = 1;\n```")).toMatch(/<pre [^>]*data-scroll-label="ts 코드"/);
     expect(await renderMarkdown("```\nplain\n```")).toMatch(/<pre [^>]*data-scroll-label="코드"/);

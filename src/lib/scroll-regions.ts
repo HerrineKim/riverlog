@@ -5,16 +5,22 @@ type ScrollBox = Pick<Element, "scrollWidth" | "clientWidth" | "getAttribute" | 
   ownerDocument: { activeElement: unknown };
 };
 
-/** Region names must tell boxes apart, so a label that repeats gets a number in document order ("ts 코드 1", "ts 코드 2"). */
-export function numberRepeatedLabels(labels: string[]): string[] {
+/**
+ * Region names must tell boxes apart, so a label that repeats gets a number in document order ("ts 코드 1", "ts 코드 2").
+ * `name` builds the final name when the number belongs inside it rather than at the end ("표 1: 원칙, 내용").
+ */
+export function numberRepeatedLabels(
+  labels: string[],
+  name: (label: string, n?: number) => string = (label, n) => (n ? `${label} ${n}` : label),
+): string[] {
   const total = new Map<string, number>();
   for (const label of labels) total.set(label, (total.get(label) ?? 0) + 1);
   const seen = new Map<string, number>();
   return labels.map((label) => {
-    if (total.get(label) === 1) return label;
+    if (total.get(label) === 1) return name(label);
     const n = (seen.get(label) ?? 0) + 1;
     seen.set(label, n);
-    return `${label} ${n}`;
+    return name(label, n);
   });
 }
 

@@ -95,4 +95,9 @@ describe("numberRepeatedLabels", () => {
   it("shouldNumberOnlyTheLabelsThatRepeatInDocumentOrder", () => {
     expect(numberRepeatedLabels(["ts 코드", "bash 코드", "ts 코드", "다이어그램"])).toEqual(["ts 코드 1", "bash 코드", "ts 코드 2", "다이어그램"]);
   });
+
+  it("shouldLetTheCallerPlaceTheNumberInsideTheName", () => {
+    const table = (headers: string, n?: number) => `표${n ? ` ${n}` : ""}: ${headers}`;
+    expect(numberRepeatedLabels(["원칙, 내용", "항목, 설명", "원칙, 내용"], table)).toEqual(["표 1: 원칙, 내용", "표: 항목, 설명", "표 2: 원칙, 내용"]);
+  });
 });
