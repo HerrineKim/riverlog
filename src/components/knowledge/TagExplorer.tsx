@@ -18,7 +18,9 @@ export default function TagExplorer({ groups, panels }: { groups: Groups; panels
   const [selected, setSelected] = useUrlState("tag", groups.top[0]?.tag ?? "");
   const panel = panels[selected] ?? panels[groups.top[0]?.tag];
   const [query, setQuery] = useUrlState("q", "");
-  const q = useDeferredValue(query.trim().toLowerCase().replace(/^#/, ""));
+  // The results and the no-match message both read the deferred value, so clearing the box never echoes “” for a frame
+  const searched = useDeferredValue(query);
+  const q = searched.trim().toLowerCase().replace(/^#/, "");
   const [tailOpen, setTailOpen] = useState(false);
   const panelRef = useRef<HTMLElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -72,7 +74,7 @@ export default function TagExplorer({ groups, panels }: { groups: Groups; panels
               inputRef.current?.focus();
             }}
           >
-            “{query}”에 해당하는 태그가 없어요.
+            “{searched}”에 해당하는 태그가 없어요.
           </NoResults>
         ) : (
           <ul className="below-sticky-bar mt-8 flex flex-wrap gap-2">
