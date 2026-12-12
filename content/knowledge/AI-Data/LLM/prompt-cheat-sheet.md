@@ -1,14 +1,14 @@
 ---
 title: "프롬프트 작성법 치트시트"
 concept: "Prompt Cheat Sheet"
-summary: "목표·맥락·과제·제약·형식·예시를 채우면 프롬프트가 된다. 어떤 LLM에나 통하는 원칙(분명하게, 이유를 붙여, 예시로 보여 주고, 구조를 나누고, 금지 대신 할 일을), 앱에 넣는 프롬프트의 구성 요소, 제로샷·퓨샷·생각의 사슬·자기 성찰 기법, 역할·어조·형식을 골라 끼우는 예시, 글의 AI 티를 줄이는 문체 규칙, 결과를 크게가 아니라 깊게 만드는 야심의 네 방향(속도·고도·깊이·범위)을 한 장으로 정리했다."
+summary: "목표·맥락·과제·제약·형식·예시를 채우면 프롬프트가 된다. 어떤 LLM에나 통하는 원칙(분명하게, 이유를 붙여, 예시로 보여 주고, 구조를 나누고, 금지 대신 할 일을), 앱에 넣는 프롬프트의 구성 요소, 제로샷·퓨샷·생각의 사슬·자기 성찰 기법, 역할·어조·형식을 골라 끼우는 예시, 글의 AI 티를 줄이는 문체 규칙, 결과를 크게가 아니라 깊게 만드는 야심의 네 방향(속도·고도·깊이·범위), 결과가 기대에 못 미칠 때 다시 보는 흔한 실수 일곱 가지와 해결법을 한 장으로 정리했다."
 tags: ["ai", "llm", "prompting"]
 source: other
 date: "2026-11-20"
 sources: ["https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices", "https://web.dev/learn/ai/prompt-engineering", "https://felixrieseberg.com/how-to-be-more-ambitious-a-tutorial-for-humans-with-models/", "https://github.com/ayghri/i-have-adhd"]
 ---
 
-> SNS에서 돌던 이미지 「ChatGPT Cheat Sheet」를 뼈대로, Anthropic의 [Prompting best practices](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices)로 원칙을 확인하고, 구성 요소와 기법은 web.dev 「[Learn AI](https://web.dev/learn/ai/prompt-engineering)」 강좌의 프롬프트 엔지니어링 모듈로 보강해 재구성한 노트다. 「더 깊게 시키기」는 Felix Rieseberg의 「[How to be more ambitious: A tutorial for humans with models](https://felixrieseberg.com/how-to-be-more-ambitious-a-tutorial-for-humans-with-models/)」(2026.10)를 바탕으로 했다. 답 형식 규칙은 오픈소스 스킬 「[i-have-adhd](https://github.com/ayghri/i-have-adhd)」를 참고했다.
+> SNS에서 돌던 이미지 「ChatGPT Cheat Sheet」를 뼈대로, Anthropic의 [Prompting best practices](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices)로 원칙을 확인하고, 구성 요소와 기법은 web.dev 「[Learn AI](https://web.dev/learn/ai/prompt-engineering)」 강좌의 프롬프트 엔지니어링 모듈로 보강해 재구성한 노트다. 「더 깊게 시키기」는 Felix Rieseberg의 「[How to be more ambitious: A tutorial for humans with models](https://felixrieseberg.com/how-to-be-more-ambitious-a-tutorial-for-humans-with-models/)」(2026.10)를 바탕으로 했다. 답 형식 규칙은 오픈소스 스킬 「[i-have-adhd](https://github.com/ayghri/i-have-adhd)」를 참고했다. 「흔한 실수 점검표」는 루카스의 책 「루카스의 쉽게 배우고 바로 써먹는 클로드 완벽 활용법」의 표 2.5 「흔한 실수와 해결법 체크리스트」를 바탕으로 했다.
 
 ## 핵심: 맥락 없는 신입에게 일을 맡기듯
 
@@ -144,8 +144,22 @@ Input: "This is terrible. I want a refund."          Output: { "label": "negativ
 2. **결과를 확인할 기준을 정해 둔다.** 기준이 있어야 프롬프트를 고쳤을 때 나아졌는지 안다.
 3. **세부 사항은 많을수록 좋지만, 정리해서 준다.** 긴 자료는 앞에, 질문은 끝에 둔다.
 4. **여러 모델·대화를 역할별로 나눠 쓴다.** 한 결과를 다음 단계의 입력으로 넘긴다.
-5. **답을 평가하고 피드백한다.** 한 번에 끝내지 말고 고쳐 가며 다듬는다.
-6. **결과가 기대와 다르면 「내가 무엇을 요청하지 않았나」부터 찾는다.** 말하지 않은 상식적 요구를 알아서 채우지 못하는 것은 사람도 같다. 빠진 요구사항, 다음에 미리 적을 것, 예시로 들 다른 앱의 기능을 기록해 두고 다음 프롬프트에 넣는다. 모델 등급보다 요구사항을 명확히 적는 쪽이 결과에 더 크게 영향을 준다.
+
+## 결과가 기대에 못 미칠 때: 흔한 실수 점검표
+
+결과가 기대와 다르면 모델을 바꾸기 전에 **「내가 무엇을 요청하지 않았나」부터 찾는다.** 말하지 않은 상식적 요구를 알아서 채우지 못하는 것은 사람도 같다. 빠진 요구사항, 다음에 미리 적을 것, 예시로 들 다른 앱의 기능을 기록해 두고 다음 프롬프트에 넣는다. 모델 등급보다 요구사항을 명확히 적는 쪽이 결과에 더 크게 영향을 준다.
+
+그다음 아래 일곱 가지 실수에 걸리지 않았는지 본다. 증상을 보고 거꾸로 실수를 찾을 수 있게 짝지었다.
+
+| 실수 | 증상 | 해결 |
+| --- | --- | --- |
+| 너무 모호하게 요청한다 | 두루뭉술하고 일반적인 답이 나온다 | 위 「프롬프트를 채우는 7칸」을 채우고 「원칙」(분명하게, 이유를 붙여, 예시로)을 적용한다 |
+| 한 번에 너무 많이 요청한다 | 각 항목이 표면적으로만 다뤄진다 | 「복잡하면 단계로」: 단계별로 지시하거나 프롬프트 여러 개로 나눠 잇는다 |
+| 결과를 검증하지 않고 쓴다 | 틀린 사실이 문서에 그대로 들어간다 | 중요한 수치·사실은 원출처로 반드시 확인한다. 모델은 맞는 답이 아니라 그럴듯한 답을 만든다([[how-llm-works\|환각의 원리]]) |
+| 원하는 답을 은근히 흘린다 | 내 의견에 무조건 동의하는 답이 나온다(아첨형 동의) | 질문에 내 결론을 싣지 않고 중립적으로 묻는다. 「A가 낫지?」 대신 「A와 B의 장단점은?」 |
+| 답에 피드백을 주지 않는다 | 아쉬운 부분이 있어도 그대로 쓰게 된다 | 한 번에 끝내지 않는다. 「이 부분을 ~하게 바꿔 줘」처럼 고칠 곳을 짚어 같은 대화에서 이어서 요청한다 |
+| 맥락을 매번 새로 설명한다 | 반복 작업에서 효율이 떨어진다 | 늘 같은 배경·규칙은 프로젝트 지침(Claude 프로젝트의 지침, 커스텀 지침)에 적어 둔다. Claude Code에서는 [[claude-code-memory\|CLAUDE.md]]가 같은 역할이다 |
+| 한 대화를 너무 오래 이어 간다 | 초반 맥락이 희석돼 답의 품질이 떨어진다 | 주제가 바뀌면 새 대화를 시작한다. 이어 가야 하면 핵심 내용을 다시 정리해 준다. 맥락 길이별 기준은 [[claude-code-tips\|Claude Code 실전 팁]]의 「맥락을 관리한다」에 있다 |
 
 ## 정리
 
@@ -156,6 +170,7 @@ Input: "This is terrible. I want a refund."          Output: { "label": "negativ
 - 글의 AI 티는 오웰 규칙·ASD-STE100 같은 이름 있는 문체 규칙과 별도 다듬기 단계로 줄인다. 한국어 답이 장황하면 지침을 끄고 비교한 뒤, 겹치는 윤문 규칙만 남기고 단계별로 고치게 한다.
 - 빠르게 하는 데서 멈추지 말고 고도(결과를 맡기기), 깊이(전문가의 도구와 바깥 검증), 범위(여러 분야의 기법)로 요구를 넓힌다.
 - 기법은 제로샷 기준선에서 시작해 퓨샷 → 생각의 사슬 → 자기 성찰 순으로 필요한 만큼만 더한다.
+- 결과가 기대에 못 미치면 빠진 요구사항부터 찾고, 모호함·과적재·검증 생략·답 흘리기·피드백 생략·맥락 반복·대화 과다 일곱 가지를 점검한다.
 - AI는 마음을 읽지 못한다. 원하는 것을 말로 꺼내 놓는 만큼 답이 좋아진다.
 
 관련 노트: [[ai-frontend-design-prompting|AI 모델로 완성도 높은 프론트엔드 디자인 뽑기]], [[system-prompt-patterns|시스템 프롬프트 설계 패턴]], [[claude-code-guide|Claude Code 활용 가이드]], [[evaluation-driven-development|평가 주도 개발(EDD)]]
