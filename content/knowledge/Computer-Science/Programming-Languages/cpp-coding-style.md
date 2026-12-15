@@ -95,7 +95,7 @@ clang-format -i src/*.cpp include/*.hpp                    # 파일을 제자리
 
 - 코딩 표준은 서식뿐 아니라 null 허용, 예외 사용 같은 계약까지 정한다.
 - 가정은 assert로 코드에 남기고, 바꾸지 않는 것은 모두 `const`로 표시한다.
-- 이름 규칙은 무엇을 고르느냐보다 저장소 안에서 통일하는 것이 중요하다.
+- 같은 저장소에서는 이름을 짓는 규칙을 통일한다.
 - 서식은 `.clang-format` 파일 하나와 저장 시 자동 정렬, CI 검사로 사람 손을 떠나게 한다.
 
 관련 노트: [[clean-code-functions-naming|클린 코드: 함수와 이름]], [[cpp-basics|C++ 기초]], [[commit-convention|커밋 컨벤션과 자동 검사]]
