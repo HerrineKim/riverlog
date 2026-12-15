@@ -4,11 +4,13 @@ concept: "Agent Trust"
 summary: "에이전트를 한두 개 붙잡고 돌보는 단계에서 수십·수백 개를 병렬로 돌리는 단계로 가는 열쇠는 신뢰이고, 신뢰는 환경에서 나온다. 앱을 직접 실행해 증거를 모으는 검증 스킬(CLI + 기능 지도)과 검증용 테스트(E2E·속성 기반·차등 테스트), 엔지니어의 작업 방식을 담은 스킬, 그리고 에이전트를 교정할 때마다 고르는 다섯 층(코드베이스 → 정적 분석 → 규칙·리뷰 봇·스킬 → 스타일 가이드)을 정리했다. 나쁜 패턴이 바이러스처럼 번지는 이유, 지름길이 곧 옳은 길이 되는 에이전트 친화 프레임워크, 정원사 역할도 다룬다."
 tags: ["ai", "agent", "agentic-coding", "productivity", "automation"]
 source: other
-date: "2026-10-20"
-sources: ["https://x.com/poteto"]
+date: "2026-12-14"
+sources: ["https://x.com/poteto", "https://lean-lang.org/doc/reference/latest/Interacting-with-Lean/", "https://github.com/thekeunpie-hash/rh-lean-dissection"]
 ---
 
 > Lauren(X [@poteto](https://x.com/poteto))의 발표(2026) 녹취와 에이전트 검증용 테스트에 관한 메모를 바탕으로 재구성한 노트다.
+
+> [Lean 출력 옵션](https://lean-lang.org/doc/reference/latest/Interacting-with-Lean/) · [공개 Lean 증명 분석 저장소](https://github.com/thekeunpie-hash/rh-lean-dissection)를 참고했다.
 
 ## 신뢰가 병렬화를 막는다
 
@@ -37,6 +39,12 @@ sources: ["https://x.com/poteto"]
 | 형식 검증 | Lean, TLA+ 같은 형식 기법으로 비즈니스 불변식이 늘 참임을 증명한다. 훨씬 어렵고 아직 열린 문제다 |
 
 형식 기법을 쓰지 못해도 검증 스킬만으로 멀리 간다. 사람이 손으로 하던 확인(트레이스 찍기, 힙 스냅샷 보기)을 에이전트가 앱을 직접 띄워 하게 하면, PR이 쏟아지는 속도에 검증이 따라간다.
+
+### Lean 증명 출력과 검증 범위
+
+Lean에서 증명 항이 유난히 길면 먼저 출력 옵션을 확인한다. `pp.explicit`을 켜면 Lean이 추론한 암묵 인자와 타입 클래스 인스턴스까지 표시한다. 같은 선언을 옵션을 끈 상태로 다시 출력하면 어떤 부분을 생략할 수 있는지 보인다.
+
+자동으로 줄인 증명은 원래 선언의 타입과 가정을 유지한 채 같은 의존성으로 다시 검사한다. **축소한 예제가 컴파일돼도 원래 정리 전체를 검증한 것은 아니다.** 공개 증명 분석 사례에서도 선언 사이의 의존성을 조사한 결과와 별도로 컴파일한 예제의 결과를 구분한다.
 
 ### 검증 스킬의 두 부품
 
