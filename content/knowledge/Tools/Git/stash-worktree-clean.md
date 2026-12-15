@@ -4,7 +4,7 @@ concept: "Git Stash and Worktree"
 summary: "커밋하기 애매한 작업을 잠시 치워 두는 stash, 브랜치를 바꾸지 않고 다른 브랜치를 옆 폴더에 펼치는 worktree, 추적하지 않는 파일을 지우는 clean을 정리했다. 잠깐 끼어든 일이면 stash, 오래 병행할 일이면 worktree가 기본이다."
 tags: ["git", "version-control", "cli", "branch"]
 source: other
-date: "2026-10-21"
+date: "2026-12-14"
 sources: ["https://github.com/arslanbilal/git-cheat-sheet", "https://github.com/mingrammer/git-tips", "https://git-scm.com/docs/git-stash", "https://git-scm.com/docs/git-worktree", "https://git-scm.com/docs/git-clean"]
 ---
 
@@ -89,6 +89,7 @@ git worktree prune                                     # 손으로 지운 폴더
 | PR 리뷰 | 내 작업 트리를 건드리지 않고 동료 브랜치를 실행해 본다 |
 | 긴 빌드·테스트 | 한 폴더에서 테스트를 돌리는 동안 다른 폴더에서 계속 작업한다 |
 | 병렬 AI 에이전트 | 에이전트마다 폴더를 나눠 서로 파일을 밟지 않게 한다 |
+| 여러 저장소에 걸친 기능 개발 | 프론트엔드와 API 저장소에 작업 트리를 하나씩 만들고 같은 작업 공간에서 연다. 정리할 때는 저장소마다 미커밋 변경과 추적하지 않는 파일을 확인한다. |
 
 주의할 점:
 

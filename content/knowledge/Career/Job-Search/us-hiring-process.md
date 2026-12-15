@@ -4,7 +4,7 @@ concept: "US Tech Hiring"
 summary: "미국 개발자 채용은 레주메·LinkedIn 준비부터 오퍼 협상까지 10단계로 흐른다. 지원 경로별 통과 가능성, 리크루터·하이어링 매니저의 역할, ATS가 실제로 하는 일, 7초 스캔과 Yes/Maybe/No 분류, 일찍 지원해야 하는 이유를 정리했다."
 tags: ["career", "job-search", "resume", "interview"]
 source: other
-date: "2026-10-21"
+date: "2026-12-14"
 sources: ["https://www.resume.guide/ko/intro", "https://www.hrdive.com/news/eye-tracking-study-shows-recruiters-look-at-resumes-for-7-seconds/541582/"]
 ---
 
@@ -46,6 +46,17 @@ sources: ["https://www.resume.guide/ko/intro", "https://www.hrdive.com/news/eye-
 - Outbound로 연락이 와도 레주메 PDF를 따로 달라고 한다. HM 보고, ATS 등록, LinkedIn에 없는 정보 확인에 쓰기 때문이다.
 - 개발자가 많이 쓰는 플랫폼은 LinkedIn Jobs, Welcome to the Jungle(옛 Otta), Indeed, Wellfound다. 학생·인턴은 Handshake를 쓴다.
 - 어떤 경로든 불합격 통보 없이 연락이 끊기는 고스팅(Ghosting)이 흔하다.
+
+### 지원 조건과 인턴 업무 확인
+
+공고에서 입사 시점의 취업 자격(work authorization)과 앞으로 회사의 비자 지원(sponsorship)이 필요한지를 구분한다. 원격 근무 공고도 근무할 수 있는 국가와 주를 확인한다.
+
+인턴 제안을 비교할 때는 **전환이 없어도 경력으로 설명할 수 있는 결과물**을 먼저 적어 본다.
+
+| 질문할 대상 | 확인할 내용 |
+| --- | --- |
+| 같은 팀 현직자 | 지난 인턴이 직접 맡은 작업과 제출한 결과물은 무엇인가? GPU 관련 업무라면 장비 설치·운영과 모델 서빙·추론 최적화 중 어느 쪽인가? |
+| 채용 담당자 | 정규직 전환 심사는 언제 하며 별도 채용 정원이 필요한가? 인턴과 정규직의 근무지와 비자 지원 조건은 같은가? |
 
 ### 시장이 어려울 때의 전략
 

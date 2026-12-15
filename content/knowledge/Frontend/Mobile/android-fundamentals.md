@@ -4,8 +4,8 @@ concept: "Android"
 summary: "Android 앱의 네 가지 구성 요소와 인텐트, Activity 생명 주기와 구성 변경, 메인 스레드의 Looper·Handler와 ANR, 그리고 자주 헷갈리는 세 가지. UI 상태를 담는 LiveData와 이를 대체해 가는 Kotlin StateFlow, 스트림 처리의 RxJava·Flow, LiveData의 setValue와 postValue 차이, Application Context와 Activity Context의 수명과 쓰임, minSdk·targetSdk·compileSdk의 의미를 정리한다."
 tags: ["mobile", "android", "kotlin", "reactive"]
 source: other
-date: "2026-10-14"
-sources: ["https://80000coding.notion.site/ea28527e359249d1a3fa91af87374b4e", "https://developer.android.com/topic/libraries/architecture/livedata", "https://developer.android.com/kotlin/flow/stateflow-and-sharedflow", "https://developer.android.com/google/play/requirements/target-sdk", "https://engineering.linecorp.com/ko/blog/introduce-android-fetcher-swift-implementation/", "https://developer.android.com/topic/architecture/data-layer/offline-first", "https://github.com/4z7l/tech_interview.zip/blob/main/%EC%A7%81%EB%AC%B4/Android.md"]
+date: "2026-12-14"
+sources: ["https://80000coding.notion.site/ea28527e359249d1a3fa91af87374b4e", "https://developer.android.com/topic/libraries/architecture/livedata", "https://developer.android.com/kotlin/flow/stateflow-and-sharedflow", "https://developer.android.com/google/play/requirements/target-sdk", "https://engineering.linecorp.com/ko/blog/introduce-android-fetcher-swift-implementation/", "https://developer.android.com/topic/architecture/data-layer/offline-first", "https://github.com/4z7l/tech_interview.zip/blob/main/%EC%A7%81%EB%AC%B4/Android.md", "https://github.com/djjproject/a11ymcp", "https://djjproject.github.io/a11ymcp/", "https://support.google.com/googleplay/android-developer/answer/10964491?hl=en"]
 ---
 
 > 팔만코딩경(42Seoul 커뮤니티 위키)의 「Android 기술 면접 확인하세요. livedata, rxjava, context, postvalue, setvalue, minsdk, targetsdk」를 바탕으로 재구성한 노트다.
@@ -13,6 +13,8 @@ sources: ["https://80000coding.notion.site/ea28527e359249d1a3fa91af87374b4e", "h
 > 앱 구성 요소, Activity 생명 주기, Looper·Handler와 ANR은 4z7l의 「[tech_interview.zip](https://github.com/4z7l/tech_interview.zip)」 저장소의 Android 문서를 바탕으로, Android 공식 문서로 확인해 보강했다.
 
 Android 앱은 시스템이 띄우고 거두는 구성 요소로 이뤄지고, 화면(Activity·Fragment·Composable)이 회전·백그라운드 전환으로 수시로 만들어지고 사라진다. 그래서 **상태를 화면보다 오래 사는 곳(ViewModel)에 두고, 화면은 그 상태를 관찰만 하는** 구조가 기본이다. 이 노트는 그 관찰 도구, 시스템 자원에 접근하는 열쇠인 Context, 그리고 앱이 지원하는 OS 범위를 정하는 SDK 버전을 다룬다.
+
+> [A11yMCP 저장소](https://github.com/djjproject/a11ymcp) · [설치 안내](https://djjproject.github.io/a11ymcp/) · [Google Play 접근성 API 정책](https://support.google.com/googleplay/android-developer/answer/10964491?hl=en)을 참고했다.
 
 ## 앱 구성 요소와 인텐트
 
@@ -151,6 +153,17 @@ Android에서는 Room이 `Flow`로 테이블 변경을 내보내므로, Reposito
 | `compileSdk` | 컴파일에 쓰는 SDK 버전 | 어떤 API를 코드에서 쓸 수 있는지 정할 뿐 런타임 동작은 바꾸지 않는다. 보통 최신으로 둔다 |
 
 관계는 `minSdk ≤ targetSdk ≤ compileSdk`다. `targetSdk`를 올리면 새 OS의 동작 변경이 내 앱에도 적용되므로, 올릴 때마다 해당 버전의 동작 변경 문서를 확인하고 테스트한다. **Google Play는 매년 targetSdk 최소 요구치를 올린다.** 2026년 8월 31일부터 신규 앱과 업데이트는 Android 16(API 36) 이상을 타기팅해야 하고(Wear OS·Automotive는 API 35, TV·XR은 API 34), 기존 앱도 API 35 미만이면 더 높은 OS의 새 사용자에게 노출되지 않는다. 최신 기준은 [Play의 타기팅 요구사항 문서](https://developer.android.com/google/play/requirements/target-sdk)에서 확인한다.
+
+## 접근성 서비스와 기기 자동화
+
+Android 접근성 서비스(AccessibilityService)는 앱이 노출한 화면 요소를 읽고 클릭이나 텍스트 입력 같은 동작을 요청할 수 있다. A11yMCP는 이 기능을 기기 안에서 실행하는 MCP 서버의 도구로 제공한다.
+
+| 구성 | 동작 범위 |
+| --- | --- |
+| Lite | Shizuku 없이 기본 화면의 접근성 기능과 알림을 다룬다. |
+| Full | Shizuku를 연동하면 가상 디스플레이에서 앱을 실행하고 작은 창(PiP)으로 확인할 수 있다. 설치 안내에서는 PC 브라우저의 WebUSB로 기기를 연결한다. |
+
+**기기에서 실행할 수 있는 기능과 Google Play 배포 요건은 별도로 확인한다.** Google Play는 일반 자동화 앱이 접근성 API로 스스로 작업을 시작하고 계획해 실행하는 것을 금지한다. 사람이 미리 정한 조건과 동작을 따르는 자동화는 이 금지 대상에서 빠진다. 장애인 지원이 주목적이 아닌 앱은 접근성 API로 어떤 데이터에 접근하고 어떻게 쓰는지 눈에 띄게 알리고 동의를 받아야 한다.
 
 ## 정리
 

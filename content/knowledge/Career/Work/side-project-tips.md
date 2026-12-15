@@ -4,7 +4,7 @@ concept: "Side Project"
 summary: "꾸준히 하나는 굴리기, 내 불편에서 아이디어 찾기, 틈새 겨냥, 작게 시작, 1~2주 단위 기한, 코딩 전 랜딩 페이지로 검증하기까지 사이드 프로젝트를 시작하고 유지하는 원칙. 내가 쓸 것을 내가 만드는 출발점과 불편 일기, MVP·MMP·MLP로 나눈 검증, 빌드 인 퍼블릭, 유료 판매와 무료·광고 배포의 판단, 애드센스 승인 기준까지 다룬다."
 tags: ["career", "growth", "productivity", "side-project"]
 source: other
-date: "2026-11-22"
+date: "2026-12-14"
 sources: ["https://velog.io/@chris/10-tips-for-starting-and-creating-side-projects", "https://www.youtube.com/watch?v=eCAj3mWFpNM", "https://webactually.com/2015/04/17/%ed%95%9c%ea%b3%84%ec%97%90%ec%84%9c-%ec%9d%b4%ec%96%b4%ec%a7%84-%eb%82%98%ec%9d%98-%ec%95%b1%ec%8a%a4%ed%86%a0%ec%96%b4-%ec%84%b1%ea%b3%b5%ea%b3%bc-%ec%8b%a4%ed%8c%a8-%ec%9d%b4%ec%95%bc%ea%b8%b0/", "https://drive.google.com/file/d/1h99VB5Ra5nn78ZpcXzvN8HyJbSmcX-Qn/view", "https://techblog.woowahan.com/2590/", "https://wormwlrm.github.io/2019/10/13/Kwakcheolyong-Image-Creator-Development-Story.html", "https://wormwlrm.github.io/2022/05/07/Bamboo-Forest-Slack-App.html", "https://cho.sh/ko/w/5ADC58", "https://api.slack.com/interactivity/handling", "https://support.google.com/adsense/answer/9724?hl=ko", "https://support.google.com/adsense/answer/76228?hl=ko"]
 ---
 
@@ -138,6 +138,7 @@ flowchart TB
 
 - 취업규칙의 겸업·영리 활동 조항을 먼저 읽는다. 업종에 따라 아예 금지하는 겸업도 있다(예: 회사 사업과 겹치거나 이해 충돌이 생기는 사업).
 - 할 생각이면 인사팀에 알리고 승인을 받아 둔다. 외부에 이름이 알려질 활동이면 홍보 부서와도 맞춘다.
+- 사전 승인이 필요하면 허용된 업무 범위와 기간을 서면으로 남긴다.
 - 회사 장비·근무 시간·업무 중 알게 된 정보를 쓰지 않는다. 결과물의 권리 다툼으로 번질 수 있다.
 
 ## AI 도구와 사이드 프로젝트
@@ -147,6 +148,10 @@ AI 코딩 도구로 프로토타입을 만드는 비용이 크게 줄었다. 그
 - **만드는 것보다 고르는 것이 어렵다.** 아이디어 검증(랜딩 페이지, 대기 명단)과 틈새 선택의 비중이 더 커졌다.
 - 모르는 기술에 나를 맞추는 일(팁 7)은 쉬워졌다. 대신 생성된 코드를 이해하고 설명할 수 있는지가 학습의 기준이 된다.
 - 기한을 짧게 잡기 쉬워졌으니, 1~2주마다 실제 사용자에게 보여 줄 수 있는 결과를 낸다.
+
+### API 사용료 추정
+
+무료 크레딧을 다 쓴 뒤 요청이 중단되는지 유료 호출로 이어지는지 확인한다. 요청 횟수에 제한이 있어도 토큰 단위로 과금하면 같은 횟수에 드는 비용이 달라진다. 대표 작업을 한 번 실행해 재시도까지 포함한 입력·출력 토큰 수를 기록한다. 각각에 해당 단가를 곱해 더한 뒤 예상 실행 횟수를 곱하면 토큰 사용료를 어림할 수 있다.
 
 ### 내가 쓸 것을 내가 만든다
 

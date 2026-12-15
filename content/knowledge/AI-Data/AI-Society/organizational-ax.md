@@ -4,11 +4,13 @@ concept: "Organizational AX"
 summary: "AI 전환(AX)을 개발팀 도구에서 조직의 일하는 방식으로 넓히는 과정. 과거 PR 재현·레거시 마이그레이션·신규 서비스 실험으로 자동화 가능성을 재면 실패 원인이 AI가 아니라 요구사항과 맥락 부족임이 드러난다. 맥락을 핵심 자산으로 삼는 원칙, 한 달짜리 Quick Win, 비개발자 온보딩 허들과 GUI 우회, 설치·인증·배포를 감춘 사내 AI 플랫폼, 검토 없는 바이브 코딩이 남기는 부채(비밀 노출, 시트 대시보드의 한계, BaaS 종속), 보안 스캔·승인·인증 프록시를 갖춘 바이브 코딩 앱 배포 파이프라인을 정리한다."
 tags: ["ai", "llm", "agent", "automation", "productivity", "collaboration"]
 source: other
-date: "2026-10-20"
-sources: ["https://subicura.com/2026/07/14/ax-journey.html", "https://outstanding.kr/ax20260406", "https://outstanding.kr/aispeed20260427", "https://outstanding.kr/samilax20261006", "https://outstanding.kr/aistock20261028"]
+date: "2026-12-14"
+sources: ["https://subicura.com/2026/07/14/ax-journey.html", "https://outstanding.kr/ax20260406", "https://outstanding.kr/aispeed20260427", "https://outstanding.kr/samilax20261006", "https://outstanding.kr/aistock20261028", "https://csrc.nist.gov/pubs/sp/800/40/r4/final"]
 ---
 
 > subicura의 「[개발 자동화에서 조직 AX까지](https://subicura.com/2026/07/14/ax-journey.html)」(2026.07)를 바탕으로 재구성한 노트다. 목적 합의와 병목, 성공 원칙은 아웃스탠딩의 「[AX의 성패는 솔직함이 좌우합니다](https://outstanding.kr/ax20260406)」, 「[AI로 개인은 빨라졌는데.. 왜 조직의 속도는 그대로일까](https://outstanding.kr/aispeed20260427)」, 「[스타트업 AX의 성공 방정식 5가지](https://outstanding.kr/samilax20261006)」(2026)로 보강했다.
+
+> [NIST의 보안 패치 관리 지침](https://csrc.nist.gov/pubs/sp/800/40/r4/final)을 참고했다.
 
 ## 조직 AX란
 
@@ -49,6 +51,10 @@ AI로 개인은 빨라져도 **보고·의사결정·협업 구조가 그대로�
 ### FDE: 사람이 현장에 들어가는 구조
 
 **FDE(Forward Deployed Engineer)** 는 고객 현장에 들어가 업무 프로세스를 이해하고 AI가 그 환경에서 실제로 돌아가도록 시스템을 만드는 엔지니어 직무다. 주요 AI 기업이 FDE 조직을 키우는 것은 기업 AX가 제품만 팔아서는 굴러가지 않는다는 뜻이다. 고객사마다 사람이 업무를 파악하고 설계해야 하면 AI 확산 속도는 **인력 확보와 현장 적용 시간**에 묶인다. 한 번 만든 제품을 낮은 추가 비용으로 파는 SaaS와 구조가 다르다. 직무의 기원, 하는 일, 솔루션 엔지니어와의 차이, 경력상 위험은 [[forward-deployed-engineer|전방 배치 엔지니어(FDE) 직무]]에 있다.
+
+### 생산계획에 AI를 적용하는 예
+
+생산계획을 짤 때는 먼저 줄이려는 비용과 반드시 지켜야 할 조건을 구분한다. 납기를 지키면서 설비 교체 시간을 줄이는 문제라면 주문별 납기, 자재 재고, 설비별 가동 시간과 교체 기록을 연결한다. 같은 주문 목록으로 기존 계획과 새 계획을 비교한다. 납기를 넘기거나 재고보다 많은 자재를 쓰는 계획은 교체 시간이 짧아도 제외한다.
 
 ## 먼저 측정한다: 세 가지 실험
 
@@ -157,6 +163,18 @@ flowchart TB
 1. 내부망에만 배포한다.
 2. 배포 전에 보안 검토를 거친다.
 3. 사용자별로 인증하고 공유 범위(전체 / 일부 사용자 / 비공개)를 정할 수 있다.
+
+### 사내 도구의 운영 인수인계
+
+내부망에서만 쓰는 도구도 운영체제와 프레임워크, 라이브러리의 보안 패치가 필요하다. 팀에 공개하기 전에 다음 항목을 운영 문서에 남긴다.
+
+| 항목 | 인수할 사람이 확인할 내용 |
+| --- | --- |
+| 업데이트 | 누가 어떤 주기로 패치를 확인하고 적용 결과를 검증하는가 |
+| 접근 권한 | 누가 사용을 승인하고 담당자가 바뀌면 기존 권한을 회수하는가 |
+| 복구 | 어떤 데이터를 얼마나 자주 백업하고 어디에서 복원해 볼 수 있는가 |
+
+외부에 개발을 맡길 때는 초기 제작비와 운영비를 나눠 견적을 받는다. 보안 업데이트와 장애 복구가 유지보수 계약에 포함되는지 확인한다.
 
 ### 구조
 

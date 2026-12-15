@@ -4,7 +4,7 @@ concept: "Latency Optimization"
 summary: "메모리·SSD·네트워크·DB 커밋·LLM 호출이 대략 몇 나노초~초인지 자릿수 감각(Jeff Dean의 원형 표, 해마다 줄지 않는 왕복 지연, 봉투 뒷면 계산)을 먼저 잡고, API 지연을 줄이는 기법(인덱스, 캐시, 페이지네이션, 비동기 로깅·처리, 압축, 커넥션 풀, 로드 밸런싱, CDN)을 무엇을 줄이는지 기준으로 정리한다. 극단적 저지연 시스템의 원칙은 「크리티컬 패스에서 일을 줄인다」 하나다."
 tags: ["backend", "performance", "architecture", "cache", "network"]
 source: other
-date: "2026-10-21"
+date: "2026-12-14"
 sources: ["https://bytebytego.com/guides/which-latency-numbers-should-you-know", "https://bytebytego.com/guides/top-5-common-ways-to-improve-api-performance", "https://bytebytego.com/guides/top-5-strategies-to-reduce-latency", "https://bytebytego.com/guides/low-latency-stock-exchange", "https://bytebytego.com/guides/what-is-a-stop-loss-order-and-how-does-it-work", "https://bytebytego.com/guides/design-stock-exchange", "https://gist.github.com/jboner/2841832", "https://www.cs.cornell.edu/projects/ladis2009/talks/dean-keynote-ladis2009.pdf", "https://people.eecs.berkeley.edu/~rcs/research/interactive_latency.html"]
 ---
 
@@ -166,6 +166,8 @@ flowchart TB
 
 - **순번을 매기는 이유는 결정성**이다. 같은 순서로 다시 넣으면 매칭 엔진이 늘 같은 결과를 내므로, 장애가 나도 기록을 재생해 상태를 그대로 복원하고 대기 서버를 같은 상태로 맞출 수 있다.
 - 게이트웨이와 주문 관리자의 검사는 크리티컬 패스 위에 있으므로 최소한으로 둔다. 무거운 검증은 사후 보고 흐름으로 보낸다.
+
+단일 스레드로 주문을 처리하는 서버를 비교할 때는 같은 주문 기록을 같은 속도로 재생한다. 주문을 받은 시점부터 결과를 내보내는 시점까지 걸린 시간의 중앙값과 99백분위수(p99)를 함께 본다. 코어 수와 클럭만으로는 주문이 몰릴 때의 대기 시간을 알 수 없다.
 
 락 없이 단일 스레드로 빠르게 처리하는 발상은 [[redis|Redis]]와 [[event-loop-server|이벤트 루프 서버]]에도 그대로 있다.
 
