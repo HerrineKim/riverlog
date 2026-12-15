@@ -79,7 +79,7 @@ import Whatever from './User.js' // 이것도 동작한다
 | CommonJS·동적 import | `require('m').default`, `(await import('m')).default`처럼 `.default`를 거친다 | `const { Foo } = await import('m')`로 바로 꺼낸다 |
 | 다시 내보내기 | `export * from`에 빠져서 `export { default as Foo } from`을 따로 써야 한다 | `export * from`에 포함된다 |
 
-Airbnb 스타일 가이드의 `import/prefer-default-export` 규칙을 두고도 GitHub에서 오래 논쟁이 있었다. 팀 TypeScript 컨벤션 중에는 `export default`를 아예 금지하는 경우도 있다([[typescript-coding-convention|TypeScript 코딩 컨벤션]]). 정답이 정해진 문제가 아니므로 팀 안에서 한 방식으로 통일하는 것이 중요하다.
+Airbnb 스타일 가이드의 `import/prefer-default-export` 규칙을 두고도 GitHub에서 오래 논쟁이 있었다. 팀 TypeScript 컨벤션 중에는 `export default`를 아예 금지하는 경우도 있다([[typescript-coding-convention|TypeScript 코딩 컨벤션]]). 팀에서 한 방식을 골라 일관되게 쓴다.
 
 ## 가져오는 여러 방법
 
@@ -226,7 +226,9 @@ Node.js가 먼저 쓰던 모듈 형식이 CommonJS(`const x = require('x')`, `mo
 
 ### Node.js에서 ES 모듈과 함께 쓰기
 
-문서에서 `require`를 보면 `import x from 'x'`로 옮겨 쓰면 된다. 지금 Node.js는 ES 모듈을 기본 지원하고(`"type": "module"` 또는 `.mjs`), Node.js 20.19·22.12부터는 플래그 없이 CommonJS에서 (top-level await가 없는) ES 모듈을 `require()`로 불러올 수도 있다.
+Node.js에서 CommonJS 모듈을 가져올 때는 아래에서 설명하는 default import를 쓸 수 있다. ES 모듈은 내보낸 이름을 먼저 확인한다. 예를 들어 `export const sum = …`만 있는 모듈은 `import { sum } from "./util.js"`로 가져온다.
+
+반대로 CommonJS에서 ES 모듈을 [`require()`로 불러오려면](https://nodejs.org/api/modules.html#loading-ecmascript-modules-using-require) 대상 모듈과 그 의존 모듈 어디에도 최상위 `await`가 없어야 한다. Node.js 20.19와 22.12부터 각 버전 계열에서 이 기능을 플래그 없이 쓸 수 있다.
 
 Node가 파일을 어느 형식으로 읽을지는 이 순서로 정한다.
 
@@ -234,7 +236,7 @@ Node가 파일을 어느 형식으로 읽을지는 이 순서로 정한다.
 | --- | --- | --- |
 | 확장자 | `.mjs` | `.cjs` |
 | 가장 가까운 `package.json`의 `"type"` | `"module"` | `"commonjs"` |
-| 표시가 없으면 | 소스에 `import`·`export` 문법이 있으면 ES 모듈로 다시 읽는다(구문 감지) | 그 밖에는 CommonJS |
+| 표시가 없으면 | 정적 `import`·`export`, 최상위 `await` 등 [ES 모듈 전용 구문](https://nodejs.org/api/packages.html#syntax-detection)이 있으면 ES 모듈로 읽는다. 동적 `import()`만으로는 판별하지 않는다 | 그 밖에는 CommonJS |
 
 같은 `.js`가 두 문법(Script·Module)으로 해석될 수 있어서 이런 명시가 필요하다. 라이브러리는 `"type"`을 적고 `package.json`의 `"exports"` 필드로 진입점과 공개 경로를 정해 둔다(`"exports"`가 있으면 거기 적지 않은 내부 파일은 import할 수 없다).
 
