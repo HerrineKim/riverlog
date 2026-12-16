@@ -177,19 +177,9 @@ function caretOffset(input) {
 
 ## DOM을 바꾸지 않고 칠하기: CSS Custom Highlight API
 
-검색어 강조, 맞춤법 밑줄, 협업 편집의 다른 사람 커서처럼 **구간에 색만 칠하려고** `<mark>`로 감싸면 DOM이 바뀌어 편집기·프레임워크와 충돌한다. CSS Custom Highlight API(Baseline 2025)는 Range를 등록해 두고 CSS로만 칠한다.
+검색 결과나 맞춤법 오류의 위치를 이미 `Range`로 구했다면 그 구간을 `<mark>`로 감싸지 않고 강조할 수 있다. 여러 구간을 `new Highlight(...ranges)`로 묶어 등록하면 편집기의 DOM 구조가 그대로 유지된다.
 
-```javascript
-const ranges = findMatches(article, query) // Range 배열
-CSS.highlights.set('search', new Highlight(...ranges))
-// 지우기: CSS.highlights.delete('search') 또는 CSS.highlights.clear()
-```
-
-```css
-::highlight(search) { background-color: yellow; color: black; }
-```
-
-허용되는 CSS 속성, 겹칠 때의 `priority`, 구문 하이라이팅 패턴, span 방식과의 성능 비교는 [[css-custom-highlight-api|CSS Custom Highlight API]]에 있다.
+등록과 해제 예제, 사용할 수 있는 CSS 속성, 강조가 겹칠 때의 `priority`와 성능 비교는 [[css-custom-highlight-api|CSS Custom Highlight API]]에 있다.
 
 ## 정리
 
