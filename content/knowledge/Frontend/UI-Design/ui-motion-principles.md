@@ -102,7 +102,7 @@ X가 천천히 출발할 때 Y는 빠르게 솟아, 합친 궤적이 호를 그�
 
 | 라이브러리 | 원점 변수 |
 | --- | --- |
-| Radix UI | 컴포넌트마다 `--radix-<컴포넌트>-content-transform-origin`. 예: `--radix-dropdown-menu-content-transform-origin`, `--radix-popover-content-transform-origin`, `--radix-tooltip-content-transform-origin`, `--radix-select-content-transform-origin`, `--radix-context-menu-content-transform-origin` |
+| Radix UI | 컴포넌트마다 `--radix-<컴포넌트>-content-transform-origin`. 예: `--radix-dropdown-menu-content-transform-origin`, `--radix-popover-content-transform-origin`, `--radix-tooltip-content-transform-origin`, `--radix-context-menu-content-transform-origin`. Select의 `--radix-select-content-transform-origin`은 `position="popper"`일 때만 생긴다(기본값 `item-aligned`에서는 없다) |
 | shadcn/ui | 위 Radix 변수를 Tailwind 클래스로 건다: `origin-(--radix-dropdown-menu-content-transform-origin)`에 `zoom-in-95`·`fade-in-0`. 모달(`dialog`)에는 원점 클래스가 없어 가운데서 커진다 |
 | Base UI | `--transform-origin`. 열림·닫힘 시작값은 `[data-starting-style]`·`[data-ending-style]`에 둔다 |
 
