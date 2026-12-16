@@ -11,7 +11,7 @@ AI 제품 노트는 모델 능력을 화면과 기능으로 옮기는 일을 다
 
 ## 하위 노트
 
-- [AI 모델로 완성도 높은 프론트엔드 디자인 뽑기](AI-Data/AI-Product/ai-frontend-design-prompting.md): 디자인 시스템·와이어프레임·스크린샷·무드보드로 보여 주고 기본 폰트·아이콘을 바꿔 템플릿 티를 없애는 프롬프트 기법
+- [AI 모델로 완성도 높은 프론트엔드 디자인 뽑기](AI-Data/AI-Product/ai-frontend-design-prompting.md): 기존 컴포넌트를 활용하고 색상 토큰과 모션 규칙을 정해 Playwright로 화면을 검수하는 방법
 - [AI 에이전트로 웹 UI 효과 리버스 엔지니어링하기](AI-Data/AI-Product/ui-reverse-engineering.md): 캔버스 찾기와 CSS·WebGL 판별, 층 분해와 손잡이, 원본 코드 대신 동작 명세로 다시 짓기, 같은 시각 캡처 비교
 - [미드저니 프롬프트 파라미터](AI-Data/AI-Product/midjourney-prompt-parameters.md): --ar·--s·--c·--w·--sref·--sw·--p·--v의 뜻과 범위, 크리스마스 디자인용 프롬프트 예시
 - [AI 이미지를 쓸모 있는 벡터로 바꾸기](AI-Data/AI-Product/ai-image-to-vector.md): Midjourney → 업스케일러 → Illustrator 이미지 추적 → 확장, 단계별 역할과 추적 설정
