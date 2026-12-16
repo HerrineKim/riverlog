@@ -217,21 +217,7 @@ JavaScript 프레임워크 이전에는 DOM에 데이터를 두는 주된 방법
 
 ## form
 
-`<form>`은 사용자 입력 데이터를 서버로 제출하는 영역이다. 안에 든 입력 요소의 `name`과 `value`가 이름/값 쌍으로 전송된다.
-
-| form 속성 | 설명 |
-| --- | --- |
-| `action` | 데이터를 처리할 서버 URL |
-| `method` | 제출할 때 사용할 HTTP 메서드(`GET` 또는 `POST`) |
-| `enctype` | POST일 때 데이터 형식. 기본값 `application/x-www-form-urlencoded`, 파일 전송 시 `multipart/form-data` |
-
-제출되는 데이터에는 몇 가지 규칙이 있다.
-
-- `name`이 없는 컨트롤, 선택되지 않은 체크박스·라디오, 제출에 쓰지 않은 버튼은 보내지 않는다. 값이 비어 있어도 `name`이 있으면 빈 값으로 간다.
-- `value` 없는 `<option>`은 글자가 값이 되고, `value` 없는 체크박스는 `on`이 된다.
-- 같은 `name`의 라디오끼리 하나만 선택된다. 버튼에 `name`을 주면 어느 버튼으로 제출했는지 알 수 있다.
-- 버튼의 `formaction`·`formmethod`·`formnovalidate` 등은 `<form>`의 값보다 우선한다. `required`·`pattern`·`min` 같은 속성은 JavaScript 없이 제출 전 제약 검증을 한다.
-- 비밀번호·카드 번호는 URL에 남는 `GET` 대신 `POST`로 보낸다. 클라이언트 검증은 서버 검증을 대신하지 않는다.
+`<form>`은 입력값을 모아 제출한다. 예를 들어 검색창에 `name="q"`를 지정하고 사용자가 `css`를 입력하면 `q=css`가 전송된다. [[form-submission|폼 제출과 데이터 전송]]에서 어떤 값이 빠지는지, `action`·`method`·`enctype`을 어떻게 고르는지 살펴볼 수 있다.
 
 `<input>`의 type별 동작, `select`·`textarea`·`fieldset`·`datalist`, 모든 입력에 `<label for>`를 잇는 법은 [[html-input-types|HTML 입력 요소 치트시트]]에, 폼 사용성은 [[form-usability|더 나은 폼을 만드는 팁]]과 [[accessible-forms|접근 가능한 폼과 오류 처리]]에 있다.
 
