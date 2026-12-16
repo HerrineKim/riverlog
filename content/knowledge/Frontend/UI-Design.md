@@ -20,7 +20,7 @@ UI 디자인 주제는 **화면이 어떻게 보이고 쓰이는가**를 다룬�
 - [UI 밀도: 시각·정보·디자인·시간·가치](Frontend/UI-Design/ui-density.md): 시각 밀도의 함정, 데이터-잉크 비율, 게슈탈트로 센 디자인 밀도, 대기 시간 구간별 로딩 표시, 가치 밀도와 긴 폼 나누기
 - [개발자를 위한 시각 디자인 요령: 위계, 대비, 그림자, 구분선](Frontend/UI-Design/visual-design-tips.md): 색과 굵기로 위계, 배경색 계열 글자, 세로 오프셋 그림자, 테두리 대신 여백, 중요도로 버튼 스타일
 - [로딩 UI: 스피너, 로딩 애니메이션, 스켈레톤, 프로그레스 바](Frontend/UI-Design/loading-ui.md): 네 가지 유형과 앱 예시, 스켈레톤 종류, 대기 시간별 선택, aria-busy·progressbar·움직임 줄이기
-- [UI 모션 디자인: 애니메이션 원칙, 모션 커브, 안무](Frontend/UI-Design/ui-motion-principles.md): 애니메이션 12원칙의 웹 적용, cubic-bezier 읽기, 겹친 애니메이션과 offset-path, 시차 안무, 60fps 규칙
+- [UI 모션 디자인: 애니메이션 원칙, 모션 커브, 안무](Frontend/UI-Design/ui-motion-principles.md): 애니메이션 12원칙의 웹 적용, cubic-bezier 읽기, 겹친 애니메이션과 offset-path, 트리거 기준 원점(transform-origin), 시차 안무, 60fps 규칙
 - [SVG 아이콘: 형식, 넣는 방법, 이름 붙이기, 스타일](Frontend/UI-Design/svg-icons.md): PNG 대신 SVG, img·배경·인라인 비교, symbol/use, 장식·단독 아이콘의 접근 가능한 이름, currentColor
 - [나쁜 아이콘과 좋은 아이콘: 아이콘 사용성](Frontend/UI-Design/icon-usability.md): 나쁜 아이콘 다섯 유형, 아이콘의 비용과 이점, 좋은 아이콘의 조건, 여력이 없으면 텍스트 링크
 - [인터페이스 심리학: 지각·인지·감정·사회적 반응](Frontend/UI-Design/interface-psychology.md): 밝기와 색상 인코딩, 청킹, 어포던스, 재인과 회상, 초보자·숙련자 경로, 감성 컴퓨팅, 시선과 자기 노출, 불쾌한 골짜기, 설계의 윤리
