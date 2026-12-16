@@ -90,7 +90,7 @@ Istio는 Prometheus용 지표 노출과 `prometheus.io` 수집 어노테이션�
 
 지표 외에 로그와 분산 트레이스까지 한 표준으로 모으려면 **OpenTelemetry**로 계측하고, Grafana에서 지표(Prometheus)·로그(Loki)·트레이스(Tempo)를 함께 본다.
 
-직접 구성해 볼 때는 Terraform으로 관리형 클러스터 생성 → Helm으로 서비스 메시·앱 차트 설치 → 게이트웨이 라우트로 노출 → Prometheus·Grafana로 확인하는 순서가 자연스럽고, 클러스터는 비용이 크므로 쓰고 나면 destroy한다.
+실습할 때는 Terraform으로 관리형 클러스터를 만들고 Helm으로 서비스 메시와 앱 차트를 설치한다. 게이트웨이 라우트로 앱을 노출한 뒤 Prometheus와 Grafana로 지표를 확인한다. 실습을 마치면 추가 비용을 줄이기 위해 Terraform의 `destroy`로 실습용 클러스터를 삭제한다.
 
 ## 정리
 
