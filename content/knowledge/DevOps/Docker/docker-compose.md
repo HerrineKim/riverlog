@@ -160,7 +160,7 @@ networks:
 
 ## 볼륨: 데이터를 컨테이너 밖에 두기
 
-컨테이너를 지우면 그 안에 쓴 데이터도 사라진다. DB 파일이나 업로드처럼 남겨야 할 데이터는 마운트로 밖에 둔다. 운영 데이터는 최상위 `volumes`에 선언한 **named volume**, 개발 중 소스 코드는 **bind mount**(`./src:/app/src`), 남기면 안 되는 임시 데이터는 tmpfs를 쓴다. 세 방식의 차이와 볼륨 수명·드라이버는 [[docker-network-volume|Docker 네트워크와 볼륨]]에 있다.
+Compose에서는 DB용 볼륨을 최상위 `volumes`에 선언하고, 개발 중인 소스 디렉터리는 서비스의 `volumes`에 `./src:/app/src`처럼 연결한다. 볼륨·바인드 마운트·tmpfs의 수명과 용도는 [[docker-network-volume#데이터를 남기는 세 가지 방법|마운트 비교표]]에 있다.
 
 named volume을 쓰면서 저장 위치를 호스트의 정해진 폴더로 지정하고 싶으면 local 드라이버 옵션으로 bind한다.
 

@@ -45,7 +45,7 @@ description: 프로젝트 관리를 돕는다.
 description: 스프린트 계획을 세우고 태스크를 생성한다. "sprint", "스프린트 계획", "create tickets" 같은 요청에 사용.
 ```
 
-Claude Code에서는 트리거 문구를 `when_to_use` 필드로 따로 적을 수 있다. 스킬 목록에는 `description` 뒤에 `when_to_use`가 붙어 **합쳐서 1,536자**(`skillListingMaxDescChars`)에서 잘린다. 스킬 목록 전체도 맥락의 일정 비율(`skillListingBudgetFraction`, 예 `0.01`) 안에 들어가야 해서, 넘치면 덜 쓰는 스킬은 이름만 남는다. `/context`에서 제외 경고를 보고, `/skills`에서 `t`로 토큰순 정렬하고, `/skill-doctor`로 안 쓰는 스킬과 맥락 비용을 확인한다. 항목 수를 줄이는 방법은 아래 「스킬 목록 줄이기」에 있다.
+Claude Code에서는 호출 조건을 `when_to_use`에 따로 적을 수 있다. 목록에는 `description` 뒤에 이어서 표시하므로 중요한 조건을 앞에 둔다. 설명이 잘릴 때는 아래 「스킬 목록 줄이기」를 참고한다.
 
 ## 폴더와 지시문 규칙
 
@@ -151,7 +151,12 @@ your-skill/
 
 ## 스킬 목록 줄이기
 
-스킬 목록은 세션마다 맥락에 실린다. 목록 예산 설정(`skillListingBudgetFraction`, `skillListingMaxDescChars`)은 설명 길이만 줄이고 **이름은 항상 남긴다.** 그래서 항목 수를 줄이려면 설명을 다듬는 것으로는 안 되고, 항목이 들어오는 출처를 걷어야 한다. 목록을 부풀리는 것은 대개 개별 스킬이 아니라 묶음이다.
+Claude Code는 [스킬 목록의 설명 길이](https://code.claude.com/docs/en/skills)를 두 단계로 제한한다.
+
+- 스킬 하나에 표시할 `description`과 `when_to_use`의 합은 기본 1,536자다(`skillListingMaxDescChars`).
+- 목록 전체가 쓸 수 있는 맥락의 비율은 `skillListingBudgetFraction`으로 정한다. 예를 들어 `0.01`이면 1%다. 예산을 넘으면 덜 쓰는 스킬은 이름만 남는다.
+
+`/context`에서 경고를 확인하고 `/skills`에서 `t`를 눌러 토큰순으로 정렬한다. `/skill-doctor`로 사용 빈도와 맥락 비용을 함께 본다. 설명을 줄여도 이름은 남으므로 항목 수를 줄이려면 스킬을 묶음으로 추가하는 출처부터 확인한다.
 
 | 출처 | 목록에 보이는 이름 | 줄이는 법 |
 | --- | --- | --- |
