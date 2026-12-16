@@ -1,14 +1,14 @@
 ---
 title: "UI 모션 디자인: 애니메이션 원칙, 모션 커브, 안무"
 concept: "Motion Design"
-summary: "UI 애니메이션을 자연스럽게 만드는 원리. 디즈니의 애니메이션 12원칙을 웹에 옮기는 법, 속도는 모션 커브의 기울기라는 이해와 cubic-bezier 읽기, 축마다 다른 타이밍으로 곡선 경로를 만드는 겹친 애니메이션과 offset-path, 여러 요소를 시차로 움직이는 안무, 60fps를 지키는 구현 규칙을 정리한다."
+summary: "UI 애니메이션을 자연스럽게 만드는 원리. 디즈니의 애니메이션 12원칙을 웹에 옮기는 법, 속도는 모션 커브의 기울기라는 이해와 cubic-bezier 읽기, 축마다 다른 타이밍으로 곡선 경로를 만드는 겹친 애니메이션과 offset-path, 드롭다운·팝오버를 트리거 쪽에서 펼치는 원점 인식 애니메이션(transform-origin), 여러 요소를 시차로 움직이는 안무, 60fps를 지키는 구현 규칙을 정리한다."
 tags: ["design", "animation", "css", "performance", "frontend"]
 source: other
 date: "2026-10-21"
-sources: ["https://www.smashingmagazine.com/2011/09/the-guide-to-css-animation-principles-and-examples/", "https://www.smashingmagazine.com/2016/08/css-animations-motion-curves/", "http://tobiasahlin.com/blog/curved-path-animations-in-css/", "https://blog.gyrosco.pe/smooth-css-animations-7d8ffc2c1d29", "https://developer.mozilla.org/en-US/docs/Web/CSS/offset-path", "https://developer.mozilla.org/en-US/docs/Web/CSS/@starting-style"]
+sources: ["https://www.smashingmagazine.com/2011/09/the-guide-to-css-animation-principles-and-examples/", "https://www.smashingmagazine.com/2016/08/css-animations-motion-curves/", "http://tobiasahlin.com/blog/curved-path-animations-in-css/", "https://blog.gyrosco.pe/smooth-css-animations-7d8ffc2c1d29", "https://developer.mozilla.org/en-US/docs/Web/CSS/offset-path", "https://developer.mozilla.org/en-US/docs/Web/CSS/@starting-style", "https://emilkowal.ski/ui/origin-aware-animations", "https://radix-ui.com/primitives/docs/components/dropdown-menu", "https://unpkg.com/@base-ui/react@1.6.0/docs/react/handbook/animation.md", "https://developer.mozilla.org/en-US/docs/Web/CSS/transform-origin", "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@position-try"]
 ---
 
-> 「[The Guide To CSS Animation: Principles and Examples](https://www.smashingmagazine.com/2011/09/the-guide-to-css-animation-principles-and-examples/)」, 「[Upgrading CSS Animation With Motion Curves](https://www.smashingmagazine.com/2016/08/css-animations-motion-curves/)」, 「[Moving along a curved path in CSS with layered animation](http://tobiasahlin.com/blog/curved-path-animations-in-css/)」, 「[10 principles for smooth web animations](https://blog.gyrosco.pe/smooth-css-animations-7d8ffc2c1d29)」을 바탕으로, 지금의 CSS 기능은 MDN 문서로 확인해 재구성한 노트다.
+> 「[The Guide To CSS Animation: Principles and Examples](https://www.smashingmagazine.com/2011/09/the-guide-to-css-animation-principles-and-examples/)」, 「[Upgrading CSS Animation With Motion Curves](https://www.smashingmagazine.com/2016/08/css-animations-motion-curves/)」, 「[Moving along a curved path in CSS with layered animation](http://tobiasahlin.com/blog/curved-path-animations-in-css/)」, 「[10 principles for smooth web animations](https://blog.gyrosco.pe/smooth-css-animations-7d8ffc2c1d29)」을 바탕으로, 지금의 CSS 기능은 MDN 문서로 확인해 재구성한 노트다. 원점 인식 애니메이션은 트리거 기준 애니메이션을 권하는 SNS 글(작성자 미상)과 「[Origin aware animations](https://emilkowal.ski/ui/origin-aware-animations)」, Radix·shadcn/ui·Base UI 문서로 보강했다.
 
 ## UI 모션이란
 
@@ -82,6 +82,42 @@ X가 천천히 출발할 때 Y는 빠르게 솟아, 합친 궤적이 호를 그�
 
 `offset-path`에는 `circle()`, `ray()`, `url(#svg-path)`도 쓸 수 있다. 과거에는 이 속성이 `motion-path`라는 이름의 Chrome 전용 실험 기능이었다.
 
+## 원점: 트리거에서 펼친다
+
+드롭다운, 팝오버, 메뉴, 툴팁, 셀렉트처럼 **트리거(누른 버튼)에 붙어 열리는 요소는 가운데가 아니라 트리거 쪽에서 커져야 한다.** 이를 원점 인식 애니메이션(origin-aware animation)이라고 한다. 움직임이 "이 메뉴는 저 버튼에서 나왔다"를 설명하기 때문이다(위 「UI 모션이란」).
+
+`transform-origin`의 초기값은 `50% 50% 0`, 곧 요소의 가운데다. 원점을 지정하지 않고 `scale`을 걸면 메뉴가 트리거와 상관없는 허공 한가운데서 부풀어 오른다. 흔히 놓치는 부분이다.
+
+| 요소 | 원점 |
+| --- | --- |
+| 트리거 아래로 열린 드롭다운·셀렉트 | 트리거에 닿은 위쪽 가장자리 (`top center`, 왼쪽 정렬이면 `top left`) |
+| 트리거 위로 열린 팝오버·툴팁 | 아래쪽 가장자리 (`bottom center`) |
+| 오른쪽으로 열린 하위 메뉴 | 왼쪽 가장자리 |
+| 우클릭 컨텍스트 메뉴 | 커서 쪽 모서리 |
+| 트리거 없이 화면 가운데 뜨는 모달·다이얼로그 | 가운데 그대로 |
+
+### 구현
+
+자리가 늘 같으면 CSS 한 줄이면 된다: `transform-origin: top center`. 문제는 **화면 끝에서 위아래·좌우가 뒤집힐 때**다. 원점도 실제로 열린 방향을 따라 바뀌어야 한다. 헤드리스 UI 라이브러리는 위치를 계산한 뒤 맞는 원점을 CSS 변수로 넘겨 준다.
+
+| 라이브러리 | 원점 변수 |
+| --- | --- |
+| Radix UI | 컴포넌트마다 `--radix-<컴포넌트>-content-transform-origin`. 예: `--radix-dropdown-menu-content-transform-origin`, `--radix-popover-content-transform-origin`, `--radix-tooltip-content-transform-origin`, `--radix-select-content-transform-origin`, `--radix-context-menu-content-transform-origin` |
+| shadcn/ui | 위 Radix 변수를 Tailwind 클래스로 건다: `origin-(--radix-dropdown-menu-content-transform-origin)`에 `zoom-in-95`·`fade-in-0`. 모달(`dialog`)에는 원점 클래스가 없어 가운데서 커진다 |
+| Base UI | `--transform-origin`. 열림·닫힘 시작값은 `[data-starting-style]`·`[data-ending-style]`에 둔다 |
+
+```css
+.DropdownMenuContent {
+  transform-origin: var(--radix-dropdown-menu-content-transform-origin);
+  animation: scale-in .2s ease-out;
+}
+@keyframes scale-in { from { opacity: 0; transform: scale(.95); } }
+```
+
+네이티브 [[popover-anchor-positioning|팝오버와 앵커 위치 지정]]에는 이런 자동 변수가 없다. `position-area`로 정한 방향에 맞춰 `transform-origin`을 직접 쓴다. `@position-try`의 대안 위치로 뒤집혀도 원점은 따라가지 않는다. `@position-try` 안에는 앵커·위치·인셋·여백·크기·자기 정렬 속성만 쓸 수 있고 `transform-origin`은 넣을 수 없기 때문이다(CSSWG에 허용 제안 #12169가 올라와 있다). 뒤집힐 수 있는 팝오버는 JS로 실제 방향을 읽어 원점을 바꾸거나, 방향이 없는 페이드로 대신한다.
+
+이미 만든 앱을 한꺼번에 고칠 때는 코딩 에이전트에 "Make all trigger-based UI elements in this app animate from their trigger, not their center."처럼 한 줄로 지시해 트리거 기반 요소 전체를 점검하게 할 수 있다.
+
 ## 안무: 여러 요소를 함께 움직이기
 
 하나씩은 매끄러운 애니메이션도 한꺼번에 돌면 끊긴다. 동시에 움직이는 것은 **두세 개**로 줄이고, 시작 시점을 흩뜨린다. 이를 **안무(choreography)** 라고 한다. 요소가 들어오는 방향과 순서가 시선을 이끈다.
@@ -125,6 +161,7 @@ X가 천천히 출발할 때 Y는 빠르게 솟아, 합친 궤적이 호를 그�
 - 모션은 상태 변화를 설명하는 도구다. 천천히 시작·끝, 예비 동작, 겹침, 호 같은 원칙이 자연스러움을 만든다.
 - 속도는 모션 커브의 기울기다. 등장은 ease-out, 퇴장은 ease-in, 기계적인 진행만 linear.
 - 곡선 경로는 축마다 다른 타이밍을 겹치거나 `offset-path`로 만든다.
+- 트리거에 붙어 열리는 요소는 트리거 쪽을 `transform-origin`으로 삼아 펼친다. 모달처럼 트리거가 없는 것만 가운데서 커진다.
 - 동시에 움직이는 요소는 두세 개로 줄이고 지연으로 안무한다. `transform`·`opacity`만 움직인다.
 
-관련 노트: [[css-animation|CSS 애니메이션: transition과 @keyframes]], [[color-motion-accessibility|색과 움직임의 접근성]], [[transform|transform: 이동·회전·확대·기울이기]], [[view-transitions|View Transitions: 화면 전환 애니메이션]], [[browser-rendering|브라우저 렌더링 과정]], [[toast-notification-design|토스트(Toast) 컴포넌트 설계: 스택 애니메이션, 스와이프, 접근성]]
+관련 노트: [[css-animation|CSS 애니메이션: transition과 @keyframes]], [[popover-anchor-positioning|팝오버와 앵커 위치 지정]], [[color-motion-accessibility|색과 움직임의 접근성]], [[transform|transform: 이동·회전·확대·기울이기]], [[view-transitions|View Transitions: 화면 전환 애니메이션]], [[browser-rendering|브라우저 렌더링 과정]], [[toast-notification-design|토스트(Toast) 컴포넌트 설계: 스택 애니메이션, 스와이프, 접근성]]

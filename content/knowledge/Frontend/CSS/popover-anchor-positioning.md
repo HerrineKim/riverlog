@@ -71,6 +71,8 @@ JS로는 `el.showPopover()`, `hidePopover()`, `togglePopover()`를 부른다. `s
 
 `transition-behavior: allow-discrete`(축약형에서는 `allow-discrete` 키워드)로 `display`와 `overlay`를 전환 목록에 넣는다. `overlay`까지 넣어야 퇴장 애니메이션이 끝날 때까지 최상위 레이어에 머물고, 암묵적 앵커 관계도 유지된다. `@starting-style`과 `allow-discrete`는 모든 주요 브라우저가 지원한다(Baseline 2024).
 
+`scale`로 펼칠 때는 가운데가 아니라 앵커 쪽을 `transform-origin`으로 삼는다. 대안 위치로 뒤집힐 때의 처리는 [[ui-motion-principles#원점: 트리거에서 펼친다|원점 인식 애니메이션]]에 있다.
+
 ## 앵커 위치 지정
 
 세 단계다. 앵커에 이름을 주고, 붙을 요소를 흐름에서 빼고, 이름으로 연결한 뒤 위치를 정한다.
@@ -176,4 +178,4 @@ flowchart TB
 - 대부분의 배치는 `position-area` 한 줄, 세밀한 배치는 inset 속성의 `anchor()`.
 - 넘칠 때는 `position-try-fallbacks`와 `flip-*`. 반복 컴포넌트는 `anchor-scope`.
 
-관련 노트: [[position|CSS position과 z-index]], [[css-animation|CSS 애니메이션: transition과 @keyframes]], [[logical-properties|쓰기 모드와 논리적 속성]], [[html|HTML 기초와 HTML5]]
+관련 노트: [[position|CSS position과 z-index]], [[css-animation|CSS 애니메이션: transition과 @keyframes]], [[ui-motion-principles|UI 모션 디자인]], [[logical-properties|쓰기 모드와 논리적 속성]], [[html|HTML 기초와 HTML5]]
