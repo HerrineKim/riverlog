@@ -29,7 +29,7 @@ function current(dir = ROOT, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.posix.join(dir, e.name);
     if (e.isDirectory()) current(full, out);
-    else if (e.name.endsWith(".md")) out.push(full.normalize("NFC"));
+    else if (e.name.endsWith(".md")) out.push(full);
   }
   return out;
 }
@@ -39,7 +39,9 @@ if (!hasFullHistory()) {
   process.exit(0);
 }
 
-const files = current();
+// Git keys use NFC, but a filesystem may require the exact spelling returned by readdir.
+const diskPaths = new Map(current().map((file) => [file.normalize("NFC"), file]));
+const files = [...diskPaths.keys()];
 const dates = Object.fromEntries(files.map((f) => [f, {}]));
 const alias = new Map(files.map((f) => [f, f])); // path at some point in history → path today
 
@@ -70,7 +72,7 @@ for (const chunk of log.split("\0").slice(1)) {
 for (const line of git("status", "--porcelain", "-uall", "--", ROOT).split("\n").filter(Boolean)) {
   const file = line.slice(3).split(" -> ").pop().replace(/^"|"$/g, "").normalize("NFC");
   if (!dates[file]) continue;
-  const mtime = kst(fs.statSync(file).mtimeMs);
+  const mtime = kst(fs.statSync(diskPaths.get(file)).mtimeMs);
   dates[file].updated = mtime;
   if (line.startsWith("??") || line.startsWith("A")) dates[file].created = mtime;
 }
