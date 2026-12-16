@@ -63,31 +63,31 @@ flowchart LR
 - 첫 다운로드에만 비종량제 네트워크가 필요하다. 이후 추론은 오프라인으로 되고, 데이터는 Google이나 제3자에게 가지 않는다.
 - 모델 현재 크기와 상태는 `chrome://on-device-internals`에서 본다.
 
-### 쓰는 순서: 확인 → 사용자 활성화 → 생성 → 실행
+### 리뷰 요약하기
+
+[Chrome의 요약 API](https://developer.chrome.com/docs/ai/summarizer-api)로 모델을 내려받으려면 사용자가 버튼을 누르는 등의 동작이 필요하다. 요약 버튼의 클릭 핸들러에서 다음 함수를 호출한다.
 
 ```js
-// 1. 기능 감지와 가용성 확인
-if (!('Summarizer' in self)) return showFallback();
-const availability = await Summarizer.availability();
-// "unavailable" | "downloadable" | "downloading" | "available"
-if (availability === 'unavailable') return showFallback();
+async function summarizeReviews(reviewsText, showFallback, updateProgress) {
+  if (!('Summarizer' in self)) return showFallback();
+  const availability = await Summarizer.availability();
+  // "unavailable" | "downloadable" | "downloading" | "available"
+  if (availability === 'unavailable') return showFallback();
 
-// 2. 모델을 받아야 하면 사용자 활성화(클릭·키 입력) 뒤에만 create() 가능
-if (availability !== 'available' && !navigator.userActivation.isActive) return;
+  if (availability !== 'available' && !navigator.userActivation.isActive) return;
 
-// 3. 생성: 다운로드 진행률을 사용자에게 알린다
-const summarizer = await Summarizer.create({
-  type: 'key-points', format: 'markdown', length: 'short',
-  monitor(m) {
-    m.addEventListener('downloadprogress', (e) => updateProgress(e.loaded));
-  },
-});
+  const summarizer = await Summarizer.create({
+    type: 'key-points', format: 'markdown', length: 'short',
+    monitor(m) {
+      m.addEventListener('downloadprogress', (e) => updateProgress(e.loaded));
+    },
+  });
 
-// 4. 실행
-const summary = await summarizer.summarize(reviewsText);
+  return summarizer.summarize(reviewsText);
+}
 ```
 
-- `availability()`에는 `prompt()`에 쓸 옵션(언어, 모달리티)을 **똑같이** 넘긴다. 모델마다 지원 언어·모달리티가 다르기 때문이다.
+- Prompt API에서는 모델의 지원 여부를 확인할 때 `LanguageModel.availability()`와 `LanguageModel.create()`에 같은 입출력 언어와 유형을 지정한다.
 - `create()`에 `AbortSignal`을 넘기면 세션을 정리할 수 있다. 옵션은 생성 후 못 바꾸니, 바꾸려면 새로 만든다.
 - 기본적으로 최상위 창과 같은 출처 iframe에서만 쓸 수 있다. 다른 출처 iframe은 Permissions Policy로 허용한다(`<iframe allow="summarizer">`).
 - TypeScript 타입은 `@types/dom-chromium-ai` 패키지에 있다.
