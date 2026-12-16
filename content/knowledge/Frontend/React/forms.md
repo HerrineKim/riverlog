@@ -39,9 +39,9 @@ function NameForm() {
 ```
 
 - `value={state}`로 값을 내려 주고, `onChange`에서 state를 갱신한다.
-- 값이 state에 있으므로 입력을 **직접 제어**할 수 있다: 대문자 변환, 길이 제한, 실시간 검증, 다른 곳에서 값 초기화(`setValue('')`) 등.
-- `onChange` 없이 `value`만 주면 입력이 막힌다(읽기 전용 경고). 일부러 수정 가능하게 열어 두려면 `value`에 `undefined`나 `null`을 준다.
-- React의 `onChange`는 DOM의 `change`(포커스가 떠날 때)가 아니라 **`input` 이벤트처럼 키를 칠 때마다** 발생한다. 그래서 매 입력이 state로 바로 들어간다.
+- 입력값을 state에 두면 길이를 제한하거나 실시간으로 검증할 수 있다. 다른 버튼을 눌렀을 때 `setValue('')`로 입력란을 비울 수도 있다.
+- [제어하는 텍스트 입력란](https://react.dev/reference/react-dom/components/input)은 처음부터 끝까지 `value`에 문자열을 넘긴다. 값이 비어 있으면 빈 문자열을 쓴다. 읽기 전용이면 `readOnly`를 명시한다.
+- 사용자가 입력하거나 붙여넣어 값이 바뀌면 React의 `onChange`가 바로 실행된다. 방향키로 커서만 옮길 때는 실행되지 않는다. 브라우저의 [`change` 이벤트](https://developer.mozilla.org/en-US/docs/Web/API/HTMLElement/change_event)는 요소에 따라 시점이 다르다. 텍스트 입력란에서는 값을 바꾼 뒤 포커스를 옮길 때, 체크박스에서는 선택하거나 해제할 때 발생한다.
 
 ### 비제어 컴포넌트: 초기값만 주기
 
@@ -63,7 +63,7 @@ function NameForm() {
 | --- | --- | --- |
 | 값의 주인 | React state | DOM |
 | 값 읽기 | 렌더링 중 언제든 state로 | 제출할 때 `FormData`·`ref`로 |
-| 리렌더링 | 키를 칠 때마다 | 입력 중에는 없다 |
+| 리렌더링 | 입력값을 담은 state가 바뀔 때 | DOM의 입력값만 바뀌면 렌더링을 일으키지 않는다 |
 | 잘 맞는 일 | 실시간 검증, 입력 가공, 값에 따라 바뀌는 UI(버튼 활성화, 다른 칸 채우기) | 제출 때 한 번만 값을 쓰는 폼, 파일 입력(`<input type="file">`은 늘 비제어), 입력이 많아 리렌더링이 부담인 폼 |
 
 기본은 제어 컴포넌트다. 입력이 많은 폼은 비제어 방식을 바탕으로 한 [[react-hook-form|react-hook-form]]이 리렌더링을 줄여 주고, 아래 폼 액션도 `FormData`를 받으므로 비제어 입력과 잘 맞는다.

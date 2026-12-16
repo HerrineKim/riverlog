@@ -24,11 +24,13 @@ sources: ["https://web.dev/learn/testing/get-started/static-analysis", "https://
 ## ESLint: 올바르지만 틀린 코드
 
 ```js
-try {
-  const result = await fetchFromNetwork()
-  if (!result.ok) throw new Error('failed to fetch')
-} finally {
-  return false   // no-unsafe-finally: 위에서 던진 예외를 삼켜 버린다
+async function checkResponse(fetchFromNetwork) {
+  try {
+    const result = await fetchFromNetwork()
+    if (!result.ok) throw new Error('failed to fetch')
+  } finally {
+    return false   // no-unsafe-finally: 위에서 던진 예외를 삼켜 버린다
+  }
 }
 ```
 
