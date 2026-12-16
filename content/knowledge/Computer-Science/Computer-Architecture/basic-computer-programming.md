@@ -12,13 +12,7 @@ date: "2026-10-12"
 
 ## 명령어 기호와 16진수 코드
 
-| 분류 | 기호 | 16진수 코드 (직접 / 간접) |
-| --- | --- | --- |
-| 메모리 참조(MRI) | AND, ADD, LDA, STA, BUN, BSA, ISZ | 0xxx~6xxx / 8xxx~Exxx |
-| 레지스터 참조(RRI) | CLA, CLE, CMA, CME, CIR, CIL, INC, SPA, SNA, SZA, SZE, HLT | 7xxx |
-| 입출력 | INP, OUT, SKI, SKO, ION, IOF | Fxxx |
-
-16비트 명령어의 맨 앞 16진수 한 자리가 I 비트 + Opcode, 나머지 세 자리가 주소다.
+16비트 명령어를 16진수 네 자리로 쓰면 첫 자리가 I 비트와 Opcode다. [[basic-computer-design#명령어의 종류|명령어 분류표]]에서 첫 자리를 찾으면 나머지 세 자리를 어떻게 읽을지 알 수 있다. 예를 들어 `2004`의 `004`는 LDA가 읽을 주소이고, `7001`의 `001`은 정지 연산(HLT)을 지정한다.
 
 ## 기계어에서 어셈블리로
 
