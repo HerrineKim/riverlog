@@ -156,23 +156,32 @@ function Counter() {
 
 새 객체를 돌려주는 selector는 다음 중 하나로 고친다.
 
+값마다 `useSelector`를 따로 호출한다.
+
 ```js
-// 1) 값마다 useSelector를 따로 부른다 (가장 단순)
 const number = useSelector((state) => state.counter.number)
 const diff = useSelector((state) => state.counter.diff)
+```
 
-// 2) 비교 함수로 shallowEqual을 넘긴다: 객체의 한 단계 아래 값만 비교
+객체를 반환할 때는 비교 함수로 `shallowEqual`을 넘긴다.
+
+```js
 const { number, diff } = useSelector(
   (state) => ({ number: state.counter.number, diff: state.counter.diff }),
   shallowEqual,
 )
+```
 
-// 3) 파생 데이터는 createSelector(Reselect, RTK 내장)로 입력이 같으면 이전 결과를 재사용
+파생 데이터는 RTK에 포함된 Reselect의 `createSelector`로 계산한다.
+
+```js
 const selectDone = createSelector([(state) => state.todos], (todos) => todos.filter((t) => t.done))
 const done = useSelector(selectDone)
 ```
 
-`shallowEqual`은 `{ a, b, c }`의 `a`·`b`·`c`만 `===`로 비교하고 `a.x`처럼 더 깊은 곳은 보지 않는다. React Redux 9는 개발 모드에서 같은 입력에 다른 참조를 돌려주는 selector를 콘솔 경고로 알려 준다.
+[`shallowEqual`](https://github.com/reduxjs/react-redux/blob/master/src/utils/shallowEqual.ts)은 두 객체의 키를 확인하고 각 값을 `Object.is`와 같은 기준으로 비교한다. `NaN`끼리는 같고 `+0`과 `-0`은 다르다. 중첩 객체는 참조만 비교한다.
+
+React Redux 9의 [개발 모드 안정성 검사](https://react-redux.js.org/api/hooks#selector-result-stability)는 같은 입력으로 selector를 다시 호출한다. 지정한 비교 함수가 두 결과를 다르다고 판단하면 콘솔에 경고를 남긴다.
 
 `createSelector(입력 selector들, 결과 함수)`는 **입력 selector의 결과가 모두 이전과 같으면 결과 함수를 다시 돌리지 않고 이전 결과(같은 참조)를 돌려준다.** 그래서 필터·합계처럼 계산이 드는 파생 데이터의 재계산과, 새 배열 때문에 생기는 리렌더링을 함께 막는다.
 
