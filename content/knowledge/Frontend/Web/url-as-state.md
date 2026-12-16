@@ -90,15 +90,15 @@ function writeFilters({ q, tags, sort, page }) {
 
 ## 기록에 남길까: pushState와 replaceState
 
-| 메서드 | 하는 일 | 쓰는 곳 |
-| --- | --- | --- |
-| `history.pushState(state, '', url)` | 새 기록 항목을 쌓는다. 뒤로 가기로 이전 상태로 돌아간다 | 필터 적용, 페이지 이동, 보기 전환처럼 사용자가 「되돌리기」를 기대하는 변화 |
-| `history.replaceState(state, '', url)` | 현재 항목을 바꾼다 | 검색창에 입력하는 동안의 갱신, 기본값 정리 같은 작은 조정 |
+**뒤로 가기를 눌렀을 때 어느 화면이 보여야 하는지**부터 정한다.
 
-- 글자마다 `pushState`하면 뒤로 가기를 수십 번 눌러야 페이지를 벗어난다. 입력 중에는 **디바운스한 `replaceState`**, 검색을 확정할 때(Enter, 결과 선택) `pushState`를 쓴다.
-- 반대로 사용자가 돌아가길 기대하는 이동을 `replaceState`로 처리하면 뒤로 가기가 엉뚱한 페이지로 간다.
-- 두 메서드는 `popstate`를 일으키지 않는다. 뒤로·앞으로 가기에 화면을 맞추려면 `popstate`에서 URL을 다시 읽어 그린다. 라우터는 이 일을 대신한다([[client-side-routing|클라이언트 사이드 라우팅]]).
-- 브라우저는 짧은 시간에 History API를 너무 많이 부르면 호출을 제한한다. 슬라이더처럼 연속으로 바뀌는 값은 스로틀·디바운스로 URL 갱신 횟수를 줄인다.
+- 필터 적용, 페이지 이동, 보기 전환처럼 이전 화면으로 돌아갈 수 있어야 하면 `pushState`를 쓴다.
+- 기본값을 URL에서 지우는 정도의 변경에는 `replaceState`를 쓴다. 검색어를 입력하는 중에도 URL을 바꿔야 한다면 디바운스로 갱신 횟수를 줄인다.
+- 검색 확정 전의 결과로 돌아가야 한다면 입력 중인 값은 화면에만 두고 Enter를 누르거나 결과를 선택할 때 `pushState`를 호출한다. 입력 중에 `replaceState`로 덮어쓴 기록은 나중에 `pushState`를 호출해도 복원되지 않는다.
+
+두 메서드가 기록을 바꾸는 방식과 뒤로·앞으로 이동할 때의 `popstate` 처리는 [[client-side-routing#History API 방식|클라이언트 사이드 라우팅]]에 있다.
+
+슬라이더처럼 값이 계속 바뀌면 브라우저의 History API 호출 제한에 걸릴 수 있다. 스로틀이나 디바운스로 URL을 덜 자주 갱신한다.
 
 ## 프레임워크에서
 
@@ -148,7 +148,7 @@ nuqs의 기본값은 `history: 'replace'`(기록을 쌓으려면 `'push'`), `sha
 - 「링크를 받은 사람도 같은 화면을 봐야 하나」로 URL 상태를 고른다.
 - 경로는 계층, 쿼리는 조건, 해시는 문서 안 위치. 비밀값·일시적 UI·큰 데이터는 넣지 않는다.
 - 배열·불리언 표기를 하나로 정하고, 기본값은 생략하고, 키 순서를 고정한다. 읽을 때는 잘못된 값을 기본값으로 돌린다.
-- 되돌리고 싶은 변화는 `pushState`, 입력 중 갱신은 디바운스한 `replaceState`.
+- 이전 결과로 돌아가야 한다면 입력 중에는 기존 기록을 유지하고 검색을 확정할 때 새 기록을 추가한다.
 - 새로 고침에 상태가 사라지는 앱은 웹이 공짜로 주는 기능을 버리고 있는 것이다.
 
 관련 노트: [[react-state-management|리액트 상태 관리의 흐름과 고르는 기준]], [[client-side-routing|클라이언트 사이드 라우팅]], [[react-router-layout|React Router]], [[nextjs-routing-conventions|Next.js App Router의 파일 규칙과 라우팅]], [[ajax|AJAX와 HTTP 요청]], [[ui-engineering-problems|UI 엔지니어링의 열두 가지 문제]]
