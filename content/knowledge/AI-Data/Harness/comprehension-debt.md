@@ -97,4 +97,4 @@ sources: ["https://addyosmani.com/blog/the-80-problem-in-agentic-coding/", "http
 
 도구는 맡겨도 이해는 맡길 수 없다.
 
-관련 노트: [[loop-engineering|루프 엔지니어링]], [[agentic-engineering|바이브 코딩에서 에이전틱 엔지니어링으로]], [[agent-trust-environment|에이전트를 믿을 수 있는 환경 만들기]], [[ai-era-developer|AI 시대 개발자의 역할]], [[growing-engineers-with-ai|AI 시대에 주니어를 시니어로 기르기]], [[agent-spec-writing|AI 에이전트를 위한 스펙 작성법]], [[ai-slop|AI 슬롭: 만드는 비용과 검토하는 비용의 비대칭]]
+관련 노트: [[loop-engineering|루프 엔지니어링]], [[agentic-engineering|바이브 코딩에서 에이전틱 엔지니어링으로]], [[agent-trust-environment|에이전트를 믿을 수 있는 환경 만들기]], [[ai-era-developer|AI 시대 개발자의 역할]], [[growing-engineers-with-ai|AI 시대에 주니어를 시니어로 기르기]], [[agent-spec-writing|AI 에이전트를 위한 스펙 작성법]], [[ai-slop|AI 슬롭: 검토 비용의 비대칭과 코드 속 슬롭 패턴]]

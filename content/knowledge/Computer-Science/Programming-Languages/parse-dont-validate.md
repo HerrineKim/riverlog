@@ -97,4 +97,4 @@ function isNonEmptyArray<T>(arr: readonly T[]): arr is readonly [T, ...T[]] {
 - 검증(`validate`)은 사실을 확인한 뒤 타입 정보를 버리고, 파싱(`parse`)은 그 사실을 **반환 타입에 고정**한다.
 - 시스템의 바깥 경계에서 `unknown`을 브랜디드 타입·판별 유니온·스키마 파서로 한 번 파싱하면, 내부 도메인 로직에서 방어적 중복 검사와 `as` 단언을 걷어낼 수 있다.
 
-관련 노트: [[typescript-practical-patterns|TypeScript 실전 패턴]], [[typescript-advanced-types|TypeScript 고급 타입]], [[type-systems|타입 시스템]]
+관련 노트: [[typescript-practical-patterns|TypeScript 실전 패턴]], [[typescript-advanced-types|TypeScript 고급 타입]], [[type-systems|타입 시스템]], [[ai-slop|AI 슬롭]]
