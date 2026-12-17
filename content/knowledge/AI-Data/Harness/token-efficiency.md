@@ -121,4 +121,4 @@ sources: ["https://blog.pragmaticengineer.com/the-pulse-tokenmaxxing-as-a-weird-
 
 적게 쓰는 것이 목표가 아니라, 쓴 만큼 결과를 내는 것이 목표다.
 
-관련 노트: [[ai-slop|AI 슬롭: 만드는 비용과 검토하는 비용의 비대칭]], [[coding-agent-loop|코딩 에이전트의 작동 원리]], [[ai-delegation-toolkit|AI에게 일 맡기기: 권한·정보·도구]], [[claude-code-hooks|Claude Code 훅]], [[model-context-protocol|MCP의 구조와 CLI와의 선택 기준]], [[personal-agent-harness|내 일을 줄이는 하네스 만들기]], [[evaluation-driven-development|평가 주도 개발]]
+관련 노트: [[ai-slop|AI 슬롭: 검토 비용의 비대칭과 코드 속 슬롭 패턴]], [[coding-agent-loop|코딩 에이전트의 작동 원리]], [[ai-delegation-toolkit|AI에게 일 맡기기: 권한·정보·도구]], [[claude-code-hooks|Claude Code 훅]], [[model-context-protocol|MCP의 구조와 CLI와의 선택 기준]], [[personal-agent-harness|내 일을 줄이는 하네스 만들기]], [[evaluation-driven-development|평가 주도 개발]]
