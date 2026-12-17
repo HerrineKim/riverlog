@@ -5,7 +5,7 @@ summary: "React가 리렌더링 때 이전 엘리먼트 트리와 새 트리를 
 tags: ["react", "rendering", "state", "performance", "frontend"]
 source: other
 date: "2026-10-21"
-sources: ["https://github.com/AI-Dev-Lex-Kim/Frontend_TIL/blob/master/React/%EC%9E%AC%EC%A1%B0%EC%A0%95%20%EC%9D%B4%ED%95%B4%ED%95%98%EA%B8%B0.md", "https://github.com/AI-Dev-Lex-Kim/Frontend_TIL/blob/master/React/React.md", "https://legacy.reactjs.org/docs/reconciliation.html", "https://react.dev/learn/preserving-and-resetting-state", "https://react.dev/learn/render-and-commit"]
+sources: ["https://thume.ca/2017/06/17/tree-diffing/", "https://github.com/AI-Dev-Lex-Kim/Frontend_TIL/blob/master/React/%EC%9E%AC%EC%A1%B0%EC%A0%95%20%EC%9D%B4%ED%95%B4%ED%95%98%EA%B8%B0.md", "https://github.com/AI-Dev-Lex-Kim/Frontend_TIL/blob/master/React/React.md", "https://legacy.reactjs.org/docs/reconciliation.html", "https://react.dev/learn/preserving-and-resetting-state", "https://react.dev/learn/render-and-commit"]
 ---
 
 > 「[Frontend_TIL: 재조정 이해하기](https://github.com/AI-Dev-Lex-Kim/Frontend_TIL/blob/master/React/%EC%9E%AC%EC%A1%B0%EC%A0%95%20%EC%9D%B4%ED%95%B4%ED%95%98%EA%B8%B0.md)」와 「[React](https://github.com/AI-Dev-Lex-Kim/Frontend_TIL/blob/master/React/React.md)」를 바탕으로 재구성하고, React 공식 문서 「[Render and Commit](https://react.dev/learn/render-and-commit)」·「[Preserving and Resetting State](https://react.dev/learn/preserving-and-resetting-state)」로 보강한 노트다.
@@ -76,6 +76,12 @@ state는 컴포넌트 함수 안에 있는 것이 아니라 **React가 트리의
 
 - 컴포넌트 **안에서 다른 컴포넌트를 정의하지 않는다.** 부모가 렌더링될 때마다 새 함수, 즉 새 타입이 되어 매번 리마운트되고 state가 날아간다. 같은 이유로 `render` 안에서 [[logic-reuse-patterns|HOC]]를 적용하지 않는다.
 - 「props가 바뀌면 state를 초기화」하려고 effect를 쓰기 전에 key부터 검토한다.
+
+## 트리 비교의 목표
+
+설정 파일 두 개를 비교할 때는 사람이 읽을 변경 내역을 짧게 표현하는 일이 중요하다. Tristan Hume은 설정 트리에 적용할 편집 비용을 정의하고 동적 계획법과 A*로 비용이 작은 경로를 찾았다. React에서는 같은 부모 아래에서 타입과 key가 일치하는지가 기존 컴포넌트의 상태를 이어 쓸 수 있는지 판단하는 단서다. 화면에서 항목의 순서가 바뀌어도 같은 항목을 추적하려면 데이터의 고유 ID를 key로 쓴다.
+
+[Tristan Hume의 트리 비교 알고리즘 설계기](https://thume.ca/2017/06/17/tree-diffing/)
 
 ## 정리
 

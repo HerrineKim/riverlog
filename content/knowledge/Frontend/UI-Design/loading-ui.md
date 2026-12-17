@@ -5,7 +5,7 @@ summary: "기다림을 줄일 수 없을 때 체감을 다루는 로딩 UI 네 �
 tags: ["frontend", "ux", "ui", "animation", "accessibility"]
 source: other
 date: "2026-10-21"
-sources: ["https://yozm.wishket.com/magazine/detail/1238/", "https://www.nngroup.com/articles/skeleton-screens/", "https://www.nngroup.com/articles/progress-indicators/", "https://github.com/AI-Dev-Lex-Kim/Frontend_TIL/blob/master/%EC%84%B1%EB%8A%A5%20%EC%B5%9C%EC%A0%81%ED%99%94/%EC%8A%A4%EC%BC%88%EB%A0%88%ED%86%A4%20UI%20%28Skeleton%20UI%29.md"]
+sources: ["https://uxdesign.cc/ui-edge-cases-a-reference-guide-e778061588ef", "https://yozm.wishket.com/magazine/detail/1238/", "https://www.nngroup.com/articles/skeleton-screens/", "https://www.nngroup.com/articles/progress-indicators/", "https://github.com/AI-Dev-Lex-Kim/Frontend_TIL/blob/master/%EC%84%B1%EB%8A%A5%20%EC%B5%9C%EC%A0%81%ED%99%94/%EC%8A%A4%EC%BC%88%EB%A0%88%ED%86%A4%20UI%20%28Skeleton%20UI%29.md"]
 ---
 
 > 뉴봄이의 「[빙글빙글 돌아가는 로딩만 로딩이 아니야!](https://yozm.wishket.com/magazine/detail/1238/)」(요즘IT, 2021.12)를 바탕으로, 사용 기준은 닐슨 노먼 그룹의 진행 표시·스켈레톤 스크린 가이드로 보강해 재구성한 노트다. 스켈레톤 구현은 「[Frontend_TIL: 스켈레톤 UI](https://github.com/AI-Dev-Lex-Kim/Frontend_TIL/blob/master/%EC%84%B1%EB%8A%A5%20%EC%B5%9C%EC%A0%81%ED%99%94/%EC%8A%A4%EC%BC%88%EB%A0%88%ED%86%A4%20UI%20%28Skeleton%20UI%29.md)」을 바탕으로 보강했다.
@@ -108,6 +108,12 @@ React에서는 `<Suspense fallback={<CardSkeleton />}>`의 `fallback`으로 쓰�
 ```
 
 움직임 민감성은 [[color-motion-accessibility|색과 움직임의 접근성]]에, 스피너 애니메이션 코드는 [[css-animation|CSS 애니메이션: transition과 @keyframes]]에 있다.
+
+## 목록을 불러올 때 구별할 화면
+
+첫 요청이 끝나기 전에 빈 목록 안내를 띄우면 데이터가 없다는 잘못된 신호를 준다. 응답이 성공한 뒤에만 결과가 0건인지 판단한다. 이미 목록을 보여 준 뒤 갱신에 실패했다면 마지막으로 성공한 시각과 재시도 버튼을 함께 보여 줄 수 있다. 단, 열람 권한이 사라졌다면 이전 내용을 계속 노출하지 않는다.
+
+[UI 예외 상태 점검표](https://uxdesign.cc/ui-edge-cases-a-reference-guide-e778061588ef)
 
 ## 정리
 

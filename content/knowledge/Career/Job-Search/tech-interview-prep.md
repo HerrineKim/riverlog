@@ -5,7 +5,7 @@ summary: "개발자 기술 면접은 코딩, 시스템 디자인, 객체 지향 
 tags: ["career", "interview", "job-search", "architecture", "algorithm"]
 source: other
 date: "2026-11-25"
-sources: ["https://bytebytego.com/guides/how-to-ace-system-design-interviews-like-a-boss", "https://gyoogle.dev/blog/", "https://bytebytego.com/guides/my-recommended-materials-for-cracking-your-next-technical-interview", "https://jeinalog.tistory.com/30", "https://github.com/donnemartin/system-design-primer", "https://www.techinterviewhandbook.org/software-engineering-interview-guide/", "https://www.techinterviewhandbook.org/coding-interview-prep/", "https://www.techinterviewhandbook.org/coding-interview-study-plan/", "https://www.techinterviewhandbook.org/coding-interview-cheatsheet/", "https://www.techinterviewhandbook.org/best-practice-questions/", "https://www.techinterviewhandbook.org/programming-languages-for-coding-interviews/", "https://www.techinterviewhandbook.org/interview-formats-top-companies/", "https://www.techinterviewhandbook.org/mock-interviews/", "https://www.techinterviewhandbook.org/landscape/", "https://www.techinterviewhandbook.org/system-design/", "https://grokkingtechinterview.com/the-complete-guide-to-the-system-design-interview-in-2022-e2d30fe22448", "https://www.reddit.com/r/ExperiencedDevs/comments/q4xj42/best_way_to_learnpracticeprepare_for_system/", "https://github.com/karanpratapsingh/system-design", "https://designed-to-scale.vercel.app/", "https://www.reddit.com/r/cscareerquestions/comments/1jov24/heres_how_to_prepare_for_tech_interviews/"]
+sources: ["https://sites.google.com/site/steveyegge2/five-essential-phone-screen-questions", "https://bytebytego.com/guides/how-to-ace-system-design-interviews-like-a-boss", "https://gyoogle.dev/blog/", "https://bytebytego.com/guides/my-recommended-materials-for-cracking-your-next-technical-interview", "https://jeinalog.tistory.com/30", "https://github.com/donnemartin/system-design-primer", "https://www.techinterviewhandbook.org/software-engineering-interview-guide/", "https://www.techinterviewhandbook.org/coding-interview-prep/", "https://www.techinterviewhandbook.org/coding-interview-study-plan/", "https://www.techinterviewhandbook.org/coding-interview-cheatsheet/", "https://www.techinterviewhandbook.org/best-practice-questions/", "https://www.techinterviewhandbook.org/programming-languages-for-coding-interviews/", "https://www.techinterviewhandbook.org/interview-formats-top-companies/", "https://www.techinterviewhandbook.org/mock-interviews/", "https://www.techinterviewhandbook.org/landscape/", "https://www.techinterviewhandbook.org/system-design/", "https://grokkingtechinterview.com/the-complete-guide-to-the-system-design-interview-in-2022-e2d30fe22448", "https://www.reddit.com/r/ExperiencedDevs/comments/q4xj42/best_way_to_learnpracticeprepare_for_system/", "https://github.com/karanpratapsingh/system-design", "https://designed-to-scale.vercel.app/", "https://www.reddit.com/r/cscareerquestions/comments/1jov24/heres_how_to_prepare_for_tech_interviews/"]
 ---
 
 > ByteByteGo의 System Design 101 가이드 「[How to Ace System Design Interviews](https://bytebytego.com/guides/how-to-ace-system-design-interviews-like-a-boss)」, 「[Recommended Materials for Technical Interviews](https://bytebytego.com/guides/my-recommended-materials-for-cracking-your-next-technical-interview)」를 바탕으로 재구성한 노트다.
@@ -263,6 +263,18 @@ flowchart TB
 - [블록체인 개발자 면접 오픈북](https://hamait.tistory.com/1054): 블록체인(비트코인·이더리움·하이퍼레저), 합의 알고리즘, 분산 시스템, 암호학, 언어별 심화 질문 목록.
 - [데이터 사이언스 인터뷰 질문 모음집](https://zzsza.github.io/data/2018/02/17/datascience-interivew-questions/): 통계·수학, 분석 일반, 머신러닝·딥러닝, 추천 시스템, DB, 시각화, 분산 처리, 개인정보까지 데이터 직군 면접 질문을 분야별로 모은 목록.
 - [서로 성장하는 기술 면접 만들기](https://hiddenest.dev/good-tech-interview): 면접관 입장에서 평가 기준과 과제를 설계하는 과정을 다룬 시리즈.
+
+## 전화 면접 전 다섯 가지 연습
+
+Steve Yegge가 제시한 다섯 영역을 다음 문제로 연습할 수 있다.
+
+1. 짧은 함수를 작성하고 빈 입력에서 결과를 확인한다.
+2. 주차장 요금 계산을 객체로 설계하고 할인 정책이 바뀔 때 수정할 곳을 짚는다.
+3. 로그에서 오류가 난 줄만 골라 상태 코드별 건수를 집계한다.
+4. 목록과 해시 테이블에서 특정 값을 찾는 비용을 비교한다.
+5. 정수의 특정 비트가 켜졌는지 마스크로 확인한다.
+
+[전화 면접에서 확인할 다섯 영역](https://sites.google.com/site/steveyegge2/five-essential-phone-screen-questions)
 
 ## 정리
 

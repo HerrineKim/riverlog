@@ -5,7 +5,7 @@ summary: "JavaScript가 바이트를 다루는 층위를 정리한다. 메모리
 tags: ["javascript", "browser", "binary", "file", "frontend"]
 source: other
 date: "2026-10-17"
-sources: ["https://ko.javascript.info/arraybuffer-binary-arrays", "https://ko.javascript.info/text-decoder", "https://ko.javascript.info/blob", "https://ko.javascript.info/file", "https://developer.mozilla.org/en-US/docs/Web/API/Blob", "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/ArrayBuffer", "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Uint8Array/toBase64"]
+sources: ["https://kunststube.net/encoding/", "https://ko.javascript.info/arraybuffer-binary-arrays", "https://ko.javascript.info/text-decoder", "https://ko.javascript.info/blob", "https://ko.javascript.info/file", "https://developer.mozilla.org/en-US/docs/Web/API/Blob", "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/ArrayBuffer", "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Uint8Array/toBase64"]
 ---
 
 > javascript.info(모던 JavaScript 튜토리얼)의 「ArrayBuffer와 이진 배열」, 「TextDecoder와 TextEncoder」, 「Blob」, 「File과 FileReader」 글을 바탕으로, 최신 API는 MDN으로 확인해 재구성한 노트다.
@@ -193,6 +193,12 @@ const blob = await new Promise((r) => canvas.toBlob(r, 'image/webp', 0.8)) // (�
 ```
 
 페이지 화면을 이미지로 만드는 라이브러리(html2canvas 등)도 DOM을 캔버스에 다시 그린 뒤 같은 방법으로 Blob을 얻는다.
+
+## 문자 수와 바이트 수를 구분하는 법
+
+자바스크립트에서 `"한"`의 길이는 UTF-16 코드 단위로 1이다. 같은 글자를 UTF-8로 인코딩하면 3바이트다. 서버가 UTF-8 기준으로 입력 크기를 제한한다면 `new TextEncoder().encode(text).byteLength`로 전송할 크기를 잰다. JSON 전체에 제한이 있다면 직렬화한 문자열을 측정한다.
+
+[문자 집합과 인코딩 해설](https://kunststube.net/encoding/)
 
 ## 정리
 

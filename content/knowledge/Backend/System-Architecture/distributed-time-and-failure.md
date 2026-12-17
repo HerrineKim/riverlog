@@ -5,7 +5,7 @@ summary: "분산 시스템이 어려운 이유는 메시지가 늦게 오고(비
 tags: ["backend", "architecture", "distributed-system", "network", "database"]
 source: other
 date: "2026-10-31"
-sources: ["https://web.archive.org/web/2020/https://pages.cs.wisc.edu/~zuyu/files/fallacies.pdf", "https://www.cs.cornell.edu/projects/ladis2009/talks/dean-keynote-ladis2009.pdf", "https://www.microsoft.com/en-us/research/publication/time-clocks-ordering-events-distributed-system/", "https://queue.acm.org/detail.cfm?id=2745385", "https://aphyr.com/tags/jepsen", "https://raft.github.io/raft.pdf", "https://lamport.azurewebsites.net/pubs/byz.pdf", "https://github.com/fru1tworld/cs-basic/blob/main/interview/etc/system_design.md", "https://lamport.azurewebsites.net/pubs/paxos-simple.pdf", "http://snarfed.org/transactions_across_datacenters_io.html"]
+sources: ["https://static.googleusercontent.com/media/research.google.com/en//archive/spanner-osdi2012.pdf", "https://web.archive.org/web/2020/https://pages.cs.wisc.edu/~zuyu/files/fallacies.pdf", "https://www.cs.cornell.edu/projects/ladis2009/talks/dean-keynote-ladis2009.pdf", "https://www.microsoft.com/en-us/research/publication/time-clocks-ordering-events-distributed-system/", "https://queue.acm.org/detail.cfm?id=2745385", "https://aphyr.com/tags/jepsen", "https://raft.github.io/raft.pdf", "https://lamport.azurewebsites.net/pubs/byz.pdf", "https://github.com/fru1tworld/cs-basic/blob/main/interview/etc/system_design.md", "https://lamport.azurewebsites.net/pubs/paxos-simple.pdf", "http://snarfed.org/transactions_across_datacenters_io.html"]
 ---
 
 > Arnon Rotem-Gal-Oz의 「[Fallacies of Distributed Computing Explained](https://web.archive.org/web/2020/https://pages.cs.wisc.edu/~zuyu/files/fallacies.pdf)」, Jeff Dean의 LADIS 2009 기조연설 「[Designs, Lessons and Advice from Building Large Distributed Systems](https://www.cs.cornell.edu/projects/ladis2009/talks/dean-keynote-ladis2009.pdf)」, Leslie Lamport의 논문 「[Time, Clocks, and the Ordering of Events in a Distributed System](https://www.microsoft.com/en-us/research/publication/time-clocks-ordering-events-distributed-system/)」(1978), Justin Sheehy의 「[There is No Now](https://queue.acm.org/detail.cfm?id=2745385)」(ACM Queue, 2015)를 바탕으로 재구성한 노트다. 일관성 모델, 비잔티움 장애, Raft는 「fru1tworld/cs-basic 모의 면접 질문 목록」이 묻는 개념을 Diego Ongaro·John Ousterhout의 「[In Search of an Understandable Consensus Algorithm](https://raft.github.io/raft.pdf)」(2014), Lamport·Shostak·Pease의 「[The Byzantine Generals Problem](https://lamport.azurewebsites.net/pubs/byz.pdf)」(1982)로 채웠다. Paxos는 Leslie Lamport의 「[Paxos Made Simple](https://lamport.azurewebsites.net/pubs/paxos-simple.pdf)」(2001)로, 복제 방식별 일관성·지연 비교는 Ryan Barrett의 「[Transactions Across Datacenters](http://snarfed.org/transactions_across_datacenters_io.html)」(Google I/O 2009)로 보강했다.
@@ -293,6 +293,12 @@ sequenceDiagram
 
 - 클러스터 관리(리더 선출, 멤버십)를 직접 만든 조율 코드로 풀지 않는다. 검증된 합의 구현(etcd, ZooKeeper)을 쓴다.
 - 실제 데이터베이스가 분할 상황에서 약속한 일관성을 지키는지는 **Jepsen**처럼 네트워크를 일부러 끊고 이력을 검증하는 테스트로 확인한다. 이런 분석([aphyr.com의 Jepsen 글 모음](https://aphyr.com/tags/jepsen))에서 여러 DB가 문서에 적힌 보장을 어긴 사례가 드러났다.
+
+## Spanner의 커밋 대기
+
+TrueTime은 현재 시각이 속하는 구간을 돌려준다. Spanner에서 쓰기 트랜잭션의 코디네이터는 커밋 시각을 정한 뒤 그 시각이 확실히 과거가 될 때까지 기다린다. 구간의 하한이 커밋 시각을 넘어야 이 조건을 만족한다. 덕분에 앞선 쓰기의 완료를 보고 시작한 트랜잭션에는 그보다 뒤의 시각을 부여할 수 있다.
+
+[Spanner 논문 4.1.2절](https://static.googleusercontent.com/media/research.google.com/en//archive/spanner-osdi2012.pdf)
 
 ## 정리
 
