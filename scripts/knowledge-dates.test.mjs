@@ -3,12 +3,12 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import test from "node:test";
+import { onTestFinished, test } from "vitest";
 import { fileURLToPath } from "node:url";
 
-test("a new Hangul note keeps its disk spelling for stat and its NFC key in the index", (t) => {
+test("a new Hangul note keeps its disk spelling for stat and its NFC key in the index", () => {
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "knowledge-dates-"));
-  t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
+  onTestFinished(() => fs.rmSync(cwd, { recursive: true, force: true }));
   execFileSync("git", ["init", "-q"], { cwd });
   execFileSync("git", ["-c", "user.name=Test", "-c", "user.email=test@example.org", "commit", "--allow-empty", "-qm", "init"], { cwd });
   const dir = path.join(cwd, "content/knowledge");
