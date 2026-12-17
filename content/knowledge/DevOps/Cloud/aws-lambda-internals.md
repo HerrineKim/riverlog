@@ -5,7 +5,7 @@ summary: "서버리스 함수 서비스 Lambda가 요청을 처리하는 과정�
 tags: ["aws", "cloud", "devops", "performance", "infra"]
 source: other
 date: "2026-10-21"
-sources: ["https://bytebytego.com/guides/how-does-aws-lambda-work-behind-the-scenes", "https://bytebytego.com/guides/what-makes-aws-lambda-so-fast", "https://firecracker-microvm.github.io/", "https://docs.aws.amazon.com/lambda/latest/dg/snapstart.html"]
+sources: ["https://www.usenix.org/system/files/nsdi20-paper-agache.pdf", "https://bytebytego.com/guides/how-does-aws-lambda-work-behind-the-scenes", "https://bytebytego.com/guides/what-makes-aws-lambda-so-fast", "https://firecracker-microvm.github.io/", "https://docs.aws.amazon.com/lambda/latest/dg/snapstart.html"]
 ---
 
 > ByteByteGo의 System Design 101 가이드 「[How AWS Lambda Works Behind the Scenes](https://bytebytego.com/guides/how-does-aws-lambda-work-behind-the-scenes)」, 「[What makes AWS Lambda so fast?](https://bytebytego.com/guides/what-makes-aws-lambda-so-fast)」를 바탕으로, [Firecracker](https://firecracker-microvm.github.io/)와 [Lambda SnapStart](https://docs.aws.amazon.com/lambda/latest/dg/snapstart.html) 공식 문서로 확인해 재구성한 노트다.
@@ -93,6 +93,12 @@ flowchart TB
 **SnapStart**는 함수 버전을 배포할 때 초기화를 미리 한 번 끝내고, 그 실행 환경의 메모리·디스크 상태를 Firecracker 스냅숏으로 저장한다. 이후 새 실행 환경이 필요하면 초기화를 다시 하지 않고 스냅숏에서 복원한다. Java에서 시작해 Python과 .NET으로 지원이 넓어졌다.
 
 스냅숏에서 복원하면 여러 실행 환경이 같은 메모리 상태로 시작하므로, 초기화 때 만든 난수 시드나 고유 ID, 네트워크 연결은 복원 뒤에 다시 만들어야 한다.
+
+## Firecracker의 격리 단위
+
+Firecracker는 KVM으로 마이크로VM을 실행한다. 같은 호스트의 컨테이너가 커널을 공유하는 것과 달리 마이크로VM마다 게스트 커널이 있다. 시작 비용을 줄이는 방법 중 하나는 가상 장치의 종류를 줄이는 것이다. 논문의 부팅 시간을 Lambda 함수의 콜드 스타트 시간과 비교할 때는 런타임 초기화와 사용자 코드 로딩이 측정에 들어갔는지 먼저 확인한다.
+
+[Firecracker 설계와 성능 측정 논문](https://www.usenix.org/system/files/nsdi20-paper-agache.pdf)
 
 ## 정리
 

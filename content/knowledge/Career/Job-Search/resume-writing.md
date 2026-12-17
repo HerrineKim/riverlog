@@ -5,7 +5,7 @@ summary: "외국계 취업용 레주메를 한 장으로, 성과 중심으로 �
 tags: ["career", "job-search", "resume", "english", "dx", "email"]
 source: other
 date: "2026-11-20"
-sources: ["https://80000coding.notion.site/5b68b7d847f24fdbb1afd14be9041dc9", "https://taegon.kim/blog/developer-resume-checklist/", "https://www.resume.guide/ko/intro", "https://www.techinterviewhandbook.org/resume/", "https://motorsh.wordpress.com/2009/01/13/give-your-resume-a-face-lift-from-lifeclever/"]
+sources: ["https://yozm.wishket.com/magazine/detail/2648/", "https://80000coding.notion.site/5b68b7d847f24fdbb1afd14be9041dc9", "https://taegon.kim/blog/developer-resume-checklist/", "https://www.resume.guide/ko/intro", "https://www.techinterviewhandbook.org/resume/", "https://motorsh.wordpress.com/2009/01/13/give-your-resume-a-face-lift-from-lifeclever/"]
 ---
 
 > 마차카피(matchacopy)와 Flitto의 웨비나 「합격하는 레주메 & 커버레터의 모든 것」을 바탕으로 재구성한 노트다. 「개발자 이력서에 공통으로 통하는 원칙」은 팔만코딩경(42Seoul 커뮤니티 위키)의 「[목요특강] Interviewees are from Mars, Interviewers are from Venus」 강연 정리로 보강했고, 「제출 전 감점 체크」는 김태곤의 「[개발자 이력서, 사소한 체크리스트](https://taegon.kim/blog/developer-resume-checklist/)」(2023.08)로, 「미국 레주메 섹션별 요령」은 resume.guide의 「[미국 개발자 Resume 작성 가이드](https://www.resume.guide/ko/intro)」 공개 파트로 보강했다. ATS 서식, Summary 헤드라인, 연락처, 키워드 최적화, 커버레터 원칙은 Tech Interview Handbook의 「[Practical guide to writing FAANG-ready software engineer resumes](https://www.techinterviewhandbook.org/resume/)」로 보강했다.
@@ -388,3 +388,9 @@ DX/플랫폼 성격의 프론트엔드 포지션 공고가 자주 묻는 경험�
 - [ ] 경력 공백에 한 줄 설명이 있는가?
 
 관련 노트: [[us-hiring-process|미국 개발자 채용 프로세스와 ATS]], [[interview-attitude|면접 잘 보는 법]], [[behavioral-interview-questions|인성 면접 준비]], [[cover-letter-writing|자기소개서와 포트폴리오 쓰는 법]]
+
+## 국내 채용에 제출하기 전 읽어 보는 법
+
+지원자가 강조하고 싶은 역량을 한 문장으로 적어 둔다. 이력서를 처음 보는 사람에게 첫 쪽만 보여 주고 어떤 문제를 맡길 수 있을지 물어본다. 두 답이 다르면 경력 항목의 순서를 바꾸거나, 팀의 성과에서 내가 내린 결정과 그 근거를 분리해 쓴다.
+
+[요즘IT의 개발자 이력서 작성 글](https://yozm.wishket.com/magazine/detail/2648/)
