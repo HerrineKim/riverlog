@@ -5,7 +5,7 @@ summary: "AI 코딩 에이전트로 프로덕션 코드를 다룰 때의 실무 
 tags: ["ai", "llm", "claude-code", "agentic-coding", "testing"]
 source: mixed
 date: "2026-11-22"
-sources: ["https://diwank.space/field-notes-from-shipping-real-code-with-claude"]
+sources: ["https://diwank.space/field-notes-from-shipping-real-code-with-claude", "https://github.com/djjproject/a11ymcp"]
 ---
 
 > Diwank Singh의 글 「[Field Notes From Shipping Real Code With Claude](https://diwank.space/field-notes-from-shipping-real-code-with-claude)」(2025.06)를 바탕으로 재구성한 노트다.
@@ -185,6 +185,14 @@ GET /users/{id}에 Redis 캐시 추가.
 | SNS·커뮤니티·메신저 계정의 글쓰기 권한 (댓글 봇, 개인 비서형 에이전트) | 테스트 중 의도하지 않은 글·댓글이 실제 공개 채널에 올라가 내 이름으로 남는다 | 본인 메인 계정이 아닌 **테스트 전용 계정이나 비공개·샌드박스 채널**에서 먼저 검증한다. 실제 계정에 붙일 때는 쓸 수 있는 채널과 동작(초안만 만들기, 승인 후 게시)을 좁혀 둔다 |
 | 저장소 전체와 배포 권한 | 작업용 가이드 문서·임시 파일까지 함께 커밋·배포한다 | 배포 산출물에 무엇이 들어가는지 사람이 확인하고, `.gitignore`·배포 대상 목록을 명시한다 |
 | 서버 접근과 함께 맡긴 취약점 점검·PoC 작성 | 「가능하다」는 분석에서 멈추지 않고 직접 검증한다. 쓰기 취약점을 확인하려고 실제 서버에 파일을 올려 두고 끝내기도 한다 | 대상 호스트·경로, 허용 행위(읽기 전용, 비파괴), PoC 실행 여부를 프롬프트에 명시한다. 운영 서버나 남의 서버에는 돌리지 않고 격리된 복제 환경에서만 한다. 끝난 뒤 남은 파일·계정·프로세스가 없는지 점검한다 |
+
+### Android 앱 자동화
+
+> [A11yMCP 저장소](https://github.com/djjproject/a11ymcp)의 기기 제어 방식과 권한을 참고했다.
+
+A11yMCP는 Android 기기에서 실행하는 MCP 서버다. 접근성 서비스로 화면을 조작하고 알림 접근 권한으로 알림을 읽을 수 있다. **화면 조작과 알림 읽기는 따로 허용한다.** 테스트 앱만 열어도 다른 앱의 알림에는 인증 코드가 들어올 수 있다.
+
+금융 앱과 개인 계정이 없는 테스트 기기에 가상 연락처와 예시 사진만 넣는다. 연락처 수정처럼 데이터를 바꾸는 작업은 실행 전후 목록을 대조해 대상 밖의 항목도 바뀌었는지 확인한다.
 
 AI에 기대어 일하다 보면 작업 폴더가 어디에 클론됐는지, 결과물에 무엇이 포함됐는지 모르는 채로 진행하기 쉽다. **에이전트가 만든 결과의 범위와 위치는 사람이 설명할 수 있어야 한다.**
 
