@@ -5,10 +5,12 @@ summary: "LLM을 수억 명에게 서비스할 때 병목은 연산보다 GPU �
 tags: ["ai", "llm", "deep-learning", "architecture", "performance"]
 source: other
 date: "2026-12-02"
-sources: ["https://blog.pragmaticengineer.com/how-does-chatgpt-work/", "https://newsletter.pragmaticengineer.com/p/scaling-chatgpt", "https://docs.vllm.ai/en/latest/design/paged_attention.html", "https://inferencex.semianalysis.com/chips/b200-vs-h200", "https://whchoi98.github.io/docs/techblog/aiml/llm-serving-four-types-of-caching/"]
+sources: ["https://blog.pragmaticengineer.com/how-does-chatgpt-work/", "https://newsletter.pragmaticengineer.com/p/scaling-chatgpt", "https://docs.vllm.ai/en/latest/design/paged_attention.html", "https://inferencex.semianalysis.com/chips/b200-vs-h200", "https://whchoi98.github.io/docs/techblog/aiml/llm-serving-four-types-of-caching/", "https://docs.vllm.ai/en/v0.32.0/serving/data_parallel_deployment/"]
 ---
 
 > Gergely Orosz가 OpenAI Applied 엔지니어링을 이끈 Evan Morikawa를 인터뷰한 「[How does ChatGPT work? As explained by the ChatGPT team](https://blog.pragmaticengineer.com/how-does-chatgpt-work/)」(2024.04)와 그 긴 판 「[Scaling ChatGPT: Five Real-World Engineering Challenges](https://newsletter.pragmaticengineer.com/p/scaling-chatgpt)」(2024.02)를 바탕으로, 서빙 기법과 GPU 사양은 2026년 기준으로 확인해 재구성한 노트다. 캐시 네 겹은 「hyunjun의 bookmarks」에서 고른 Woo Hyung Choi의 「[LLM 서빙의 캐시 4가지](https://whchoi98.github.io/docs/techblog/aiml/llm-serving-four-types-of-caching/)」(2026-11-27)로 보강했다.
+
+> [vLLM의 Data Parallel Deployment](https://docs.vllm.ai/en/v0.32.0/serving/data_parallel_deployment/)를 참고했다.
 
 ## 답 하나가 나오기까지
 
@@ -98,8 +100,16 @@ GPU가 일하는 속도는 두 가지 중 느린 쪽에 묶인다. 연산 장치
 흔히 보는 GPU 사용률은 GPU가 무언가 하고 있었는지만 알려 준다. 산술 강도를 채웠는지, KV 캐시가 바닥나고 있는지는 말해 주지 않는다. 사용률이 높아도 메모리를 기다리며 놀고 있을 수 있다.
 
 - **배치 크기**와 **KV 캐시 사용률**을 주 지표로 삼는다.
-- 그 밖의 병목으로 메모리 대역폭, GPU 사이와 노드 사이의 네트워크 대역폭이 있다. GPU는 노드당 8개씩 묶고, 노드 안은 NVLink, 노드 사이는 InfiniBand로 잇는다.
+- 그 밖의 병목으로 메모리 대역폭, GPU 사이와 노드 사이의 네트워크 대역폭이 있다. 노드 안에서는 NVLink, 노드 사이에서는 InfiniBand로 연결하는 구성이 한 예다.
 - 병목은 작업에 따라 옮겨 간다. 긴 글을 요약하는 요청(입력이 김)과 긴 글을 쓰는 요청(출력이 김)은 시스템에 주는 부담이 다르다.
+
+### 여러 GPU에 추론 요청을 나누는 법
+
+**데이터 병렬 추론**은 모델을 여러 벌 띄우고 각 복제본에 서로 다른 요청을 보낸다. 모델 가중치와 KV 캐시가 GPU 한 장에 들어가면 GPU마다 독립된 추론 서버를 띄울 수 있다. 복제본을 늘려도 요청 하나에 쓸 수 있는 메모리는 늘지 않는다.
+
+모델 한 벌이 한 장에 들어가지 않으면 추론 엔진이 텐서 병렬 처리를 지원하는지 확인한다. 여러 GPU가 한 층의 계산을 나눠 맡고 중간 결과를 주고받으므로 GPU 간 통신 속도가 응답 시간에 영향을 준다.
+
+로컬 서버의 운영비를 비교할 때는 같은 요청 묶음을 처리하는 동안 서버 전체의 소비 전력과 처리 시간을 잰다. 평균 전력(kW)에 가동 시간(h)을 곱하면 전력 사용량(kWh)이 나온다. 별도 냉방 장치의 전력도 따로 계산한다.
 
 ## GPU가 있는 곳으로 간다
 
