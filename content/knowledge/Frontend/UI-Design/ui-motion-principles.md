@@ -116,7 +116,7 @@ X가 천천히 출발할 때 Y는 빠르게 솟아, 합친 궤적이 호를 그�
 
 네이티브 [[popover-anchor-positioning|팝오버와 앵커 위치 지정]]에는 이런 자동 변수가 없다. `position-area`로 정한 방향에 맞춰 `transform-origin`을 직접 쓴다. `@position-try`의 대안 위치로 뒤집혀도 원점은 따라가지 않는다. `@position-try` 안에는 앵커·위치·인셋·여백·크기·자기 정렬 속성만 쓸 수 있고 `transform-origin`은 넣을 수 없기 때문이다(CSSWG에 허용 제안 #12169가 올라와 있다). 뒤집힐 수 있는 팝오버는 JS로 실제 방향을 읽어 원점을 바꾸거나, 방향이 없는 페이드로 대신한다.
 
-이미 만든 앱을 한꺼번에 고칠 때는 코딩 에이전트에 "Make all trigger-based UI elements in this app animate from their trigger, not their center."처럼 한 줄로 지시해 트리거 기반 요소 전체를 점검하게 할 수 있다.
+이미 만든 앱을 한꺼번에 고칠 때는 코딩 에이전트에 "Make all trigger-based UI elements in this app animate from their trigger, not their center."처럼 한 줄로 지시하면 트리거 기반 요소 전체를 점검하게 할 수 있다.
 
 ## 안무: 여러 요소를 함께 움직이기
 
