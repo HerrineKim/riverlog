@@ -5,7 +5,7 @@ summary: "꾸준히 하나는 굴리기, 내 불편에서 아이디어 찾기, �
 tags: ["career", "growth", "productivity", "side-project"]
 source: other
 date: "2026-12-14"
-sources: ["https://velog.io/@chris/10-tips-for-starting-and-creating-side-projects", "https://www.youtube.com/watch?v=eCAj3mWFpNM", "https://webactually.com/2015/04/17/%ed%95%9c%ea%b3%84%ec%97%90%ec%84%9c-%ec%9d%b4%ec%96%b4%ec%a7%84-%eb%82%98%ec%9d%98-%ec%95%b1%ec%8a%a4%ed%86%a0%ec%96%b4-%ec%84%b1%ea%b3%b5%ea%b3%bc-%ec%8b%a4%ed%8c%a8-%ec%9d%b4%ec%95%bc%ea%b8%b0/", "https://drive.google.com/file/d/1h99VB5Ra5nn78ZpcXzvN8HyJbSmcX-Qn/view", "https://techblog.woowahan.com/2590/", "https://wormwlrm.github.io/2019/10/13/Kwakcheolyong-Image-Creator-Development-Story.html", "https://wormwlrm.github.io/2022/05/07/Bamboo-Forest-Slack-App.html", "https://cho.sh/ko/w/5ADC58", "https://api.slack.com/interactivity/handling", "https://support.google.com/adsense/answer/9724?hl=ko", "https://support.google.com/adsense/answer/76228?hl=ko"]
+sources: ["https://velog.io/@chris/10-tips-for-starting-and-creating-side-projects", "https://www.youtube.com/watch?v=eCAj3mWFpNM", "https://webactually.com/2015/04/17/%ed%95%9c%ea%b3%84%ec%97%90%ec%84%9c-%ec%9d%b4%ec%96%b4%ec%a7%84-%eb%82%98%ec%9d%98-%ec%95%b1%ec%8a%a4%ed%86%a0%ec%96%b4-%ec%84%b1%ea%b3%b5%ea%b3%bc-%ec%8b%a4%ed%8c%a8-%ec%9d%b4%ec%95%bc%ea%b8%b0/", "https://drive.google.com/file/d/1h99VB5Ra5nn78ZpcXzvN8HyJbSmcX-Qn/view", "https://techblog.woowahan.com/2590/", "https://wormwlrm.github.io/2019/10/13/Kwakcheolyong-Image-Creator-Development-Story.html", "https://wormwlrm.github.io/2022/05/07/Bamboo-Forest-Slack-App.html", "https://cho.sh/ko/w/5ADC58", "https://api.slack.com/interactivity/handling", "https://support.google.com/adsense/answer/9724?hl=ko", "https://support.google.com/adsense/answer/76228?hl=ko", "https://support.google.com/admob/answer/6195019?hl=en"]
 ---
 
 > Chris Yang의 「[당신의 사이드 프로젝트를 위한 10가지 팁](https://velog.io/@chris/10-tips-for-starting-and-creating-side-projects)」(2019.08)을 바탕으로 재구성한 노트다. 원 자료는 Traversy Media의 영상 「[10 Tips For Starting & Creating Side Projects](https://www.youtube.com/watch?v=eCAj3mWFpNM)」다. 출시 이후의 원칙은 웹액츄얼리가 번역한 「한계에서 이어진 나의 앱스토어 성공과 실패 이야기」(2015.04)를 바탕으로 덧붙였다.
@@ -13,6 +13,8 @@ sources: ["https://velog.io/@chris/10-tips-for-starting-and-creating-side-projec
 > 「팔 것인가, 무료로 낼 것인가」의 애드센스 기준은 Google 애드센스 고객센터의 「[애드센스 자격 요건](https://support.google.com/adsense/answer/9724?hl=ko)」과 「[애드센스 계정 설정 완료하기](https://support.google.com/adsense/answer/76228?hl=ko)」로 확인했다.
 > 「만들기에서 운영하기로」는 강대명의 발표 자료 「좋은 개발자가 되기 위해서, 대학생 때 알면 좋은 것들」(GREEDYCON)을 바탕으로 더했다.
 > 업무에서 얻기 어려운 경험, 「빨리 내고 관찰한다」, 「이름과 상표를 먼저 점검한다」는 「[프로젝트가 장난이야?!](https://techblog.woowahan.com/2590/)」, 「[곽철용 짤 생성기, 이렇게 만들어졌습니다](https://wormwlrm.github.io/2019/10/13/Kwakcheolyong-Image-Creator-Development-Story.html)」(2019.10), 「[임금님 귀는 당나귀 귀! 대나무숲 슬랙 앱 만들기](https://wormwlrm.github.io/2022/05/07/Bamboo-Forest-Slack-App.html)」(2022.05), 「[마이크로소프트에게 내용증명 받고 23만 유저 앱 삭제한 건에 대하여](https://cho.sh/ko/w/5ADC58)」를 바탕으로 보강했다.
+
+> [Google AdMob의 Google Play 정책 위반 앱 처리 절차](https://support.google.com/admob/answer/6195019?hl=en)를 참고했다.
 
 ## 사이드 프로젝트가 필요한 이유
 
@@ -119,6 +121,12 @@ flowchart TB
 | 심사 기간 | 대개 며칠, 길면 2~4주 |
 | 그 밖 | 광고를 내기 전에 개인정보처리방침을 준비한다. 지급을 받으려면 신분증 본인 인증을 요구받을 수 있다 |
 
+### Google Play에서 앱이 삭제되면 광고도 확인한다
+
+Google Play가 정책 위반으로 앱을 삭제하면 AdMob은 **해당 앱의 광고 게재**를 제한한다. AdMob 정책 센터에서 앱별 위반 내역을 확인한다. 위반 사항을 고친 뒤 Play Console 고객센터에서 이의를 신청한다. Google은 통지 메일에 보낸 답장을 심사하지 않는다.
+
+Google Play가 앱을 복구하면 해당 정책에 따른 제한이 풀린다. 다른 위반이 없으면 광고 게재도 자동으로 재개된다.
+
 ### 이름과 상표를 먼저 점검한다
 
 - **남의 브랜드명·로고를 앱 이름이나 아이콘에 넣지 않는다.** 「OO용 클라이언트」처럼 원 브랜드를 그대로 쓰면 출처 혼동을 이유로 상표권자의 경고를 받을 수 있다.
@@ -139,7 +147,11 @@ flowchart TB
 - 취업규칙의 겸업·영리 활동 조항을 먼저 읽는다. 업종에 따라 아예 금지하는 겸업도 있다(예: 회사 사업과 겹치거나 이해 충돌이 생기는 사업).
 - 할 생각이면 인사팀에 알리고 승인을 받아 둔다. 외부에 이름이 알려질 활동이면 홍보 부서와도 맞춘다.
 - 사전 승인이 필요하면 허용된 업무 범위와 기간을 서면으로 남긴다.
-- 회사 장비·근무 시간·업무 중 알게 된 정보를 쓰지 않는다. 결과물의 권리 다툼으로 번질 수 있다.
+- 회사 계정·장비·근무 시간·업무 중 알게 된 정보를 쓰지 않는다. 결과물의 권리 다툼으로 번질 수 있다.
+
+### 이직할 때 공개 범위를 정한다
+
+포트폴리오에는 지원 직무와 관련된 문제를 골라 맡은 역할과 해결 결과를 적는다. 서비스 주소나 운영 노하우를 공개하기 어렵다면 면접에서 기술적 판단을 설명한다. 예를 들어 유료 앱의 매출을 밝히지 않고도 결제 재시도 때 중복 주문을 어떻게 막고 검증했는지 설명할 수 있다.
 
 ## AI 도구와 사이드 프로젝트
 
