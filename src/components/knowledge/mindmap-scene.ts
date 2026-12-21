@@ -279,7 +279,7 @@ export class MindMapScene {
     this.resize();
   }
 
-  // ---- public API --------------------------------------------------------------------------
+  // Public API
 
   setStyle(style: Style) {
     const themeChanged = this.style?.dark !== style.dark;
@@ -298,7 +298,6 @@ export class MindMapScene {
       this.points.material.needsUpdate = true;
     }
 
-    // Node colors
     const rgba = this.points.geometry.getAttribute("rgba") as THREE.BufferAttribute;
     const col = new THREE.Color();
     this.nodes.forEach((n, i) => {
@@ -335,7 +334,6 @@ export class MindMapScene {
     });
     lc.needsUpdate = true;
 
-    // Label look
     this.nodes.forEach((n, i) => {
       const s = this.labels[i];
       const lit = style.isLit(n.id);
@@ -408,7 +406,7 @@ export class MindMapScene {
     this.labelLayer.remove();
   }
 
-  // ---- internals ---------------------------------------------------------------------------
+  // Internals
 
   /** Unit vector from the orbit target to the camera. */
   private viewDir() {

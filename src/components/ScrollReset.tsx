@@ -38,10 +38,8 @@ function scrollToY(top: number) {
 }
 
 /**
- * Next.js keeps the scroll position when the next page is "visible", which every long page is, so a menu
- * click mid-scroll kept the old offset (clamped to the bottom on shorter pages), and Chrome's scroll anchoring
- * pinned dictionary entries to the comments block they share. Every new pathname starts at the top unless it
- * has a #hash; back/forward returns to where that page was left; query-only changes (filters, search) keep their place.
+ * Next.js and Chrome's scroll anchoring otherwise keep the old offset, so every new pathname starts at the top
+ * unless it has a #hash. Back/forward restores the saved position; query-only changes (filters, search) keep it.
  */
 export default function ScrollReset() {
   const pathname = usePathname();

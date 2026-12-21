@@ -99,9 +99,9 @@ function textOf(node: ElementContent): string {
 }
 
 /**
- * Gives each table column a content-based minimum width (`--col-min` on its header cell) so narrow screens
- * scroll the table instead of squeezing cells into a few characters per line. Aims for at most ~3 lines per
- * cell, never narrower than the longest word, and caps at 15em; the CSS applies it only on small screens.
+ * Gives each table column a content-based minimum width (`--col-min` on its header cell), so narrow screens
+ * scroll the table instead of squeezing cells. Aims for at most ~3 lines per cell, never narrower than the
+ * longest word, capped at 15em. The CSS applies it only on small screens.
  */
 function rehypeTableWidths() {
   return (tree: HastRoot) => {

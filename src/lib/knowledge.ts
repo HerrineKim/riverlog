@@ -50,7 +50,7 @@ export type KNode = {
   id: string; // slug path joined with "/"
   slug: string[];
   href: string;
-  name: string; // display label
+  name: string;
   category: string; // top-level folder id
   depth: number;
   doc?: KDoc; // a note, or a folder's index note

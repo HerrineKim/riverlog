@@ -19,9 +19,8 @@ function useCurrentHref() {
 }
 
 /**
- * Collapsible tree. Branches on the path to the current page start open, and a closed branch renders
- * none of its children, so every note page doesn't carry 800 hidden links. It reads the current page
- * from the URL because it sits in a layout shared by every note.
+ * Collapsible tree. Branches on the current page's path start open, and closed branches render no children
+ * (otherwise every note page would carry 800 hidden links). It reads the URL because it sits in a layout shared by every note.
  */
 export default function TreeNav({ tree }: { tree: NavNode }) {
   const currentHref = useCurrentHref();

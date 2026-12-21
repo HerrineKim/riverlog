@@ -116,7 +116,7 @@ body {
   color: var(--accent-ink);
 }
 
-/* ---------- Markdown prose ---------- */
+/* Markdown prose */
 .prose-river {
   --tw-prose-body: var(--fg);
   --tw-prose-headings: var(--fg-strong);
@@ -245,7 +245,7 @@ body {
   color: var(--muted);
 }
 
-/* ---------- Portfolio ---------- */
+/* Portfolio */
 /* Each project opens with a heading and a `> one-liner`; the one-liner reads as the section's lead, not a quote */
 .prose-portfolio :where(h2) {
   margin-top: 5rem;
