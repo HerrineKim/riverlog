@@ -1,10 +1,5 @@
 import { isRecord } from "@/lib/guards";
 
-/**
- * The site is built from the repo's markdown, so admin edits are commits: saving a book writes its file
- * through the GitHub contents API, and the push redeploys the site a few minutes later.
- * Needs GITHUB_TOKEN (a fine-grained token with Contents: read and write on this repo).
- */
 const REPO = process.env.GITHUB_REPO ?? "HerrineKim/riverlog";
 const BRANCH = process.env.GITHUB_BRANCH ?? "main";
 
@@ -17,6 +12,9 @@ export class GitHubError extends Error {
   }
 }
 
+/**
+ * Admin edits are commits, so each push redeploys the site a few minutes later. Needs GITHUB_TOKEN with Contents read and write on this repo.
+ */
 async function api(path: string, init: RequestInit = {}, query = "") {
   const token = process.env.GITHUB_TOKEN;
   if (!token) throw new GitHubError("GITHUB_TOKEN이 설정되지 않았습니다.", 500);

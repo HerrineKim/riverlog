@@ -129,9 +129,8 @@ function rehypeTableWidths() {
 const tableLabel = (headers: string, n?: number) => [n ? `표 ${n}` : "표", headers].filter(Boolean).join(": ");
 
 /**
- * Wraps each table in a div that scrolls sideways, so the scrolling box is not the table and the table keeps its role.
- * `data-scroll-label` names the box after the header cells for when it overflows, numbering tables whose headers
- * match (see scroll-regions.ts).
+ * Wraps each table in a sideways-scrolling div so the table keeps its role. `data-scroll-label` names the box from its
+ * headers, numbering tables whose headers match (see scroll-regions.ts).
  */
 function rehypeTableScroll() {
   return (tree: HastRoot) => {
@@ -160,7 +159,7 @@ function rehypeTableScroll() {
 const PLAIN_LANGUAGES = new Set(["plaintext", "text", "txt"]);
 
 /**
- * Names every code block after its language for when it overflows, numbering blocks that share one (see scroll-regions.ts).
+ * Names each code block by its language for when it overflows; blocks that share a language get numbers (see scroll-regions.ts).
  * Runs after rehype-pretty-code sets `data-language`.
  */
 function rehypeCodeScrollLabels() {

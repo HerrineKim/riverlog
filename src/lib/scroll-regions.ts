@@ -25,9 +25,8 @@ export function numberRepeatedLabels(
 }
 
 /**
- * Safari does not put a scroll box in the tab order on its own, so one that overflows becomes a named region there
- * and arrow keys can scroll it. A box that fits leaves the tab order, rather than adding a stop that scrolls nothing,
- * but not while it holds focus: that would drop focus to the body. watchScrollRegions re-syncs it once focus leaves.
+ * Safari leaves scroll boxes out of the tab order, so an overflowing one becomes a named region there and arrow keys can scroll it.
+ * A box that fits leaves the tab order, but not while it holds focus (that would drop focus to the body); watchScrollRegions re-syncs it after.
  */
 export function syncScrollRegion(el: ScrollBox) {
   const label = el.getAttribute("data-scroll-label");

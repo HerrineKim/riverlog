@@ -15,12 +15,12 @@ export type Work = {
   company: string;
   companyEn?: string;
   role: string;
-  period: string; // display text, e.g. "2023.06 – 2026.02"
+  period: string; // display text, e.g. "2023.06 ~ 2026.02"
   start: string; // YYYY-MM, newest first
   end: string; // YYYY-MM; the timeline sizes each company by start → end. "present" in frontmatter means the build month
   location?: string;
   summary: string;
-  about?: string; // what the company does
+  about?: string;
   stack: string[];
   highlights: { value: string; label: string }[];
   cover?: string; // public URL of an image in content/attachments
