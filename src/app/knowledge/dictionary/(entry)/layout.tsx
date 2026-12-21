@@ -7,9 +7,8 @@ import { getKnowledgeTree, KNOWLEDGE_BASE } from "@/lib/knowledge";
 import { toNav } from "@/lib/knowledge-lite";
 
 /**
- * The sidebar tree is the same on every note, so it lives in this layout rather than in each page.
- * Client navigations and prefetches between notes then reuse the layout segment and fetch only the
- * note itself; when the tree was a page prop, it was ~70% of every note's RSC payload.
+ * The sidebar tree is the same on every note, so it lives here: moving between notes fetches only the note.
+ * As a page prop, the tree was ~70% of each note's RSC payload.
  */
 export default function EntryGroupLayout({ children }: { children: ReactNode }) {
   return (
