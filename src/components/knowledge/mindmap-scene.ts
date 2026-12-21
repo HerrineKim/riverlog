@@ -4,10 +4,8 @@ import type { PlacedNode } from "@/lib/graph-layout";
 import type { GraphLink } from "@/lib/knowledge-graph";
 
 /**
- * The whole map is three draw calls: every node in one THREE.Points, every edge in one
- * THREE.LineSegments, labels as plain HTML on top. Positions come pre-settled from the build,
- * a focus or search change only rewrites color buffers, and frames are drawn only while
- * something moves.
+ * Three draw calls for the whole map: nodes in one THREE.Points, edges in one THREE.LineSegments, labels as HTML on top.
+ * Positions are settled at build time, so focus and search only rewrite color buffers, and frames render only while something moves.
  */
 
 export type Style = {
@@ -31,7 +29,6 @@ type Callbacks = {
   onZoom: (z: number) => void;
 };
 
-// Zoom bar maps camera distance on a log scale
 const MIN_DIST = 25;
 const MAX_DIST = 4000;
 const LOG_SPAN = Math.log(MAX_DIST) - Math.log(MIN_DIST);
@@ -40,8 +37,7 @@ const zoomToDist = (z: number) => Math.exp(Math.log(MAX_DIST) - Math.min(1, Math
 
 export const REFERENCE_COLOR = { dark: "#f5c26b", light: "#975a16" } as const; // light value doubles as label text, so ≥4.5:1
 const BG = { dark: "#070a0e", light: "#f3f4f0" } as const;
-// The category palette (lib/knowledge.ts) is pastel, made to glow on black; on a light background
-// those wash out, so light mode swaps each for a deeper tone of the same hue
+// The pastel category palette (lib/knowledge.ts) washes out on light backgrounds, so light mode uses a deeper tone of each hue
 const LIGHT_TONES: Record<string, string> = {
   "#5eead4": "#0d9488",
   "#a78bfa": "#7c3aed",
@@ -253,7 +249,7 @@ export class MindMapScene {
     this.points.renderOrder = 1; // nodes always over edges, whatever the camera angle
     this.scene.add(this.points);
 
-    // Edges; note-to-note links bow outward as curves, pre-tessellated into short segments
+    // Note-to-note links bow outward as curves, pre-tessellated into short segments
     this.visibleLinks = links.filter((l) => l.kind !== "hub" && this.byId.has(l.source) && this.byId.has(l.target));
     const edges = tessellateLinks(this.visibleLinks, (id) => this.nodePos[this.byId.get(id)!]);
     this.linkVerts = edges.starts;
@@ -262,7 +258,6 @@ export class MindMapScene {
     this.lines.frustumCulled = false;
     this.scene.add(this.lines);
 
-    // Labels: one span per node, only the visible ones get displayed and positioned
     this.labels = nodes.map(createLabel);
     this.labelLayer.append(...this.labels);
 
@@ -307,7 +302,7 @@ export class MindMapScene {
     });
     rgba.needsUpdate = true;
 
-    // Edge colors; quiet in the overview, full strength only on the selected note's own links
+    // Quiet in the overview, full strength only on the selected note's own links
     const lc = this.lines.geometry.getAttribute("color") as THREE.BufferAttribute;
     const ref = new THREE.Color(REFERENCE_EDGE[theme]);
     const related = new THREE.Color(DARK_RELATED_EDGE);
