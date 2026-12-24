@@ -39,9 +39,11 @@ export default async function WorkPage({ params }: PageProps<"/portfolio/[slug]"
       <main>
         <header className="border-b border-line/70">
           <div className="mx-auto max-w-6xl px-4 pt-14 pb-14 sm:px-6 sm:pt-20">
-            <Link href={`/portfolio#${work.slug}`} className="text-sm text-muted hover:text-accent pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
-              포트폴리오로 돌아가기
-            </Link>
+            <nav aria-label="경로">
+              <Link href={`/portfolio#${work.slug}`} className="text-sm text-muted hover:text-accent pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
+                포트폴리오로 돌아가기
+              </Link>
+            </nav>
             <div className="mt-10 grid gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1fr)_17rem]">
               <div>
                 <h1 className="text-5xl font-bold tracking-tight text-fg-strong sm:text-7xl">{work.company}</h1>

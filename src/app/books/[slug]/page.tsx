@@ -45,9 +45,11 @@ export default async function BookPage({ params }: PageProps<"/books/[slug]">) {
   return (
     <>
       <main className="mx-auto w-full max-w-3xl px-4 py-14 sm:px-6 sm:py-20">
-        <Back href={want ? "/books/want" : "/books"} className="text-sm text-muted hover:text-accent pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
-          <span aria-hidden>←</span> {want ? "읽고 싶은 책" : "책장"}
-        </Back>
+        <nav aria-label="경로">
+          <Back href={want ? "/books/want" : "/books"} className="text-sm text-muted hover:text-accent pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
+            <span aria-hidden>←</span> {want ? "읽고 싶은 책" : "책장"}
+          </Back>
+        </nav>
         <header className="mt-8 flex gap-6 border-b border-line pb-8">
           <BookCover title={book.title} author={book.author} cover={book.cover} className="w-24 shrink-0 sm:w-32" />
           <div className="min-w-0">
