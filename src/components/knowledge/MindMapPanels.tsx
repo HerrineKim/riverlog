@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { ComponentProps, ReactNode, Ref } from "react";
+import { useEffect, useState, type ComponentProps, type ReactNode, type Ref, type RefObject } from "react";
 import type { PlacedNode } from "@/lib/graph-layout";
 import { REFERENCE_COLOR, toneFor } from "./mindmap-scene";
 import type { Connection } from "./useGraphIndex";
@@ -97,17 +97,32 @@ export function CategoryLegend({
   dark: boolean;
   layout: keyof typeof LEGEND_LAYOUT;
   onPick: (id: string) => void;
-  ref: Ref<HTMLUListElement>;
+  ref: RefObject<HTMLUListElement | null>;
 }) {
+  const [hasMore, setHasMore] = useState(false);
+  const checkMore = (ul: HTMLUListElement) => setHasMore(ul.scrollLeft + ul.clientWidth < ul.scrollWidth - 1);
+
+  useEffect(() => {
+    const ul = ref.current;
+    if (!ul) return;
+    const observer = new ResizeObserver(() => checkMore(ul));
+    observer.observe(ul);
+    return () => observer.disconnect();
+  }, [ref]);
+
   return (
-    <ul ref={ref} className={`pointer-events-auto flex gap-1.5 ${LEGEND_LAYOUT[layout]}`}>
+    <ul
+      ref={ref}
+      onScroll={(e) => checkMore(e.currentTarget)}
+      className={`pointer-events-auto flex gap-1.5 ${LEGEND_LAYOUT[layout]} ${hasMore ? "[mask-image:linear-gradient(to_right,black_calc(100%-3rem),transparent)]" : ""}`}
+    >
       {categories.map((c) => (
         <li key={c.id}>
           <button
             type="button"
             onClick={() => onPick(c.id)}
             onFocus={(e) => e.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" })}
-            className="flex scroll-mx-4 -scroll-mt-6 items-center gap-1.5 rounded-full border border-line bg-bg-elev/95 px-2.5 py-1 text-xs text-fg transition hover:border-accent pointer-coarse:min-h-11"
+            className="flex scroll-ml-4 scroll-mr-12 -scroll-mt-6 items-center gap-1.5 rounded-full border border-line bg-bg-elev/95 px-2.5 py-1 text-xs text-fg transition hover:border-accent pointer-coarse:min-h-11"
           >
             <span className="size-2 shrink-0 rounded-full" style={{ background: toneFor(c.color, dark), boxShadow: `0 0 8px ${toneFor(c.color, dark)}${dark ? "" : "66"}` }} />
             {c.name}
