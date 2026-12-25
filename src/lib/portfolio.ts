@@ -54,7 +54,7 @@ export const getAllWorks = cachedRead((): Work[] =>
         highlights: Array.isArray(data.highlights)
           ? data.highlights.map((h: Record<string, unknown>) => ({ value: String(h.value ?? ""), label: String(h.label ?? "") }))
           : [],
-        cover: typeof data.cover === "string" ? readCover(data.cover) : undefined,
+        cover: typeof data.cover === "string" ? readCover(data.cover, file) : undefined,
         projects: readProjects(content),
         body: content,
       }),
@@ -62,10 +62,13 @@ export const getAllWorks = cachedRead((): Work[] =>
     .sort((a, b) => Number(a.kind === "project") - Number(b.kind === "project") || b.start.localeCompare(a.start)),
 );
 
-function readCover(ref: string): Cover | undefined {
+/** Undefined when the attachment doesn't exist. One that exists but has no readable size throws, so a broken cover stops the build. */
+function readCover(ref: string, note: string): Cover | undefined {
   const src = resolveAttachment(ref);
-  const size = src && localImageSize(src, "content"); // the original; public/attachments is a copy made before dev and build
-  return size ? { src, ...size } : undefined;
+  if (!src) return;
+  const size = localImageSize(src, "content"); // the original; public/attachments is a copy made before dev and build
+  if (!size) throw new Error(`content/portfolio/${note}: 커버 이미지의 크기를 읽을 수 없습니다: ${ref}`);
+  return { src, ...size };
 }
 
 function readProjects(markdown: string): Project[] {
