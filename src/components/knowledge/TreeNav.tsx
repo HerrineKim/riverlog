@@ -78,6 +78,7 @@ function Branch({ node, depth, currentHref }: { node: NavNode; depth: number; cu
             <li>
               <Link href={node.href} className={`${linkCls} text-xs`} aria-current={active ? "page" : undefined}>
                 {node.isDoc ? "개요" : "전체 보기"}
+                <span className="sr-only"> ({node.name})</span>
               </Link>
             </li>
             {node.children.map((c) => (

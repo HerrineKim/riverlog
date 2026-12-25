@@ -173,6 +173,7 @@ export function SelectedNodeCard({
           {selected.href && (
             <Link href={selected.href} className="flex min-h-11 items-center gap-1 rounded-lg bg-accent px-4 text-sm font-medium text-accent-ink transition hover:ring-2 hover:ring-accent hover:ring-offset-2 hover:ring-offset-bg-elev">
               {selected.kind === "doc" ? "노트 열기" : "사전에서 보기"} <span aria-hidden>→</span>
+              <span className="sr-only">({selected.name})</span>
             </Link>
           )}
           <button type="button" onClick={onReset} className="min-h-11 rounded-lg border border-line px-4 text-sm text-muted hover:text-fg-strong">

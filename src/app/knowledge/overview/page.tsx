@@ -99,7 +99,7 @@ export default function KnowledgeOverviewPage() {
                 최근 정리한 노트
               </h2>
               <Link href={`${DICTIONARY}?view=date`} className="py-2.5 text-sm text-accent hover:underline">
-                전체 보기
+                최근 노트 전체 보기
               </Link>
             </div>
             <ol className="mt-1 border-t border-line">
