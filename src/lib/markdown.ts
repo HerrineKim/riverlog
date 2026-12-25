@@ -1,7 +1,4 @@
-import fs from "node:fs";
-import path from "node:path";
 import GithubSlugger from "github-slugger";
-import { imageSize } from "image-size";
 import rehypeAutolinkHeadings from "rehype-autolink-headings";
 import rehypePrettyCode from "rehype-pretty-code";
 import rehypeRaw from "rehype-raw";
@@ -15,6 +12,7 @@ import remarkRehype from "remark-rehype";
 import type { Element, ElementContent, Parents, Root as HastRoot } from "hast";
 import { unified } from "unified";
 import { SKIP, visit } from "unist-util-visit";
+import { localImageSize } from "./image-size";
 import { numberRepeatedLabels } from "./scroll-regions";
 import { remarkObsidian } from "./wikilinks";
 
@@ -55,18 +53,6 @@ function rehypeFigures() {
       node.children = alt ? [img, { type: "element", tagName: "figcaption", properties: {}, children: [{ type: "text", value: alt }] }] : [img];
     });
   };
-}
-
-/** Intrinsic size of an image under public/, read at build time; undefined for remote or missing files. */
-function localImageSize(src: string) {
-  if (!src.startsWith("/") || src.startsWith("//")) return;
-  try {
-    const [file = ""] = src.split(/[?#]/);
-    const { width, height } = imageSize(fs.readFileSync(path.join(process.cwd(), "public", decodeURI(file))));
-    return width && height ? { width, height } : undefined;
-  } catch {
-    return;
-  }
 }
 
 /**
