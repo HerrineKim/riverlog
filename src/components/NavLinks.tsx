@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type FocusEventHandler } from "react";
+import IntentLink from "@/components/IntentLink";
 import { currentNavItem, NAV_ITEMS } from "@/lib/nav";
 
 export default function NavLinks() {
@@ -13,8 +14,9 @@ export default function NavLinks() {
       <nav aria-label="주 메뉴" className="hidden items-center gap-1 text-sm sm:flex">
         {NAV_ITEMS.map((l) => {
           const active = l === current;
+          const Anchor = l.prefetchOnIntent ? IntentLink : Link;
           return (
-            <Link
+            <Anchor
               key={l.href}
               href={l.href}
               aria-current={active ? "page" : undefined}
@@ -23,7 +25,7 @@ export default function NavLinks() {
               }`}
             >
               {l.label}
-            </Link>
+            </Anchor>
           );
         })}
       </nav>
@@ -95,9 +97,10 @@ function MobileMenu({ pathname }: { pathname: string }) {
         <ul>
           {NAV_ITEMS.map((l) => {
             const active = l === current;
+            const Anchor = l.prefetchOnIntent ? IntentLink : Link;
             return (
               <li key={l.href}>
-                <Link
+                <Anchor
                   href={l.href}
                   aria-current={active ? "page" : undefined}
                   onClick={() => setOpen(false)}
@@ -106,7 +109,7 @@ function MobileMenu({ pathname }: { pathname: string }) {
                   }`}
                 >
                   {l.label}
-                </Link>
+                </Anchor>
               </li>
             );
           })}
