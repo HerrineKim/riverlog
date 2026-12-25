@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps, ReactNode, Ref } from "react";
 import type { PlacedNode } from "@/lib/graph-layout";
 import { REFERENCE_COLOR, toneFor } from "./mindmap-scene";
 import type { Connection } from "./useGraphIndex";
@@ -77,16 +77,37 @@ export function SearchPanel({
   );
 }
 
-/** Wraps freely; in one line it scrolls sideways instead, leaving the height to the selected node card. */
-export function CategoryLegend({ categories, dark, oneLine, onPick }: { categories: Category[]; dark: boolean; oneLine: boolean; onPick: (id: string) => void }) {
+const LEGEND_LINE = "-my-1 overflow-x-auto py-1 whitespace-nowrap [scrollbar-width:none] max-sm:-mx-4 max-sm:px-4";
+const LEGEND_LAYOUT = {
+  wrap: "flex-wrap sm:max-w-md sm:justify-end",
+  line: `${LEGEND_LINE} sm:max-w-md`,
+  // From 640px the card covers the left 25rem of a low map
+  "line-beside-card": `${LEGEND_LINE} sm:max-w-[calc(100%-24.5rem)]`,
+};
+
+/** Wraps freely; in one line it scrolls sideways instead, leaving the height to the zoom bar and the selected node card. */
+export function CategoryLegend({
+  categories,
+  dark,
+  layout,
+  onPick,
+  ref,
+}: {
+  categories: Category[];
+  dark: boolean;
+  layout: keyof typeof LEGEND_LAYOUT;
+  onPick: (id: string) => void;
+  ref: Ref<HTMLUListElement>;
+}) {
   return (
-    <ul className={`pointer-events-auto flex gap-1.5 sm:max-w-md sm:justify-end ${oneLine ? "-mx-4 -my-1 overflow-x-auto px-4 py-1 whitespace-nowrap [scrollbar-width:none]" : "flex-wrap"}`}>
+    <ul ref={ref} className={`pointer-events-auto flex gap-1.5 ${LEGEND_LAYOUT[layout]}`}>
       {categories.map((c) => (
         <li key={c.id}>
           <button
             type="button"
             onClick={() => onPick(c.id)}
-            className="flex items-center gap-1.5 rounded-full border border-line bg-bg-elev/95 px-2.5 py-1 text-xs text-fg transition hover:border-accent pointer-coarse:min-h-11"
+            onFocus={(e) => e.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" })}
+            className="flex scroll-mx-4 -scroll-mt-6 items-center gap-1.5 rounded-full border border-line bg-bg-elev/95 px-2.5 py-1 text-xs text-fg transition hover:border-accent pointer-coarse:min-h-11"
           >
             <span className="size-2 shrink-0 rounded-full" style={{ background: toneFor(c.color, dark), boxShadow: `0 0 8px ${toneFor(c.color, dark)}${dark ? "" : "66"}` }} />
             {c.name}
@@ -122,6 +143,8 @@ export function SelectedNodeCard({
   theme,
   onSelect,
   onReset,
+  low,
+  ref,
 }: {
   selected: PlacedNode;
   members: PlacedNode[];
@@ -129,12 +152,15 @@ export function SelectedNodeCard({
   theme: Theme;
   onSelect: (node: PlacedNode) => void;
   onReset: () => void;
+  low: boolean;
+  ref: Ref<HTMLDivElement>;
 }) {
   return (
     <div
+      ref={ref}
       role="region"
       aria-label="선택한 노드"
-      className="pointer-events-auto flex min-h-0 w-full max-w-sm flex-col self-center overflow-y-auto rounded-2xl border border-line bg-bg-elev px-4 pt-4 shadow-2xl sm:self-start"
+      className={`pointer-events-auto flex max-h-[max(100dvh-12rem,10.75rem)] w-full max-w-sm -scroll-mt-6 scroll-mb-4 scroll-pb-20 flex-col self-center overflow-y-auto rounded-2xl border border-line bg-bg-elev px-4 pt-4 shadow-2xl sm:absolute sm:left-4 sm:max-h-[calc(100%-1rem)] ${low ? "sm:bottom-2" : "sm:bottom-4"}`}
     >
       <p className="flex items-center gap-2 text-xs text-muted">
         <span className="size-2 shrink-0 rounded-full" style={{ background: selected.color }} />
@@ -187,36 +213,48 @@ export function SelectedNodeCard({
 const ZOOM_STEP = 0.08;
 const ZOOM_BUTTON = "grid size-8 place-items-center rounded-full text-lg pointer-coarse:size-11 leading-none text-fg-strong hover:bg-accent-soft hover:text-accent";
 
-/** Upright on the right edge of the map; when docked it lies flat in the panel flow, above the selected node card. */
+// Centered from 640px, but never above the wrapped category buttons: up to 4 rows, 3 on touch from 768px
+const ZOOM_UPRIGHT =
+  "absolute right-4 bottom-20 flex-col sm:top-[max(50%,17rem)] sm:bottom-auto sm:-translate-y-1/2 sm:pointer-coarse:top-[max(50%,22.25rem)] md:pointer-coarse:top-[max(50%,19rem)]";
+
+/** Upright on the right edge of the map, below the category buttons; docked, it lies flat: above the node card, or in the bottom right corner from 640px. */
 export function ZoomBar({ zoom, docked, onZoom }: { zoom: number; docked: boolean; onZoom: (z: number) => void }) {
+  const zoomIn = (
+    <button key="in" type="button" onClick={() => onZoom(zoom + ZOOM_STEP)} aria-label="확대" className={ZOOM_BUTTON}>
+      +
+    </button>
+  );
+  const zoomOut = (
+    <button key="out" type="button" onClick={() => onZoom(zoom - ZOOM_STEP)} aria-label="축소" className={ZOOM_BUTTON}>
+      −
+    </button>
+  );
+  const slider = (
+    <input
+      key="slider"
+      type="range"
+      min={0}
+      max={1}
+      step={0.005}
+      value={zoom}
+      onChange={(e) => onZoom(Number(e.target.value))}
+      aria-label="확대·축소"
+      aria-orientation={docked ? "horizontal" : "vertical"}
+      className={`cursor-grab accent-[var(--accent)] active:cursor-grabbing ${docked ? "h-6 w-32 sm:w-24" : "h-32 w-6 sm:h-40"}`}
+      style={docked ? undefined : { writingMode: "vertical-lr", direction: "rtl" }}
+    />
+  );
   return (
-    <div role="group" aria-label="확대·축소" className={`pointer-events-auto flex items-center gap-1 rounded-full border border-line bg-bg-elev/95 p-1.5 shadow-lg ${docked ? "shrink-0 flex-row-reverse self-end" : "absolute right-4 bottom-20 flex-col sm:top-1/2 sm:bottom-auto sm:-translate-y-1/2"}`}>
-      <button type="button" onClick={() => onZoom(zoom + ZOOM_STEP)} aria-label="확대" className={ZOOM_BUTTON}>
-        +
-      </button>
-      <input
-        type="range"
-        min={0}
-        max={1}
-        step={0.005}
-        value={zoom}
-        onChange={(e) => onZoom(Number(e.target.value))}
-        aria-label="확대·축소"
-        aria-orientation={docked ? "horizontal" : "vertical"}
-        className={`cursor-grab accent-[var(--accent)] active:cursor-grabbing ${docked ? "h-6 w-32" : "h-32 w-6 sm:h-40"}`}
-        style={docked ? undefined : { writingMode: "vertical-lr", direction: "rtl" }}
-      />
-      <button type="button" onClick={() => onZoom(zoom - ZOOM_STEP)} aria-label="축소" className={ZOOM_BUTTON}>
-        −
-      </button>
+    <div role="group" aria-label="확대·축소" className={`pointer-events-auto flex items-center gap-1 rounded-full border border-line bg-bg-elev/95 p-1.5 shadow-lg ${docked ? "self-end sm:absolute sm:right-4 sm:bottom-4" : ZOOM_UPRIGHT}`}>
+      {docked ? [zoomOut, slider, zoomIn] : [zoomIn, slider, zoomOut]}
     </div>
   );
 }
 
-export function MapHint({ theme }: { theme: Theme }) {
+export function MapHint({ theme, brief }: { theme: Theme; brief: boolean }) {
   return (
     <p className="pointer-events-none absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full bg-bg-elev/90 px-3 py-1 text-xs whitespace-nowrap text-muted">
-      <span className="hidden sm:inline">드래그해서 회전 · 오른쪽 드래그로 이동 · 스크롤이나 오른쪽 바로 확대 · 노드를 클릭해 초점 ·</span>
+      {!brief && <span className="hidden sm:inline">드래그해서 회전 · 오른쪽 드래그로 이동 · 스크롤이나 오른쪽 바로 확대 · 노드를 클릭해 초점 ·</span>}
       <span className="inline-block h-px w-4 opacity-70" style={{ background: REFERENCE_COLOR[theme] }} />
       노트 간 링크
       <span className="inline-block h-px w-4 bg-muted" />
