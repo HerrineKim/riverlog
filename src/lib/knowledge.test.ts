@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const vault = vi.hoisted(() => ({ files: new Map<string, string>() }));
 
-// Serves the notes in `vault.files` (absolute path → markdown) to knowledge.ts, so the tests read real frontmatter.
 vi.mock("node:fs", async (importOriginal) => {
   const actual = await importOriginal<typeof import("node:fs")>();
   const childrenOf = (dir: string) => {
@@ -29,7 +28,6 @@ vi.mock("node:fs", async (importOriginal) => {
   return { ...actual, default: fake };
 });
 
-// Each test rebuilds the tree, so a cached read from an earlier test must not be reused.
 vi.mock("./vault", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./vault")>()),
   cachedRead: <T>(read: () => T) => read,
