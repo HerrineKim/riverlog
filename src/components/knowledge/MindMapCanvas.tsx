@@ -22,6 +22,8 @@ function webglAvailable() {
 /** Too short for the upright zoom bar to clear the search box and the category buttons (they are taller on touch). */
 const LOW_SCREEN = "(max-height: 36rem), (max-height: 42rem) and (width < 40rem), (max-height: 42rem) and (pointer: coarse)";
 
+const show = (el: Element | null) => el?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+
 export default function MindMapCanvas({
   data,
   categories,
@@ -76,7 +78,6 @@ export default function MindMapCanvas({
   useLayoutEffect(() => {
     const focused = document.activeElement;
     const button = legendRef.current?.contains(focused) ? focused : null;
-    const show = (el: Element | null) => el?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
     if (!compact) {
       if (overlayRef.current?.contains(focused)) show(focused);
       return;
@@ -85,7 +86,13 @@ export default function MindMapCanvas({
     show(cardRef.current);
     // On the shortest screens both don't fit: keyboard focus wins over the card
     if (button?.matches(":focus-visible")) show(button);
-  }, [selectedId, compact, low]);
+  }, [selectedId, compact]);
+
+  // A phone's address bar can cross this boundary mid-scroll, so only keyboard focus may move the page here
+  useLayoutEffect(() => {
+    const focused = document.activeElement;
+    if (overlayRef.current?.contains(focused) && focused?.matches(":focus-visible")) show(focused);
+  }, [low]);
 
   const select = useCallback(
     (node: PlacedNode) => {
