@@ -11,7 +11,7 @@ export type Post = {
   readingMinutes: number;
 };
 
-/** gray-matter reads an unquoted `date: 2026-01-02` as a Date at UTC midnight, so keep its calendar day, not Date#toString. */
+/** gray-matter parses an unquoted `date: 2026-01-02` as a UTC-midnight Date. */
 const dateText = (value: unknown): string => (value instanceof Date ? value.toISOString().slice(0, 10) : String(value ?? ""));
 
 export const getAllPosts = cachedRead((): Post[] =>
