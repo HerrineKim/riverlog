@@ -90,10 +90,10 @@ export default async function WorkPage({ params }: PageProps<"/portfolio/[slug]"
           <article className="mx-auto w-full max-w-3xl min-w-0 lg:mr-0">
             {work.cover && (
               <Image
-                src={work.cover}
+                src={work.cover.src}
                 alt={`${work.company}에서 만든 서비스 화면`}
-                width={1600}
-                height={1000}
+                width={work.cover.width}
+                height={work.cover.height}
                 sizes="(min-width: 1024px) 48rem, 100vw"
                 className="mb-12 h-auto w-full rounded-2xl border border-line"
               />

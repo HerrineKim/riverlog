@@ -1,3 +1,4 @@
+import { localImageSize } from "./image-size";
 import { extractToc } from "./markdown";
 import { cachedRead, readSection, resolveAttachment, stringList } from "./vault";
 
@@ -23,10 +24,13 @@ export type Work = {
   about?: string;
   stack: string[];
   highlights: { value: string; label: string }[];
-  cover?: string; // public URL of an image in content/attachments
+  cover?: Cover;
   projects: Project[];
   body: string;
 };
+
+/** An image in content/attachments: its public URL and intrinsic size, so the page holds its space before it loads. */
+export type Cover = { src: string; width: number; height: number };
 
 /** A `##` section; `summary` is the `> one-liner` right under its heading. */
 export type Project = { id: string; title: string; summary?: string };
@@ -50,13 +54,22 @@ export const getAllWorks = cachedRead((): Work[] =>
         highlights: Array.isArray(data.highlights)
           ? data.highlights.map((h: Record<string, unknown>) => ({ value: String(h.value ?? ""), label: String(h.label ?? "") }))
           : [],
-        cover: typeof data.cover === "string" ? resolveAttachment(data.cover) : undefined,
+        cover: typeof data.cover === "string" ? readCover(data.cover, file) : undefined,
         projects: readProjects(content),
         body: content,
       }),
     )
     .sort((a, b) => Number(a.kind === "project") - Number(b.kind === "project") || b.start.localeCompare(a.start)),
 );
+
+/** Undefined when the attachment doesn't exist. One that exists but has no readable size throws, so a broken cover stops the build. */
+function readCover(ref: string, note: string): Cover | undefined {
+  const src = resolveAttachment(ref);
+  if (!src) return;
+  const size = localImageSize(src, "content"); // the original; public/attachments is a copy made before dev and build
+  if (!size) throw new Error(`content/portfolio/${note}: 커버 이미지의 크기를 읽을 수 없습니다: ${ref}`);
+  return { src, ...size };
+}
 
 function readProjects(markdown: string): Project[] {
   const headings = extractToc(markdown).filter((t) => t.depth === 2);
