@@ -2,6 +2,7 @@
 
 import IntentLink from "@/components/IntentLink";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import useMediaQuery from "@/hooks/useMediaQuery";
 import useSearchOnEnter from "@/hooks/useSearchOnEnter";
 import useTheme from "@/hooks/useTheme";
 import useUrlState from "@/hooks/useUrlState";
@@ -61,6 +62,8 @@ export default function MindMapCanvas({
   );
 
   const [zoom, setZoom] = useState(0.5);
+  const wide = useMediaQuery("(min-width: 40rem)");
+  const compact = !!selected && !wide;
 
   const select = useCallback(
     (node: PlacedNode) => {
@@ -155,43 +158,47 @@ export default function MindMapCanvas({
         </div>
       )}
 
-      {/* Search + legend */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:justify-between">
-        <SearchPanel
-          inputProps={inputProps}
-          draft={draft}
-          query={query}
-          results={results}
-          showResults={!selected}
-          onClear={clear}
-          onSelect={select}
-        />
-        <CategoryLegend
-          categories={categories}
-          dark={dark}
-          onPick={(id) => {
-            const n = byId.get(id);
-            if (n) select(n);
-          }}
-        />
-      </div>
-
       <p className="sr-only" aria-live="polite">
         {selected ? `${selected.name} 선택됨. ${selected.kind === "doc" ? "노트" : "분야"}, ${selected.path}` : ""}
       </p>
 
-      {selected && (
-        <SelectedNodeCard
-          selected={selected}
-          members={childrenOf.get(selected.id) ?? []}
-          connections={connectionsOf.get(selected.id) ?? []}
-          theme={theme}
-          onSelect={select}
-          onReset={reset}
-        />
-      )}
+      <div className="pointer-events-none absolute inset-0 flex flex-col justify-between">
+        {/* Search + legend */}
+        <div className="flex shrink-0 flex-col gap-3 p-4 sm:flex-row sm:items-start sm:justify-between">
+          <SearchPanel
+            inputProps={inputProps}
+            draft={draft}
+            query={query}
+            results={results}
+            showResults={!selected}
+            onClear={clear}
+            onSelect={select}
+          />
+          <CategoryLegend
+            categories={categories}
+            dark={dark}
+            oneLine={compact}
+            onPick={(id) => {
+              const n = byId.get(id);
+              if (n) select(n);
+            }}
+          />
+        </div>
 
-      <ZoomBar zoom={zoom} onZoom={zoomTo} />
+        <div className="flex min-h-0 flex-col-reverse gap-2 px-4 pb-4">
+          {selected && (
+            <SelectedNodeCard
+              selected={selected}
+              members={childrenOf.get(selected.id) ?? []}
+              connections={connectionsOf.get(selected.id) ?? []}
+              theme={theme}
+              onSelect={select}
+              onReset={reset}
+            />
+          )}
+          <ZoomBar zoom={zoom} docked={compact} onZoom={zoomTo} />
+        </div>
+      </div>
 
       {!selected && <MapHint theme={theme} />}
     </div>

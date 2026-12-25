@@ -77,9 +77,10 @@ export function SearchPanel({
   );
 }
 
-export function CategoryLegend({ categories, dark, onPick }: { categories: Category[]; dark: boolean; onPick: (id: string) => void }) {
+/** Wraps freely; in one line it scrolls sideways instead, leaving the height to the selected node card. */
+export function CategoryLegend({ categories, dark, oneLine, onPick }: { categories: Category[]; dark: boolean; oneLine: boolean; onPick: (id: string) => void }) {
   return (
-    <ul className="pointer-events-auto flex flex-wrap gap-1.5 sm:max-w-md sm:justify-end">
+    <ul className={`pointer-events-auto flex gap-1.5 sm:max-w-md sm:justify-end ${oneLine ? "-mx-4 -my-1 overflow-x-auto px-4 py-1 whitespace-nowrap [scrollbar-width:none]" : "flex-wrap"}`}>
       {categories.map((c) => (
         <li key={c.id}>
           <button
@@ -130,56 +131,54 @@ export function SelectedNodeCard({
   onReset: () => void;
 }) {
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center p-4 sm:justify-start">
-      <div
-        role="region"
-        aria-label="선택한 노드"
-        className="pointer-events-auto w-full max-w-sm rounded-2xl border border-line bg-bg-elev p-4 shadow-2xl"
-      >
-        <p className="flex items-center gap-2 text-xs text-muted">
-          <span className="size-2 shrink-0 rounded-full" style={{ background: selected.color }} />
-          {selected.path}
-        </p>
-        <p className="mt-1.5 text-lg font-semibold text-fg-strong">{selected.name}</p>
-        {selected.excerpt && <p className="mt-1 line-clamp-3 text-sm leading-relaxed text-muted">{selected.excerpt}</p>}
-        {members.length > 0 && (
-          <ul className="mt-3 max-h-48 space-y-0.5 overflow-y-auto border-t border-line pt-2 text-sm">
-            {members.map((c) => (
+    <div
+      role="region"
+      aria-label="선택한 노드"
+      className="pointer-events-auto flex min-h-0 w-full max-w-sm flex-col self-center overflow-y-auto rounded-2xl border border-line bg-bg-elev px-4 pt-4 shadow-2xl sm:self-start"
+    >
+      <p className="flex items-center gap-2 text-xs text-muted">
+        <span className="size-2 shrink-0 rounded-full" style={{ background: selected.color }} />
+        {selected.path}
+      </p>
+      <p className="mt-1.5 text-lg font-semibold text-fg-strong">{selected.name}</p>
+      {selected.excerpt && <p className="mt-1 line-clamp-3 shrink-0 text-sm leading-relaxed text-muted">{selected.excerpt}</p>}
+      {members.length > 0 && (
+        <ul className={`mt-3 max-h-48 space-y-0.5 overflow-y-auto border-t border-line pt-2 text-sm ${members.length > 2 ? "min-h-20" : "shrink-0"}`}>
+          {members.map((c) => (
+            <NodeButton key={c.id} node={c} onSelect={onSelect}>
+              {c.kind !== "doc" && (
+                <span aria-hidden className="ml-auto text-xs text-muted">
+                  ›
+                </span>
+              )}
+            </NodeButton>
+          ))}
+        </ul>
+      )}
+      {selected.kind === "doc" && connections.length > 0 && (
+        <div className={`mt-3 flex flex-col border-t border-line pt-2 ${connections.length > 2 ? "min-h-24" : "shrink-0"}`}>
+          <p className="mb-1 text-xs font-semibold text-muted">연결된 노트</p>
+          <ul className="max-h-40 min-h-0 space-y-0.5 overflow-y-auto text-sm">
+            {connections.map(({ node: c, kind }) => (
               <NodeButton key={c.id} node={c} onSelect={onSelect}>
-                {c.kind !== "doc" && (
-                  <span aria-hidden className="ml-auto text-xs text-muted">
-                    ›
-                  </span>
-                )}
+                <span className="ml-auto shrink-0 text-xs" style={{ color: kind === "reference" ? REFERENCE_COLOR[theme] : undefined }}>
+                  {kind === "reference" ? "링크" : "같은 태그"}
+                </span>
               </NodeButton>
             ))}
           </ul>
-        )}
-        {selected.kind === "doc" && connections.length > 0 && (
-          <div className="mt-3 border-t border-line pt-2">
-            <p className="mb-1 text-xs font-semibold text-muted">연결된 노트</p>
-            <ul className="max-h-40 space-y-0.5 overflow-y-auto text-sm">
-              {connections.map(({ node: c, kind }) => (
-                <NodeButton key={c.id} node={c} onSelect={onSelect}>
-                  <span className="ml-auto shrink-0 text-xs" style={{ color: kind === "reference" ? REFERENCE_COLOR[theme] : undefined }}>
-                    {kind === "reference" ? "링크" : "같은 태그"}
-                  </span>
-                </NodeButton>
-              ))}
-            </ul>
-          </div>
-        )}
-        <div className="mt-3 flex gap-2">
-          {selected.href && (
-            <Link href={selected.href} className="flex min-h-11 items-center gap-1 rounded-lg bg-accent px-4 text-sm font-medium text-accent-ink transition hover:ring-2 hover:ring-accent hover:ring-offset-2 hover:ring-offset-bg-elev">
-              {selected.kind === "doc" ? "노트 열기" : "사전에서 보기"} <span aria-hidden>→</span>
-              <span className="sr-only">({selected.name})</span>
-            </Link>
-          )}
-          <button type="button" onClick={onReset} className="min-h-11 rounded-lg border border-line px-4 text-sm text-muted hover:text-fg-strong">
-            지도 전체 보기
-          </button>
         </div>
+      )}
+      <div className="sticky bottom-0 flex shrink-0 gap-2 bg-bg-elev pt-3 pb-4">
+        {selected.href && (
+          <Link href={selected.href} className="flex min-h-11 items-center gap-1 rounded-lg bg-accent px-4 text-sm font-medium text-accent-ink transition hover:ring-2 hover:ring-accent hover:ring-offset-2 hover:ring-offset-bg-elev">
+            {selected.kind === "doc" ? "노트 열기" : "사전에서 보기"} <span aria-hidden>→</span>
+            <span className="sr-only">({selected.name})</span>
+          </Link>
+        )}
+        <button type="button" onClick={onReset} className="min-h-11 rounded-lg border border-line px-4 text-sm text-muted hover:text-fg-strong">
+          지도 전체 보기
+        </button>
       </div>
     </div>
   );
@@ -188,9 +187,10 @@ export function SelectedNodeCard({
 const ZOOM_STEP = 0.08;
 const ZOOM_BUTTON = "grid size-8 place-items-center rounded-full text-lg pointer-coarse:size-11 leading-none text-fg-strong hover:bg-accent-soft hover:text-accent";
 
-export function ZoomBar({ zoom, onZoom }: { zoom: number; onZoom: (z: number) => void }) {
+/** Upright on the right edge of the map; when docked it lies flat in the panel flow, above the selected node card. */
+export function ZoomBar({ zoom, docked, onZoom }: { zoom: number; docked: boolean; onZoom: (z: number) => void }) {
   return (
-    <div role="group" aria-label="확대·축소" className="absolute right-4 bottom-20 flex flex-col items-center gap-1 rounded-full border border-line bg-bg-elev/95 p-1.5 shadow-lg sm:top-1/2 sm:bottom-auto sm:-translate-y-1/2">
+    <div role="group" aria-label="확대·축소" className={`pointer-events-auto flex items-center gap-1 rounded-full border border-line bg-bg-elev/95 p-1.5 shadow-lg ${docked ? "shrink-0 flex-row-reverse self-end" : "absolute right-4 bottom-20 flex-col sm:top-1/2 sm:bottom-auto sm:-translate-y-1/2"}`}>
       <button type="button" onClick={() => onZoom(zoom + ZOOM_STEP)} aria-label="확대" className={ZOOM_BUTTON}>
         +
       </button>
@@ -202,9 +202,9 @@ export function ZoomBar({ zoom, onZoom }: { zoom: number; onZoom: (z: number) =>
         value={zoom}
         onChange={(e) => onZoom(Number(e.target.value))}
         aria-label="확대·축소"
-        aria-orientation="vertical"
-        className="h-32 w-6 cursor-grab accent-[var(--accent)] active:cursor-grabbing sm:h-40"
-        style={{ writingMode: "vertical-lr", direction: "rtl" }}
+        aria-orientation={docked ? "horizontal" : "vertical"}
+        className={`cursor-grab accent-[var(--accent)] active:cursor-grabbing ${docked ? "h-6 w-32" : "h-32 w-6 sm:h-40"}`}
+        style={docked ? undefined : { writingMode: "vertical-lr", direction: "rtl" }}
       />
       <button type="button" onClick={() => onZoom(zoom - ZOOM_STEP)} aria-label="축소" className={ZOOM_BUTTON}>
         −
