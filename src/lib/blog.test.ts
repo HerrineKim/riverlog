@@ -35,6 +35,18 @@ describe("getAllPosts", () => {
     expect(getAllPosts().map((p) => p.slug)).toEqual(["b", "a", "c"]);
   });
 
+  it("shouldSortByCalendarDayWhenFrontmatterWritesTheDateWithoutQuotes", () => {
+    state.entries = [
+      post("old.md", { date: new Date("2025-12-31T00:00:00Z") }),
+      post("new.md", { date: new Date("2026-01-02T00:00:00Z") }),
+    ];
+
+    const posts = getAllPosts();
+
+    expect(posts.map((p) => p.slug)).toEqual(["new", "old"]);
+    expect(posts[0]?.date).toBe("2026-01-02");
+  });
+
   it("shouldPutPostsWithoutADateLast", () => {
     state.entries = [post("undated.md"), post("dated.md", { date: "2026-01-01" })];
 
