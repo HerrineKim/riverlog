@@ -3,27 +3,20 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type FocusEventHandler } from "react";
-
-const LINKS = [
-  { href: "/", label: "About" },
-  { href: "/blog", label: "Blog" },
-  { href: "/knowledge", label: "Knowledge" },
-  { href: "/books", label: "Books" },
-  { href: "/portfolio", label: "Portfolio" },
-];
-
-const isActive = (href: string, pathname: string) =>
-  href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+import IntentLink from "@/components/IntentLink";
+import { currentNavItem, NAV_ITEMS } from "@/lib/nav";
 
 export default function NavLinks() {
   const pathname = usePathname();
+  const current = currentNavItem(pathname);
   return (
     <>
       <nav aria-label="주 메뉴" className="hidden items-center gap-1 text-sm sm:flex">
-        {LINKS.map((l) => {
-          const active = isActive(l.href, pathname);
+        {NAV_ITEMS.map((l) => {
+          const active = l === current;
+          const Anchor = l.prefetchOnIntent ? IntentLink : Link;
           return (
-            <Link
+            <Anchor
               key={l.href}
               href={l.href}
               aria-current={active ? "page" : undefined}
@@ -32,7 +25,7 @@ export default function NavLinks() {
               }`}
             >
               {l.label}
-            </Link>
+            </Anchor>
           );
         })}
       </nav>
@@ -75,7 +68,7 @@ function MobileMenu({ pathname }: { pathname: string }) {
     if (open && e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false);
   };
 
-  const current = LINKS.find((l) => isActive(l.href, pathname));
+  const current = currentNavItem(pathname);
   return (
     <div ref={rootRef} onBlur={closeWhenFocusLeaves} className="sm:hidden">
       <button
@@ -102,11 +95,12 @@ function MobileMenu({ pathname }: { pathname: string }) {
         className="absolute inset-x-0 top-14 border-b border-line bg-bg px-4 py-2 shadow-lg"
       >
         <ul>
-          {LINKS.map((l) => {
-            const active = isActive(l.href, pathname);
+          {NAV_ITEMS.map((l) => {
+            const active = l === current;
+            const Anchor = l.prefetchOnIntent ? IntentLink : Link;
             return (
               <li key={l.href}>
-                <Link
+                <Anchor
                   href={l.href}
                   aria-current={active ? "page" : undefined}
                   onClick={() => setOpen(false)}
@@ -115,7 +109,7 @@ function MobileMenu({ pathname }: { pathname: string }) {
                   }`}
                 >
                   {l.label}
-                </Link>
+                </Anchor>
               </li>
             );
           })}

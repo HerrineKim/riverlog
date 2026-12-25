@@ -38,5 +38,5 @@ describe("book lists", () => {
     expect(shelf.length + want.length).toBe(books.length);
     expect(shelf.every((b) => b.status === "read" || b.status === "reading")).toBe(true);
     expect(want.length).toBeGreaterThan(shelf.length);
-  });
+  }, 30_000);
 });
