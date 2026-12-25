@@ -14,7 +14,6 @@ vi.mock("./vault", async (importOriginal) => ({
 
 const { remarkObsidian } = await import("./wikilinks");
 
-/** Renders markdown to a flat list such as `text:…`, `link:[label](url)`, `image:![alt](url)`. */
 function render(markdown: string): string[] {
   const processor = unified().use(remarkParse).use(remarkObsidian);
   const tree = processor.runSync(processor.parse(markdown)) as Root;
