@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import IntentLink from "@/components/IntentLink";
 import { notFound } from "next/navigation";
+import { PathTrail } from "@/components/PathNav";
 import SiteFooter from "@/components/SiteFooter";
-import { categoryColor, getTag, getTags, getTrail, tagHref, TAGS_BASE } from "@/lib/knowledge";
+import { categoryColor, getTag, getTags, getTrail, KNOWLEDGE_BASE, tagHref, TAGS_BASE } from "@/lib/knowledge";
 import { pageMeta } from "@/lib/seo";
 
 // Only the pages generated at build time exist; anything else is a real 404.
@@ -27,15 +27,12 @@ export default async function TagPage({ params }: PageProps<"/knowledge/tags/[ta
   return (
     <>
       <main className="mx-auto w-full max-w-4xl px-4 pt-12 pb-24 sm:px-6">
-        <nav aria-label="경로" className="flex flex-wrap items-center gap-1.5 text-sm text-muted">
-          <IntentLink href="/knowledge/dictionary" className="hover:text-accent pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
-            사전
-          </IntentLink>
-          <span aria-hidden>/</span>
-          <Link href={TAGS_BASE} className="hover:text-accent pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
-            태그
-          </Link>
-        </nav>
+        <PathTrail
+          steps={[
+            { href: KNOWLEDGE_BASE, label: "사전", prefetchOnIntent: true },
+            { href: TAGS_BASE, label: "태그" },
+          ]}
+        />
 
         <header className="mt-5 border-b border-line pb-7">
           <h1 className="text-4xl font-bold text-fg-strong sm:text-5xl">

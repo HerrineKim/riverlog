@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import IntentLink from "@/components/IntentLink";
 import BookCover from "@/components/BookCover";
+import { BackNav } from "@/components/PathNav";
 import Prose from "@/components/Prose";
 import SiteFooter from "@/components/SiteFooter";
 import BookAdminControls from "@/components/admin/BookAdminControls";
@@ -40,14 +39,19 @@ export default async function BookPage({ params }: PageProps<"/books/[slug]">) {
   const book = getBook((await params).slug);
   if (!book) notFound();
   const want = book.status === "want";
-  const Back = want ? IntentLink : Link;
 
   return (
     <>
       <main className="mx-auto w-full max-w-3xl px-4 py-14 sm:px-6 sm:py-20">
-        <Back href={want ? "/books/want" : "/books"} className="text-sm text-muted hover:text-accent pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
-          <span aria-hidden>←</span> {want ? "읽고 싶은 책" : "책장"}
-        </Back>
+        <BackNav
+          href={want ? "/books/want" : "/books"}
+          prefetchOnIntent={want}
+          label={
+            <>
+              <span aria-hidden>←</span> {want ? "읽고 싶은 책" : "책장"}
+            </>
+          }
+        />
         <header className="mt-8 flex gap-6 border-b border-line pb-8">
           <BookCover title={book.title} author={book.author} cover={book.cover} className="w-24 shrink-0 sm:w-32" />
           <div className="min-w-0">
