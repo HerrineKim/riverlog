@@ -92,3 +92,28 @@ describe("getNode doc", () => {
     expect(getNode(["backend", "draft"])).toBeUndefined();
   });
 });
+
+describe("getNode tree", () => {
+  it("shouldAttachAFolderIndexNoteToItsFolderWithoutListingItAsAChild", () => {
+    vault.files.set(path.join(ROOT, "Backend/Django.md"), note("title: Django 개요"));
+    vault.files.set(path.join(ROOT, "Backend/Django/admin.md"), note("title: 관리자"));
+
+    const folder = getNode(["backend", "django"]);
+
+    expect(folder?.doc?.title).toBe("Django 개요");
+    expect(folder?.children.map((c) => c.name)).toEqual(["관리자"]);
+  });
+
+  it("shouldOmitAFolderWhoseNotesAreAllUnpublished", () => {
+    vault.files.set(path.join(ROOT, "Backend/Empty/Draft.md"), note("title: 초안\npublish: false"));
+
+    expect(getNode(["backend", "empty"])).toBeUndefined();
+  });
+
+  it("shouldListSubfoldersBeforeNotesWithinAFolder", () => {
+    vault.files.set(path.join(ROOT, "Backend/Zeta.md"), note("title: Zeta"));
+    vault.files.set(path.join(ROOT, "Backend/Alpha/Inner.md"), note("title: Inner"));
+
+    expect(getNode(["backend"])?.children.map((c) => c.name)).toEqual(["Alpha", "Zeta"]);
+  });
+});
