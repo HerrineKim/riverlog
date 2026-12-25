@@ -1,7 +1,8 @@
 "use client";
 
 import IntentLink from "@/components/IntentLink";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import useMediaQuery from "@/hooks/useMediaQuery";
 import useSearchOnEnter from "@/hooks/useSearchOnEnter";
 import useTheme from "@/hooks/useTheme";
 import useUrlState from "@/hooks/useUrlState";
@@ -17,6 +18,11 @@ function webglAvailable() {
   gl?.getExtension("WEBGL_lose_context")?.loseContext();
   return !!gl;
 }
+
+/** Too short for the upright zoom bar to clear the search box and the category buttons (they are taller on touch). */
+const LOW_SCREEN = "(max-height: 36rem), (max-height: 42rem) and (width < 40rem), (max-height: 42rem) and (pointer: coarse)";
+
+const show = (el: Element | null) => el?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
 
 export default function MindMapCanvas({
   data,
@@ -61,6 +67,32 @@ export default function MindMapCanvas({
   );
 
   const [zoom, setZoom] = useState(0.5);
+  const wide = useMediaQuery("(min-width: 40rem)");
+  const low = useMediaQuery(LOW_SCREEN);
+  const compact = !!selected && !wide;
+  const cardRef = useRef<HTMLDivElement>(null);
+  const legendRef = useRef<HTMLUListElement>(null);
+  const overlayRef = useRef<HTMLDivElement>(null);
+
+  // Opening or closing the card moves the controls and changes the page height, so focus could end up off screen
+  useLayoutEffect(() => {
+    const focused = document.activeElement;
+    const button = legendRef.current?.contains(focused) ? focused : null;
+    if (!compact) {
+      if (overlayRef.current?.contains(focused)) show(focused);
+      return;
+    }
+    show(button);
+    show(cardRef.current);
+    // On the shortest screens both don't fit: keyboard focus wins over the card
+    if (button?.matches(":focus-visible")) show(button);
+  }, [selectedId, compact]);
+
+  // A phone's address bar can cross this boundary mid-scroll, so only keyboard focus may move the page here
+  useLayoutEffect(() => {
+    const focused = document.activeElement;
+    if (overlayRef.current?.contains(focused) && focused?.matches(":focus-visible")) show(focused);
+  }, [low]);
 
   const select = useCallback(
     (node: PlacedNode) => {
@@ -130,14 +162,14 @@ export default function MindMapCanvas({
   // Escape clears the selection, like clicking the background
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !(e.target instanceof HTMLInputElement)) setSelected(null);
+      if (e.key === "Escape" && !(e.target instanceof HTMLInputElement && e.target.type === "search")) setSelected(null);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [setSelected]);
 
   return (
-    <div className="relative h-full w-full overflow-hidden">
+    <div className="relative h-full w-full overflow-hidden max-sm:grid max-sm:grid-cols-1">
       <div ref={stageRef} className="absolute inset-0" />
       <p className="sr-only">
         3D 마인드맵은 마우스나 터치로 보는 시각화예요. 화면 낭독기나 키보드로는 아래 검색창과 분야 버튼으로 노드를 고르거나,{" "}
@@ -155,45 +187,52 @@ export default function MindMapCanvas({
         </div>
       )}
 
-      {/* Search + legend */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:justify-between">
-        <SearchPanel
-          inputProps={inputProps}
-          draft={draft}
-          query={query}
-          results={results}
-          showResults={!selected}
-          onClear={clear}
-          onSelect={select}
-        />
-        <CategoryLegend
-          categories={categories}
-          dark={dark}
-          onPick={(id) => {
-            const n = byId.get(id);
-            if (n) select(n);
-          }}
-        />
-      </div>
-
       <p className="sr-only" aria-live="polite">
         {selected ? `${selected.name} 선택됨. ${selected.kind === "doc" ? "노트" : "분야"}, ${selected.path}` : ""}
       </p>
 
-      {selected && (
-        <SelectedNodeCard
-          selected={selected}
-          members={childrenOf.get(selected.id) ?? []}
-          connections={connectionsOf.get(selected.id) ?? []}
-          theme={theme}
-          onSelect={select}
-          onReset={reset}
-        />
-      )}
+      <div ref={overlayRef} className="pointer-events-none flex flex-col justify-between max-sm:relative sm:absolute sm:inset-0">
+        {/* Search + legend */}
+        <div className={`flex shrink-0 flex-col gap-3 p-4 sm:flex-row sm:items-start sm:justify-between ${compact ? "pb-2" : ""}`}>
+          <SearchPanel
+            inputProps={inputProps}
+            draft={draft}
+            query={query}
+            results={results}
+            showResults={!selected}
+            onClear={clear}
+            onSelect={select}
+          />
+          <CategoryLegend
+            categories={categories}
+            dark={dark}
+            layout={compact || (low && wide) ? (selected ? "line-beside-card" : "line") : "wrap"}
+            ref={legendRef}
+            onPick={(id) => {
+              const n = byId.get(id);
+              if (n) select(n);
+            }}
+          />
+        </div>
 
-      <ZoomBar zoom={zoom} onZoom={zoomTo} />
+        <div className={`flex flex-col gap-2 px-4 ${selected ? "pb-4" : "pb-12"}`}>
+          <ZoomBar zoom={zoom} docked={compact || low} onZoom={zoomTo} />
+          {selected && (
+            <SelectedNodeCard
+              selected={selected}
+              members={childrenOf.get(selected.id) ?? []}
+              connections={connectionsOf.get(selected.id) ?? []}
+              theme={theme}
+              onSelect={select}
+              onReset={reset}
+              low={low}
+              ref={cardRef}
+            />
+          )}
+        </div>
+      </div>
 
-      {!selected && <MapHint theme={theme} />}
+      {!selected && <MapHint theme={theme} brief={low} />}
     </div>
   );
 }

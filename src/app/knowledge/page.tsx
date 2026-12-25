@@ -24,7 +24,7 @@ export default function KnowledgeMapPage() {
   }));
 
   return (
-    <main className="flex h-[calc(100dvh-3.5rem)] flex-col">
+    <main className="flex min-h-[calc(100dvh-3.5rem)] flex-col sm:h-[calc(100dvh-3.5rem)]">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line/70 px-4 py-3 sm:px-6">
         <div className="flex items-baseline gap-3">
           <h1 className="font-display text-3xl text-fg-strong">지식 창고</h1>
@@ -34,7 +34,7 @@ export default function KnowledgeMapPage() {
         </div>
         <ViewSwitch active="map" />
       </div>
-      <div className="relative min-h-0 flex-1 bg-bg-sunken">
+      <div className="relative flex-1 bg-bg-sunken max-sm:grid max-sm:grid-cols-1 sm:min-h-0">
         <MindMap categories={categories} />
       </div>
     </main>
