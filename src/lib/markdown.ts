@@ -254,7 +254,7 @@ function stripInline(s: string) {
     .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(WIKILINK_TEXT, wikilinkLabel)
-    .replace(/[`*_~]/g, "")
+    .replace(/[`*_]|~{2,}/g, "")
     .trim();
 }
 
@@ -267,7 +267,7 @@ export function excerptOf(markdown: string, length = 140): string {
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(WIKILINK_TEXT, wikilinkLabel)
     .replace(/^\s*(#{1,6}|>|[-*+]|\d+\.|\|)\s?/gm, "")
-    .replace(/[`*_~|]/g, "")
+    .replace(/[`*_|]|~{2,}/g, "")
     .replace(/-{3,}/g, " ")
     .replace(/\s+/g, " ")
     .trim();
