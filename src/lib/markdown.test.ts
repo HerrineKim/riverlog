@@ -41,3 +41,14 @@ describe("renderMarkdown scroll region labels", () => {
     expect(html.match(/data-scroll-label="[^"]*"/g)).toEqual(['data-scroll-label="ts 코드 1"', 'data-scroll-label="bash 코드"', 'data-scroll-label="ts 코드 2"']);
   });
 });
+
+describe("renderMarkdown strikethrough", () => {
+  it("shouldKeepRangeTildesAsText", async () => {
+    const html = await renderMarkdown("팀은 1~2월에 인터뷰하고 3~4월에 만들었다.");
+    expect(html).toBe("<p>팀은 1~2월에 인터뷰하고 3~4월에 만들었다.</p>");
+  });
+
+  it("shouldStrikeTextBetweenDoubleTildes", async () => {
+    expect(await renderMarkdown("~~옛 값~~ 새 값")).toBe("<p><del>옛 값</del> 새 값</p>");
+  });
+});

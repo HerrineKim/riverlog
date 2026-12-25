@@ -186,7 +186,7 @@ function rehypeMermaid() {
 
 const processor = unified()
   .use(remarkParse)
-  .use(remarkGfm)
+  .use(remarkGfm, { singleTilde: false })
   // CommonMark drops **bold** when a Korean particle follows punctuation inside the markers (e.g. **「A」**는)
   .use(remarkCjkFriendly)
   .use(remarkObsidian)
