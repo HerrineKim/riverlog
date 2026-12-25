@@ -177,7 +177,7 @@ export function SelectedNodeCard({
             </Link>
           )}
           <button type="button" onClick={onReset} className="min-h-11 rounded-lg border border-line px-4 text-sm text-muted hover:text-fg-strong">
-            전체 보기
+            지도 전체 보기
           </button>
         </div>
       </div>
