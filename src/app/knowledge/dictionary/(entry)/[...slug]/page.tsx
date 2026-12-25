@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import IntentLink from "@/components/IntentLink";
 import { notFound } from "next/navigation";
 import Comments from "@/components/Comments";
 import JsonLd from "@/components/JsonLd";
+import { PathTrail } from "@/components/PathNav";
 import Prose from "@/components/Prose";
 import Toc, { MobileToc, NoteSheet } from "@/components/Toc";
 import NoteConnections from "@/components/knowledge/NoteConnections";
@@ -65,23 +65,12 @@ export default async function KnowledgeEntry({ params }: PageProps<"/knowledge/d
     <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_13rem]">
       <main className="min-w-0">
           {doc && <JsonLd data={articleLd(noteSeo(node))} />}
-          <nav aria-label="경로" className="text-sm text-muted">
-            <ol className="flex flex-wrap items-center gap-1.5">
-              <li>
-                <IntentLink href={KNOWLEDGE_BASE} className="hover:text-accent pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
-                  사전
-                </IntentLink>
-              </li>
-              {trail.slice(0, -1).map((t) => (
-                <li key={t.id} className="flex items-center gap-1.5">
-                  <span aria-hidden>/</span>
-                  <Link href={t.href} className="hover:text-accent pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
-                    {t.name}
-                  </Link>
-                </li>
-              ))}
-            </ol>
-          </nav>
+          <PathTrail
+            steps={[
+              { href: KNOWLEDGE_BASE, label: "사전", prefetchOnIntent: true },
+              ...trail.slice(0, -1).map((t) => ({ href: t.href, label: t.name })),
+            ]}
+          />
 
           <header className="mt-5 border-b border-line pb-7">
             <div className="flex items-center gap-2 text-xs font-semibold text-fg">
