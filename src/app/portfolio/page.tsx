@@ -78,10 +78,10 @@ function WorkSection({ work: w }: { work: Work }) {
           {w.cover && (
             <Link href={href} className="mt-10 block overflow-hidden rounded-2xl border border-line" tabIndex={-1} aria-hidden>
               <Image
-                src={w.cover}
+                src={w.cover.src}
                 alt=""
-                width={1600}
-                height={900}
+                width={w.cover.width}
+                height={w.cover.height}
                 sizes="(min-width: 1024px) 50rem, 100vw"
                 className="h-auto max-h-[26rem] w-full object-cover object-top transition duration-500 hover:scale-[1.015]"
               />
