@@ -70,7 +70,7 @@ export default async function BookPage({ params }: PageProps<"/books/[slug]">) {
                   className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line px-4 text-muted transition hover:border-accent hover:text-accent"
                 >
                   PDF 보기 <span aria-hidden>↗</span>
-                  <span className="sr-only">(새 창)</span>
+                  <span className="sr-only">({book.title}, 새 창)</span>
                 </a>
               )}
             </div>

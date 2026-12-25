@@ -88,6 +88,7 @@ export default function AboutPage() {
               <h2 className="text-sm font-semibold text-muted">최근 글</h2>
               <Link href="/blog" className="text-sm text-muted hover:text-accent pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
                 모든 글 <span aria-hidden>→</span>
+                <span className="sr-only">(블로그)</span>
               </Link>
             </div>
             <ul className="mt-5 divide-y divide-line border-t border-line">
