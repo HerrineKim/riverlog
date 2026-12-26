@@ -4,10 +4,11 @@ concept: "Evaluation-driven Development"
 summary: "평가 주도 개발은 TDD를 AI의 불확실성에 맞게 바꾼 개발 방식이다. 문제를 API 계약처럼 정의하고, 제로샷 기준선을 만들고, 결정적 검사·사람·LLM 심판을 섞은 평가 체계를 세운 뒤, 작고 겨냥한 수정으로 프롬프트를 개선한다. 실데이터가 없을 때의 합성데이터 검수 루프와 이진(Pass/Fail) 판정도 다룬다. 프롬프트·지표·테스트 입력은 코드처럼 버전 관리하고 CI에서 회귀를 막는다."
 tags: ["ai", "llm", "testing", "prompting", "devops"]
 source: other
-date: "2026-10-17"
-sources: ["https://web.dev/learn/ai/evaluation-driven-development", "https://web.dev/learn/ai/generative", "https://web.dev/learn/ai/glossary"]
+date: "2026-12-26"
+sources: ["https://web.dev/learn/ai/evaluation-driven-development", "https://web.dev/learn/ai/generative", "https://web.dev/learn/ai/glossary", "https://blog.gnu.or.kr/posts/self-evolving-agent-model-supply-chain/"]
 ---
 
+> [모델 공급망 위협 탐지 에이전트 실험](https://blog.gnu.or.kr/posts/self-evolving-agent-model-supply-chain/)을 참고했다.
 > web.dev의 「[Learn AI](https://web.dev/learn/ai)」 강좌 중 「Evaluation-driven development」 모듈을 바탕으로 재구성한 노트다.
 
 ## 평가 주도 개발이란
@@ -105,6 +106,12 @@ flowchart LR
 2. **과적합하지 않는다.** 제목이 계속 "완벽 가이드"로 시작한다고 그 구절만 금지하면 다른 상투구가 나온다. 문제를 추상화해 **상위 지시**를 고친다. 독창성, 다양성, 특정 편집 스타일을 강조해 모델이 예외 하나가 아니라 밑에 깔린 선호를 배우게 한다.
 3. **기법을 바꿔 본다.** 이 과제가 유추(퓨샷), 단계적 추론(생각의 사슬), 반복 개선(자기 성찰) 중 무엇으로 가장 잘 풀리는지 묻는다.
 4. LLM에게 프롬프트 작성·개선을 맡길 수도 있다(자동 프롬프트 최적화).
+
+### 에이전트 설정별 효과 비교
+
+같은 초기 상태에서 자주 하는 작업을 반복한다. 추론 강도만 바꾼 실험과 스킬이나 훅을 하나씩 뺀 실험을 분리한다. 성공 여부와 함께 요청 범위를 벗어난 수정, 사람이 개입한 횟수, 총비용, 검증을 마칠 때까지 걸린 시간을 기록한다. 답변 생성이 빨라도 도구 호출을 반복하면 완료 시각은 늦어질 수 있다.
+
+**자기 개선을 평가할 때는 누가 수정안을 냈는지도 기록한다.** 모델 파일의 위협을 탐지하는 실험에서는 새 표본으로 재검사해 미탐이 늘어난 변경을 걸러 냈다. 그러나 검사를 통과한 개선안은 모두 사람이 만들었다. 자동 검증의 효과와 에이전트가 스스로 낸 개선의 효과를 구분하려면 정답을 수정 과정에서 숨기고 실행 기록을 정답과 대조한다.
 
 ### 출시 후에도 플라이휠은 빨라진다
 
