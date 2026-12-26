@@ -3,8 +3,8 @@ title: "관측 가능성: 로그, 트레이스, 메트릭"
 concept: "Observability"
 summary: "관측 가능성의 세 기둥인 로그(개별 사건), 트레이스(요청 하나의 경로), 메트릭(집계 가능한 수치)의 차이와 수집 구조, OpenTelemetry로 한 표준에 모으는 방법, 메트릭 수집의 풀·푸시 모델과 서비스 디스커버리, 쓰기가 많고 읽기가 몰리는 메트릭에 범용 DB 대신 시계열 DB를 쓰는 이유를 정리한다."
 tags: ["devops", "monitoring", "infra", "database", "architecture"]
-source: other
-date: "2026-10-31"
+source: mixed
+date: "2026-12-26"
 sources: ["https://bytebytego.com/guides/logging-tracing-metrics", "https://bytebytego.com/guides/push-vs-pull-in-metrics-collecting-systems", "https://bytebytego.com/guides/choose-the-right-database-for-metric-collecting-system", "https://opentelemetry.io/docs/concepts/signals/", "https://prometheus.io/docs/introduction/overview/", "https://blog.banksalad.com/tech/url-status-checker", "https://www.loggly.com/ultimate-guide/category/node/", "https://blog.risingstack.com/monitoring-nodejs-applications-nodejs-at-scale/", "https://learn.microsoft.com/en-us/azure/architecture/best-practices/monitoring", "https://github.com/Team-Neighborhood/I-want-to-study-Data-Science/wiki/%EB%8D%B0%EC%9D%B4%ED%84%B0-%EC%97%94%EC%A7%80%EB%8B%88%EC%96%B4", "http://blog.nacyot.com/articles/2014-07-17-graphite-with-dokcer/", "https://docs.sentry.io/platforms/javascript/guides/nextjs/configuration/build/", "https://clickhouse.com/docs/clickstack/overview"]
 ---
 
@@ -136,6 +136,10 @@ sequenceDiagram
 | **시계열 DB** | 시간순 압축, 라벨 색인, 다운샘플링·보존 정책, 시간 창 질의 언어(PromQL 등)를 기본으로 갖는다. Prometheus TSDB, InfluxDB, TimescaleDB, VictoriaMetrics 등 |
 
 검증된 시계열 DB가 많으므로 저장소를 직접 만들거나 범용 DB를 억지로 맞추지 않는다.
+
+## 피크 시간대의 자원 사용량 해석
+
+요청량과 CPU 사용량을 같은 시간 간격으로 집계한다. 요청량이 두 배일 때 CPU 사용 시간도 두 배라면 요청당 평균 CPU 시간은 그대로다. 요청당 CPU 시간까지 늘었다면 같은 구간의 로그와 트레이스에서 요청 종류와 처리 경로가 달라졌는지 확인한다. 구현을 바꾼 뒤에는 요청량과 요청 구성이 비슷한 구간끼리 비교한다.
 
 ## 작은 서비스의 에러 알림 고르기
 
