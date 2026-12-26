@@ -17,15 +17,13 @@ export default function NotFound() {
             ["/knowledge/dictionary", "지식 사전"],
             ["/knowledge/tags", "태그"],
             ["/books", "책장"],
-          ].map(([href, label]) => {
-            return (
-              <li key={href}>
-                <IntentLink href={href} className="flex min-h-11 items-center rounded-lg border border-line px-4 text-fg transition hover:border-accent hover:text-accent">
-                  {label}
-                </IntentLink>
-              </li>
-            );
-          })}
+          ].map(([href, label]) => (
+            <li key={href}>
+              <IntentLink href={href} className="flex min-h-11 items-center rounded-lg border border-line px-4 text-fg transition hover:border-accent hover:text-accent">
+                {label}
+              </IntentLink>
+            </li>
+          ))}
         </ul>
       </main>
       <SiteFooter />
