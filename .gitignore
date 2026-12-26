@@ -54,3 +54,4 @@ content/.trash/
 .atlas/
 
 /public/knowledge/graph.json
+/public/knowledge/dictionary.json

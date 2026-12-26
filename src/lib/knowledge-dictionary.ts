@@ -1,3 +1,4 @@
+import { isRecord, isStringArray } from "./guards";
 import type { LiteNode } from "@/components/knowledge/types";
 
 export type FlatNote = { node: LiteNode; trail: string[] };
@@ -49,4 +50,21 @@ export function sortByDate(notes: FlatNote[], key: DateKey, newestFirst: boolean
     const c = at(x).localeCompare(at(y));
     return (newestFirst ? -c : c) || byName(x, y);
   });
+}
+
+export const DICTIONARY_URL = "/knowledge/dictionary.json";
+
+export function withDetails(root: LiteNode, data: unknown): LiteNode {
+  if (!isRecord(data)) throw new Error("Invalid dictionary");
+  function attach(node: LiteNode): LiteNode {
+    const children = node.children.map(attach);
+    if (!node.isDoc || !node.depth) return { ...node, children };
+    const detail = dataById[node.id];
+    if (!isRecord(detail) || typeof detail.excerpt !== "string" || !isStringArray(detail.tags)) {
+      throw new Error(`Missing dictionary data for ${node.id}`);
+    }
+    return { ...node, children, excerpt: detail.excerpt, tags: detail.tags };
+  }
+  const dataById = data;
+  return attach(root);
 }

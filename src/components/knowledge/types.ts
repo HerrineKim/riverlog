@@ -6,7 +6,7 @@ export type LiteNode = {
   color: string;
   depth: number;
   excerpt?: string;
-  tags: string[];
+  tags?: string[];
   created?: string;
   updated?: string;
   isDoc: boolean; // has its own note body

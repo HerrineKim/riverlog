@@ -130,3 +130,11 @@ describe("sortByDate", () => {
     expect(names(notes)).toEqual(["older", "undated", "newer"]);
   });
 });
+
+it("keeps excerpts and tags out of the server-rendered dictionary tree", async () => {
+  const { getKnowledgeTree } = await import("./knowledge");
+  const { toLite } = await import("./knowledge-lite");
+  const notes = flattenNotes(toLite(getKnowledgeTree()));
+  expect(notes.length).toBeGreaterThan(0);
+  expect(notes.some(({ node }) => "excerpt" in node || "tags" in node)).toBe(false);
+});

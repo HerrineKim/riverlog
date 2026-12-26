@@ -1,14 +1,14 @@
 "use client";
 
 import IntentLink from "@/components/IntentLink";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import NoResults from "@/components/NoResults";
 import SearchField from "@/components/SearchField";
 import useSearchOnEnter from "@/hooks/useSearchOnEnter";
 import useStickyBarOffset from "@/hooks/useStickyBarOffset";
 import useUrlState from "@/hooks/useUrlState";
 import { formatDate } from "@/lib/format";
-import { type DateKey, type FlatNote, flattenNotes, groupByInitial, sortByDate } from "@/lib/knowledge-dictionary";
+import { type DateKey, type FlatNote, DICTIONARY_URL, withDetails, flattenNotes, groupByInitial, sortByDate } from "@/lib/knowledge-dictionary";
 import { makeMatcher } from "@/lib/search";
 import type { LiteNode } from "./types";
 
@@ -17,7 +17,7 @@ type Mode = "tree" | "index" | "date";
 /** A URL value, or the fallback when it isn't one of the allowed values. */
 const oneOf = <T extends string>(v: string, allowed: readonly T[], fallback: T): T => (allowed.includes(v as T) ? (v as T) : fallback);
 
-export default function DictionaryBrowser({ tree }: { tree: LiteNode }) {
+export default function DictionaryBrowser({ tree: outline }: { tree: LiteNode }) {
   // View, sort and search live in the URL, so "the index, filtered to #react" is a shareable link
   const { query, draft, inputProps, clear, focus } = useSearchOnEnter("q");
   const [modeParam, setMode] = useUrlState("view", "tree");
@@ -32,16 +32,36 @@ export default function DictionaryBrowser({ tree }: { tree: LiteNode }) {
     focus();
   };
 
+  const [loaded, setLoaded] = useState<LiteNode | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    async function load() {
+      try {
+        const response = await fetch(DICTIONARY_URL, { signal: controller.signal });
+        if (!response.ok) throw new Error(response.statusText);
+        const full = withDetails(outline, await response.json());
+        if (!controller.signal.aborted) setLoaded(full);
+      } catch {
+        if (!controller.signal.aborted) setFailed(true);
+      }
+    }
+    void load();
+    return () => controller.abort();
+  }, [outline, attempt]);
+
+  const tree = loaded ?? outline;
   const all = useMemo(() => flattenNotes(tree), [tree]);
   const matches = useMemo(() => {
     const match = makeMatcher(query);
-    if (!match) return null;
+    if (!match || !loaded) return null;
     return new Set(
       all
-        .filter(({ node, trail }) => match([node.name, node.excerpt ?? "", trail.join(" ")].join(" "), node.tags))
+        .filter(({ node, trail }) => match([node.name, node.excerpt ?? "", trail.join(" ")].join(" "), node.tags ?? []))
         .map((f) => f.node.id),
     );
-  }, [all, query]);
+  }, [all, query, loaded]);
 
   const visible = (n: LiteNode): boolean =>
     !matches || matches.has(n.id) || n.children.some(visible);
@@ -89,10 +109,22 @@ export default function DictionaryBrowser({ tree }: { tree: LiteNode }) {
           </>
         )}
         <span className="text-xs text-muted tabular-nums" aria-live="polite">
-          {resultCount}개 항목
+          {query && !loaded ? "검색 대기 중" : `${resultCount}개 항목`}
           {draft.trim() && draft.trim() !== query && <span className="ml-1.5 text-accent">· Enter로 검색</span>}
         </span>
       </div>
+
+      {failed ? (
+        <p role="alert" className="mt-4 text-sm">
+          노트 요약과 태그를 불러오지 못해 전체 목록을 보여 드려요.{" "}
+          <button type="button" className="text-accent underline" onClick={() => {
+            setFailed(false);
+            setAttempt((n) => n + 1);
+          }}>요약과 태그 다시 불러오기</button>
+        </p>
+      ) : !loaded && (
+        <p role="status" className="mt-4 text-sm text-muted">노트 요약과 태그를 불러오는 중이에요.</p>
+      )}
 
       {resultCount === 0 && (
         <NoResults className="py-16" searched={!!query} onClear={clearSearch}>

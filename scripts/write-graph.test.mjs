@@ -15,6 +15,8 @@ it("publishes only visible graph nodes as a static asset at the map URL", () => 
 
     execFileSync(resolve("node_modules/.bin/jiti"), [resolve("scripts/write-graph.ts")], { cwd });
     const graph = JSON.parse(readFileSync(join(cwd, "public", GRAPH_URL), "utf8"));
+    const details = JSON.parse(readFileSync(join(cwd, "public/knowledge/dictionary.json"), "utf8"));
+    expect(details).toEqual({ "web/ssg": { excerpt: "Static", tags: [] } });
     expect(isPackedGraph(graph)).toBe(true);
     expect(unpackGraph(graph).nodes.map((node) => node.id)).toEqual(["web", "web/ssg"]);
   } finally {
