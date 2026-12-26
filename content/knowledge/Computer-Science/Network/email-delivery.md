@@ -3,8 +3,8 @@ title: "이메일 전달 과정: SMTP, IMAP, 발신자 인증"
 concept: "Email Delivery"
 summary: "이메일은 우편처럼 릴레이된다. 메일 클라이언트(MUA)가 보낸 메일을 발신 서버(MTA)가 DNS MX 레코드로 수신 서버를 찾아 SMTP(서버 간 25, 제출 587·465)로 넘기고, 수신 서버(MDA)가 메일함에 넣으면 받는 사람의 클라이언트가 IMAP·POP3로 가져온다. 위조를 막기 위해 SPF·DKIM·DMARC로 발신자를 인증한다."
 tags: ["network", "protocol", "dns", "security"]
-source: other
-date: "2026-10-31"
+source: mixed
+date: "2026-12-26"
 sources: ["https://bytebytego.com/guides/how-is-email-delivered", "https://bytebytego.com/guides/design-gmail", "https://github.com/avgspacelover/Subjective-studies_OS-CN-DBMS"]
 ---
 
@@ -66,6 +66,17 @@ SMTP는 원래 보낸 사람 주소를 검증하지 않는다. 누구나 `From: 
 | DMARC | 화면에 보이는 `From` 도메인이 SPF·DKIM을 통과한 도메인과 일치하나, 실패하면 어떻게 할까(none·quarantine·reject) | 정책과 보고서 받을 주소 |
 
 주요 메일 서비스는 대량 발신자에게 세 가지를 모두 요구한다. 서비스에서 가입 메일·알림 메일을 보낸다면 발송 도메인에 SPF·DKIM·DMARC를 설정해야 스팸함으로 가지 않는다.
+
+## 도메인 메일의 운영비 비교
+
+알림 메일만 보내면 월 발송량에 건당 단가를 곱해 기본 발송료를 추산할 수 있다. 직원이 직접 메일을 주고받는다면 수신과 개인별 사서함도 필요하다.
+
+| 비교 항목 | 같은 기간에 합산할 비용 |
+| --- | --- |
+| 직접 운영 | 발송료, 수신 서버와 저장 공간, 백업, 구축과 장애 대응에 드는 인건비 |
+| 구독 | 계정 수에 따른 구독료, 추가 저장 공간과 장기 보관 옵션, 이전과 계정 관리 비용 |
+
+기존 서버를 재사용할 수 있어도 운영 담당자가 들이는 시간은 남는다. 일정 공유·전자결재·전자계약은 실제로 필요한 기능만 비교에 넣는다.
 
 ## 정리
 
