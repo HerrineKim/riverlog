@@ -4,10 +4,11 @@ concept: "Developer-targeted Social Engineering"
 summary: "개발자 PC에는 SSH 키, 클라우드·npm 토큰, 게시 권한, 지갑이 모여 있어 공급망 공격의 첫 발판이 된다. 가짜 채용 코딩 과제(Contagious Interview), 관계를 쌓은 뒤 가짜 화상 회의의 「수정 프로그램」, 레지스트리 사칭 피싱, 악성 저장소의 수법과, 남이 준 코드를 안전하게 돌리는 법(실행 전 검토, 일회용 VM·클라우드 환경, 비밀 없는 격리)을 정리한다."
 tags: ["security", "devops", "javascript", "career"]
 source: other
-date: "2026-11-25"
-sources: ["https://www.elastic.co/security-labs/contagious-interview-malware-svg-steganography", "https://socket.dev/blog/attackers-hunting-high-impact-nodejs-maintainers", "https://github.com/axios/axios/issues/10636", "https://evilmartians.com/chronicles/the-secure-way-to-release-an-npm-package"]
+date: "2026-12-26"
+sources: ["https://www.elastic.co/security-labs/contagious-interview-malware-svg-steganography", "https://socket.dev/blog/attackers-hunting-high-impact-nodejs-maintainers", "https://github.com/axios/axios/issues/10636", "https://evilmartians.com/chronicles/the-secure-way-to-release-an-npm-package", "https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/"]
 ---
 
+> [JFrog의 LeaderboardCoup 분석](https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/)을 참고했다.
 > Elastic Security Labs의 「[New North Korean campaign uses fake coding interviews to steal developer credentials](https://www.elastic.co/security-labs/contagious-interview-malware-svg-steganography)」(2026.07)과 Socket의 「[Attackers Are Hunting High-Impact Node.js Maintainers](https://socket.dev/blog/attackers-hunting-high-impact-nodejs-maintainers)」(2026.04), Axios의 「[Post Mortem](https://github.com/axios/axios/issues/10636)」(2026.04)을 Korean FE Article·JavaScript Weekly·Node Weekly 소개로 읽고 재구성한 노트다.
 
 ## 왜 개발자를 노리나
@@ -24,6 +25,12 @@ sources: ["https://www.elastic.co/security-labs/contagious-interview-malware-svg
 | 악성 공개 저장소 | 「Giveaway」, 인기 프로젝트 포크, 튜토리얼 | 받아서 실행하거나 IDE로 여는 순간 동작한다 |
 
 북한 연계 그룹은 이 수법들을 이어 쓴다. 2026년 3월 Axios 수석 관리자는 가짜 Slack 워크스페이스와 가짜 Teams 회의를 거쳐 계정을 빼앗겼고, 그 계정으로 악성 버전이 게시됐다([[npm-publishing-security|npm 패키지 게시 보안]]). 같은 시기 수백 개 패키지를 관리하는 다른 Node.js 관리자들에게도 같은 각본(친분 → 화상 회의 → 오디오 오류 → 수정 프로그램 설치)이 시도됐다. 2025년 9월 chalk·debug 탈취는 npm을 사칭한 피싱 메일에서 시작됐다([[small-modules#깊은 의존성 트리 = 넓은 공격면|작은 모듈 철학]]).
+
+### 인기 스킬 사칭
+
+LeaderboardCoup 캠페인은 인기 에이전트 스킬을 모방하고 설치 과정에서 에이전트가 스크립트를 실행하도록 유도했다. Windows에서 실행된 악성 프로그램은 브라우저 비밀번호와 쿠키, 지갑 확장 프로그램 데이터를 탈취했다.
+
+설치 순위만으로 배포자를 확인할 수 없다. 원본 프로젝트가 연결한 저장소와 설치 대상의 소유자·경로를 대조한다. 설치 확인용이라는 설명이 붙어도 스크립트가 내려받아 실행하는 파일까지 확인한 뒤 승인한다.
 
 ## 사례 해부: 국기 이미지에 숨긴 과제
 
