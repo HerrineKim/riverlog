@@ -1,4 +1,4 @@
-import Link from "next/link";
+import IntentLink from "@/components/IntentLink";
 import { categoryColor } from "@/lib/knowledge";
 import type { Connected } from "@/lib/knowledge-connections";
 
@@ -46,18 +46,18 @@ export default function NoteConnections({ linked, tagged, compact = false }: Pro
 function Item({ n, compact, note }: { n: Connected; compact: boolean; note?: string }) {
   if (compact)
     return (
-      <Link href={n.href} className="block leading-snug text-muted transition hover:text-accent pointer-coarse:flex pointer-coarse:min-h-11 pointer-coarse:items-center">
+      <IntentLink href={n.href} className="block leading-snug text-muted transition hover:text-accent pointer-coarse:flex pointer-coarse:min-h-11 pointer-coarse:items-center">
         {n.title}
-      </Link>
+      </IntentLink>
     );
   return (
-    <Link href={n.href} className="flex h-full flex-col gap-1 rounded-xl border border-line p-4 transition hover:border-accent">
+    <IntentLink href={n.href} className="flex h-full flex-col gap-1 rounded-xl border border-line p-4 transition hover:border-accent">
       <span className="font-medium leading-snug text-fg-strong">{n.title}</span>
       <span className="flex items-center gap-1.5 text-xs text-muted">
         <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: categoryColor(n.category) }} />
         {n.field}
         {note && <span>· {note}</span>}
       </span>
-    </Link>
+    </IntentLink>
   );
 }

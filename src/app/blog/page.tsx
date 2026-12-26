@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import IntentLink from "@/components/IntentLink";
 import SiteFooter from "@/components/SiteFooter";
 import { getAllPosts } from "@/lib/blog";
 import { formatDate } from "@/lib/format";
@@ -18,7 +18,7 @@ export default function BlogIndex() {
         <ul className="mt-12 divide-y divide-line border-y border-line">
           {posts.map((p) => (
             <li key={p.slug}>
-              <Link href={`/blog/${p.slug}`} className="group block py-7">
+              <IntentLink href={`/blog/${p.slug}`} className="group block py-7">
                 <div className="flex items-center gap-3 text-xs text-muted">
                   <time dateTime={p.date}>{formatDate(p.date)}</time>
                   <span aria-hidden>·</span>
@@ -37,7 +37,7 @@ export default function BlogIndex() {
                     ))}
                   </div>
                 )}
-              </Link>
+              </IntentLink>
             </li>
           ))}
           {posts.length === 0 && <li className="py-10 text-muted">아직 글이 없어요.</li>}

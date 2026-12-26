@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
+import IntentLink from "@/components/IntentLink";
 import { notFound } from "next/navigation";
 import { BackNav } from "@/components/PathNav";
 import Prose from "@/components/Prose";
@@ -103,18 +103,18 @@ export default async function WorkPage({ params }: PageProps<"/portfolio/[slug]"
 
             <nav aria-label="다른 경력" className="mt-20 grid gap-3 border-t border-line pt-8 sm:grid-cols-2">
               {older ? (
-                <Link href={`/portfolio/${older.slug}`} className="group rounded-2xl border border-line p-5 transition hover:border-accent">
+                <IntentLink href={`/portfolio/${older.slug}`} className="group rounded-2xl border border-line p-5 transition hover:border-accent">
                   <p className="text-xs text-muted">이전 경력 · {older.period}</p>
                   <p className="mt-1 text-lg font-semibold text-fg-strong group-hover:text-accent">{older.company}</p>
-                </Link>
+                </IntentLink>
               ) : (
                 <span />
               )}
               {newer && (
-                <Link href={`/portfolio/${newer.slug}`} className="group rounded-2xl border border-line p-5 text-right transition hover:border-accent">
+                <IntentLink href={`/portfolio/${newer.slug}`} className="group rounded-2xl border border-line p-5 text-right transition hover:border-accent">
                   <p className="text-xs text-muted">다음 경력 · {newer.period}</p>
                   <p className="mt-1 text-lg font-semibold text-fg-strong group-hover:text-accent">{newer.company}</p>
-                </Link>
+                </IntentLink>
               )}
             </nav>
           </article>

@@ -23,7 +23,7 @@ const MindMapCanvas = dynamic(loadCanvas, { ssr: false, loading: Drawing });
 type Graph = ComponentProps<typeof import("./MindMapCanvas").default>["data"];
 type Props = Omit<ComponentProps<typeof import("./MindMapCanvas").default>, "data">;
 
-/** Loads the map data (see app/knowledge/graph.json) alongside the three.js chunk, then draws. */
+/** Loads the map data (see scripts/write-graph.ts) alongside the three.js chunk, then draws. */
 export default function MindMap(props: Props) {
   const [graph, setGraph] = useState<Graph | null>(null);
   const [failed, setFailed] = useState(false);

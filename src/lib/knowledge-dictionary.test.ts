@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LiteNode } from "@/components/knowledge/types";
-import { flattenNotes, groupByInitial, initialOf, sortByDate, type FlatNote } from "./knowledge-dictionary";
+import { withDetails, flattenNotes, groupByInitial, initialOf, sortByDate, type FlatNote } from "./knowledge-dictionary";
 
 function lite(id: string, over: Partial<LiteNode> = {}, children: LiteNode[] = []): LiteNode {
   const parts = id.split("/");
@@ -129,4 +129,20 @@ describe("sortByDate", () => {
 
     expect(names(notes)).toEqual(["older", "undated", "newer"]);
   });
+});
+
+it("keeps excerpts and tags out of the server-rendered dictionary tree", async () => {
+  const { getKnowledgeTree } = await import("./knowledge");
+  const { toLite } = await import("./knowledge-lite");
+  const notes = flattenNotes(toLite(getKnowledgeTree()));
+  expect(notes.length).toBeGreaterThan(0);
+  expect(notes.some(({ node }) => "excerpt" in node || "tags" in node)).toBe(false);
+});
+
+it("joins only matching details across deployments and keeps the HTML outline", () => {
+  const outline = lite("", {}, [lite("old"), lite("kept")]);
+  const detail = { excerpt: "Summary", tags: ["react"] };
+  expect(withDetails(outline, { kept: detail, added: detail }).children)
+    .toEqual([lite("old"), lite("kept", detail)]);
+  expect(() => withDetails(outline, [])).toThrow("Invalid dictionary");
 });

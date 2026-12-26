@@ -3,14 +3,12 @@ interface NavItem {
   label: string;
   /** Path prefix the item covers, when it is wider than `href`. */
   section?: string;
-  /** For heavy index pages; see IntentLink. */
-  prefetchOnIntent?: boolean;
 }
 
 export const NAV_ITEMS: NavItem[] = [
   { href: "/", label: "About" },
   { href: "/blog", label: "Blog" },
-  { href: "/knowledge/dictionary", label: "Knowledge", section: "/knowledge", prefetchOnIntent: true },
+  { href: "/knowledge/dictionary", label: "Knowledge", section: "/knowledge" },
   { href: "/books", label: "Books" },
   { href: "/portfolio", label: "Portfolio" },
 ];

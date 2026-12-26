@@ -1,23 +1,26 @@
 "use client";
 
-import Link from "next/link";
-import { useMemo } from "react";
+import IntentLink from "@/components/IntentLink";
+import { useEffect, useMemo, useState } from "react";
 import NoResults from "@/components/NoResults";
 import SearchField from "@/components/SearchField";
 import useSearchOnEnter from "@/hooks/useSearchOnEnter";
 import useStickyBarOffset from "@/hooks/useStickyBarOffset";
 import useUrlState from "@/hooks/useUrlState";
 import { formatDate } from "@/lib/format";
-import { type DateKey, type FlatNote, flattenNotes, groupByInitial, sortByDate } from "@/lib/knowledge-dictionary";
+import { type DateKey, type FlatNote, DICTIONARY_URL, withDetails, flattenNotes, groupByInitial, sortByDate } from "@/lib/knowledge-dictionary";
+import { isRecord } from "@/lib/guards";
 import { makeMatcher } from "@/lib/search";
 import type { LiteNode } from "./types";
+
+let cachedDetails: Record<string, unknown> | null = null;
 
 type Mode = "tree" | "index" | "date";
 
 /** A URL value, or the fallback when it isn't one of the allowed values. */
 const oneOf = <T extends string>(v: string, allowed: readonly T[], fallback: T): T => (allowed.includes(v as T) ? (v as T) : fallback);
 
-export default function DictionaryBrowser({ tree }: { tree: LiteNode }) {
+export default function DictionaryBrowser({ tree: outline }: { tree: LiteNode }) {
   // View, sort and search live in the URL, so "the index, filtered to #react" is a shareable link
   const { query, draft, inputProps, clear, focus } = useSearchOnEnter("q");
   const [modeParam, setMode] = useUrlState("view", "tree");
@@ -32,16 +35,41 @@ export default function DictionaryBrowser({ tree }: { tree: LiteNode }) {
     focus();
   };
 
+  const [details, setDetails] = useState(() => cachedDetails);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    if (details) return;
+    const controller = new AbortController();
+    async function load() {
+      try {
+        const response = await fetch(DICTIONARY_URL, { signal: controller.signal });
+        if (!response.ok) throw new Error(response.statusText);
+        const data: unknown = await response.json();
+        if (controller.signal.aborted) return;
+        if (!isRecord(data)) throw new Error("Invalid dictionary");
+        if (process.env.NODE_ENV !== "development") cachedDetails = data;
+        setDetails(data);
+      } catch {
+        if (!controller.signal.aborted) setFailed(true);
+      }
+    }
+    void load();
+    return () => controller.abort();
+  }, [details, attempt]);
+
+  const loaded = details !== null;
+  const tree = useMemo(() => details ? withDetails(outline, details) : outline, [outline, details]);
   const all = useMemo(() => flattenNotes(tree), [tree]);
   const matches = useMemo(() => {
     const match = makeMatcher(query);
-    if (!match) return null;
+    if (!match || !loaded) return null;
     return new Set(
       all
-        .filter(({ node, trail }) => match([node.name, node.excerpt ?? "", trail.join(" ")].join(" "), node.tags))
+        .filter(({ node, trail }) => match([node.name, node.excerpt ?? "", trail.join(" ")].join(" "), node.tags ?? []))
         .map((f) => f.node.id),
     );
-  }, [all, query]);
+  }, [all, query, loaded]);
 
   const visible = (n: LiteNode): boolean =>
     !matches || matches.has(n.id) || n.children.some(visible);
@@ -89,10 +117,23 @@ export default function DictionaryBrowser({ tree }: { tree: LiteNode }) {
           </>
         )}
         <span className="text-xs text-muted tabular-nums" aria-live="polite">
-          {resultCount}개 항목
+          {query && !loaded ? (failed ? "검색할 수 없음" : "검색 대기 중") : `${resultCount}개 항목`}
           {draft.trim() && draft.trim() !== query && <span className="ml-1.5 text-accent">· Enter로 검색</span>}
         </span>
       </div>
+
+      {failed ? (
+        <p role="alert" className="mt-4 text-sm">
+          노트 요약과 태그를 불러오지 못해 전체 목록을 보여 드려요.{" "}
+          <button type="button" className="text-accent underline" onClick={() => {
+            focus();
+            setFailed(false);
+            setAttempt((n) => n + 1);
+          }}>요약과 태그 다시 불러오기</button>
+        </p>
+      ) : !loaded && (
+        <p role="status" className="mt-4 text-sm text-muted">노트 요약과 태그를 불러오는 중이에요.</p>
+      )}
 
       {resultCount === 0 && (
         <NoResults className="py-16" searched={!!query} onClear={clearSearch}>
@@ -103,13 +144,13 @@ export default function DictionaryBrowser({ tree }: { tree: LiteNode }) {
       {mode === "tree" ? (
         <div className="below-sticky-bar mt-8 space-y-14">
           {tree.children.filter(visible).map((cat) => (
-            <section key={cat.id} id={`cat-${cat.id}`} className="[contain-intrinsic-size:auto_60rem] [content-visibility:auto]">
+            <section key={cat.id} id={`cat-${cat.id}`}>
               <header className="flex items-baseline gap-3 border-b border-line pb-3">
                 <span className="size-2.5 shrink-0 translate-y-[-2px] rounded-full" style={{ background: cat.color, boxShadow: `0 0 12px ${cat.color}` }} />
                 <h2 className="text-2xl font-bold text-fg-strong">
-                  <Link href={cat.href} className="hover:text-accent pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
+                  <IntentLink href={cat.href} className="hover:text-accent pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
                     {cat.name}
-                  </Link>
+                  </IntentLink>
                 </h2>
                 <span className="text-sm text-muted tabular-nums">{cat.docCount}</span>
               </header>
@@ -121,7 +162,7 @@ export default function DictionaryBrowser({ tree }: { tree: LiteNode }) {
       ) : mode === "date" ? (
         <ol className="below-sticky-bar mt-8 divide-y divide-line/60">
           {byDate.map(({ node, trail }) => (
-            <li key={node.id} className="grid gap-1 py-3 [contain-intrinsic-size:auto_5rem] [content-visibility:auto] sm:grid-cols-[7rem_minmax(0,16rem)_1fr] sm:gap-6">
+            <li key={node.id} className="grid gap-1 py-3 sm:grid-cols-[7rem_minmax(0,16rem)_1fr] sm:gap-6">
               <p className="text-sm text-muted tabular-nums">
                 <time dateTime={node[dateKey]}>{formatDate(node[dateKey]) || "-"}</time>
                 {dateKey === "updated" && node.created && node.updated?.slice(0, 10) === node.created.slice(0, 10) && (
@@ -148,7 +189,7 @@ export default function DictionaryBrowser({ tree }: { tree: LiteNode }) {
           )}
           <div className="space-y-10">
             {index.map(([k, items]) => (
-              <section key={k} id={`idx-${k}`} className="[contain-intrinsic-size:auto_30rem] [content-visibility:auto]">
+              <section key={k} id={`idx-${k}`}>
                 <h2 className="mb-3 font-display text-4xl text-accent">{k}</h2>
                 <dl className="divide-y divide-line/60">
                   {items.map(({ node, trail }) => (
@@ -173,9 +214,9 @@ export default function DictionaryBrowser({ tree }: { tree: LiteNode }) {
 function NoteTitle({ node, trail }: FlatNote) {
   return (
     <>
-      <Link href={node.href} className="font-medium text-fg-strong hover:text-accent pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
+      <IntentLink href={node.href} className="font-medium text-fg-strong hover:text-accent pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
         {node.name}
-      </Link>
+      </IntentLink>
       <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
         <span className="size-1.5 shrink-0 rounded-full" style={{ background: node.color }} />
         {trail.join(" › ")}
@@ -194,9 +235,9 @@ function Entries({ nodes, visible, level }: { nodes: LiteNode[]; visible: (n: Li
           {docs.map((d) => (
             <div key={d.id} className="border-b border-line/50 py-3">
               <dt>
-                <Link href={d.href} className="font-medium text-fg-strong pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center decoration-accent underline-offset-4 hover:text-accent hover:underline">
+                <IntentLink href={d.href} className="font-medium text-fg-strong pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center decoration-accent underline-offset-4 hover:text-accent hover:underline">
                   {d.name}
-                </Link>
+                </IntentLink>
               </dt>
               {d.excerpt && <dd className="mt-1 line-clamp-2 text-sm leading-relaxed text-muted">{d.excerpt}</dd>}
             </div>
@@ -206,9 +247,9 @@ function Entries({ nodes, visible, level }: { nodes: LiteNode[]; visible: (n: Li
       {groups.map((g) => (
         <div key={g.id} className={`mt-7 ${level > 0 ? "border-l border-line pl-4" : ""}`}>
           <h3 className={`flex items-baseline gap-2 font-semibold text-fg-strong ${level === 0 ? "text-lg" : "text-base"}`}>
-            <Link href={g.href} className="hover:text-accent pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
+            <IntentLink href={g.href} className="hover:text-accent pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
               {g.name}
-            </Link>
+            </IntentLink>
             <span className="text-xs font-normal text-muted tabular-nums">{g.docCount}</span>
           </h3>
           {g.excerpt && <p className="mt-1 line-clamp-2 text-sm text-muted">{g.excerpt}</p>}

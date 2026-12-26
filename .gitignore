@@ -52,3 +52,6 @@ content/.obsidian/cache
 content/.obsidian/plugins/
 content/.trash/
 .atlas/
+
+/public/knowledge/graph.json
+/public/knowledge/dictionary.json

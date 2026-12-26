@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import IntentLink from "@/components/IntentLink";
 import { useDeferredValue, useRef, useState } from "react";
 import NoResults from "@/components/NoResults";
 import useStickyBarOffset from "@/hooks/useStickyBarOffset";
@@ -144,18 +144,18 @@ export default function TagExplorer({ groups, panels }: { groups: Groups; panels
                 <ul className="mt-1">
                   {panel.recent.map((n) => (
                     <li key={n.href}>
-                      <Link href={n.href} className="block rounded-lg px-2 py-2.5 leading-snug font-medium text-fg hover:bg-bg hover:text-accent">
+                      <IntentLink href={n.href} className="block rounded-lg px-2 py-2.5 leading-snug font-medium text-fg hover:bg-bg hover:text-accent">
                         {n.title}
-                      </Link>
+                      </IntentLink>
                     </li>
                   ))}
                 </ul>
-                <Link
+                <IntentLink
                   href={panel.href}
                   className="mt-4 flex min-h-11 items-center justify-center rounded-lg bg-accent px-4 text-sm font-semibold text-accent-ink transition hover:opacity-90"
                 >
                   #{panel.tag} 노트 {panel.count}개 모두 보기
-                </Link>
+                </IntentLink>
               </div>
             </aside>
           )}
@@ -220,7 +220,7 @@ export default function TagExplorer({ groups, panels }: { groups: Groups; panels
 
 function TagChip({ t, small = false }: { t: { tag: string; count: number; href: string }; small?: boolean }) {
   return (
-    <Link
+    <IntentLink
       href={t.href}
       className={`inline-flex items-center gap-1.5 rounded-full border border-line px-3 text-fg transition hover:border-accent hover:text-accent ${
         small ? "min-h-9 text-xs pointer-coarse:min-h-11" : "min-h-10 text-sm"
@@ -228,6 +228,6 @@ function TagChip({ t, small = false }: { t: { tag: string; count: number; href: 
     >
       #{t.tag}
       <span className="text-xs text-muted tabular-nums">{t.count}</span>
-    </Link>
+    </IntentLink>
   );
 }

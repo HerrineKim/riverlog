@@ -1,23 +1,19 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 import IntentLink from "@/components/IntentLink";
 
 interface Step {
   href: string;
   label: ReactNode;
-  /** For heavy index pages; see IntentLink. */
-  prefetchOnIntent?: boolean;
 }
 
 const NAME = "경로";
 const LINK = "hover:text-accent pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center";
 
 function StepLink({ step, className = LINK }: { step: Step; className?: string }) {
-  const Anchor = step.prefetchOnIntent ? IntentLink : Link;
   return (
-    <Anchor href={step.href} className={className}>
+    <IntentLink href={step.href} className={className}>
       {step.label}
-    </Anchor>
+    </IntentLink>
   );
 }
 

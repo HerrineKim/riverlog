@@ -1,23 +1,25 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type ComponentProps } from "react";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
 
-/**
- * A Link that prefetches only once the reader shows intent (pointer over it, keyboard focus, or a touch),
- * instead of as soon as it scrolls into view. Use it for links to heavy index pages: /knowledge/dictionary
- * and /books/want ship a large RSC payload, and the default prefetch made every page that shows such a link
- * download them in the background.
- */
-export default function IntentLink({ onPointerEnter, onFocus, onTouchStart, ...props }: Omit<ComponentProps<typeof Link>, "prefetch">) {
+// Public links wait for intent to conserve the Fast Origin Transfer budget.
+export default function IntentLink({ onPointerEnter, onPointerLeave, onFocus, onTouchStart, ...props }: Omit<ComponentProps<typeof Link>, "prefetch">) {
   const [intent, setIntent] = useState(false);
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
   return (
     <Link
       {...props}
       prefetch={intent ? null : false}
       onPointerEnter={(e) => {
-        setIntent(true);
+        window.clearTimeout(timer.current);
+        timer.current = window.setTimeout(() => setIntent(true), 100);
         onPointerEnter?.(e);
+      }}
+      onPointerLeave={(e) => {
+        window.clearTimeout(timer.current);
+        onPointerLeave?.(e);
       }}
       onFocus={(e) => {
         setIntent(true);
