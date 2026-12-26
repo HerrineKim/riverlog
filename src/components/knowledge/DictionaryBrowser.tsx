@@ -9,8 +9,11 @@ import useStickyBarOffset from "@/hooks/useStickyBarOffset";
 import useUrlState from "@/hooks/useUrlState";
 import { formatDate } from "@/lib/format";
 import { type DateKey, type FlatNote, DICTIONARY_URL, withDetails, flattenNotes, groupByInitial, sortByDate } from "@/lib/knowledge-dictionary";
+import { isRecord } from "@/lib/guards";
 import { makeMatcher } from "@/lib/search";
 import type { LiteNode } from "./types";
+
+let cachedDetails: Record<string, unknown> | null = null;
 
 type Mode = "tree" | "index" | "date";
 
@@ -32,26 +35,31 @@ export default function DictionaryBrowser({ tree: outline }: { tree: LiteNode })
     focus();
   };
 
-  const [loaded, setLoaded] = useState<LiteNode | null>(null);
+  const [details, setDetails] = useState(() => cachedDetails);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
+    if (details) return;
     const controller = new AbortController();
     async function load() {
       try {
         const response = await fetch(DICTIONARY_URL, { signal: controller.signal });
         if (!response.ok) throw new Error(response.statusText);
-        const full = withDetails(outline, await response.json());
-        if (!controller.signal.aborted) setLoaded(full);
+        const data: unknown = await response.json();
+        if (controller.signal.aborted) return;
+        if (!isRecord(data)) throw new Error("Invalid dictionary");
+        if (process.env.NODE_ENV !== "development") cachedDetails = data;
+        setDetails(data);
       } catch {
         if (!controller.signal.aborted) setFailed(true);
       }
     }
     void load();
     return () => controller.abort();
-  }, [outline, attempt]);
+  }, [details, attempt]);
 
-  const tree = loaded ?? outline;
+  const loaded = details !== null;
+  const tree = useMemo(() => details ? withDetails(outline, details) : outline, [outline, details]);
   const all = useMemo(() => flattenNotes(tree), [tree]);
   const matches = useMemo(() => {
     const match = makeMatcher(query);
@@ -109,7 +117,7 @@ export default function DictionaryBrowser({ tree: outline }: { tree: LiteNode })
           </>
         )}
         <span className="text-xs text-muted tabular-nums" aria-live="polite">
-          {query && !loaded ? "검색 대기 중" : `${resultCount}개 항목`}
+          {query && !loaded ? (failed ? "검색할 수 없음" : "검색 대기 중") : `${resultCount}개 항목`}
           {draft.trim() && draft.trim() !== query && <span className="ml-1.5 text-accent">· Enter로 검색</span>}
         </span>
       </div>
@@ -118,6 +126,7 @@ export default function DictionaryBrowser({ tree: outline }: { tree: LiteNode })
         <p role="alert" className="mt-4 text-sm">
           노트 요약과 태그를 불러오지 못해 전체 목록을 보여 드려요.{" "}
           <button type="button" className="text-accent underline" onClick={() => {
+            focus();
             setFailed(false);
             setAttempt((n) => n + 1);
           }}>요약과 태그 다시 불러오기</button>
@@ -135,7 +144,7 @@ export default function DictionaryBrowser({ tree: outline }: { tree: LiteNode })
       {mode === "tree" ? (
         <div className="below-sticky-bar mt-8 space-y-14">
           {tree.children.filter(visible).map((cat) => (
-            <section key={cat.id} id={`cat-${cat.id}`} className="[contain-intrinsic-size:auto_60rem] [content-visibility:auto]">
+            <section key={cat.id} id={`cat-${cat.id}`}>
               <header className="flex items-baseline gap-3 border-b border-line pb-3">
                 <span className="size-2.5 shrink-0 translate-y-[-2px] rounded-full" style={{ background: cat.color, boxShadow: `0 0 12px ${cat.color}` }} />
                 <h2 className="text-2xl font-bold text-fg-strong">
@@ -153,7 +162,7 @@ export default function DictionaryBrowser({ tree: outline }: { tree: LiteNode })
       ) : mode === "date" ? (
         <ol className="below-sticky-bar mt-8 divide-y divide-line/60">
           {byDate.map(({ node, trail }) => (
-            <li key={node.id} className="grid gap-1 py-3 [contain-intrinsic-size:auto_5rem] [content-visibility:auto] sm:grid-cols-[7rem_minmax(0,16rem)_1fr] sm:gap-6">
+            <li key={node.id} className="grid gap-1 py-3 sm:grid-cols-[7rem_minmax(0,16rem)_1fr] sm:gap-6">
               <p className="text-sm text-muted tabular-nums">
                 <time dateTime={node[dateKey]}>{formatDate(node[dateKey]) || "-"}</time>
                 {dateKey === "updated" && node.created && node.updated?.slice(0, 10) === node.created.slice(0, 10) && (
@@ -180,7 +189,7 @@ export default function DictionaryBrowser({ tree: outline }: { tree: LiteNode })
           )}
           <div className="space-y-10">
             {index.map(([k, items]) => (
-              <section key={k} id={`idx-${k}`} className="[contain-intrinsic-size:auto_30rem] [content-visibility:auto]">
+              <section key={k} id={`idx-${k}`}>
                 <h2 className="mb-3 font-display text-4xl text-accent">{k}</h2>
                 <dl className="divide-y divide-line/60">
                   {items.map(({ node, trail }) => (

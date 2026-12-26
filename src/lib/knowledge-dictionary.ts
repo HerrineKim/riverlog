@@ -61,7 +61,7 @@ export function withDetails(root: LiteNode, data: unknown): LiteNode {
     if (!node.isDoc || !node.depth) return { ...node, children };
     const detail = dataById[node.id];
     if (!isRecord(detail) || typeof detail.excerpt !== "string" || !isStringArray(detail.tags)) {
-      throw new Error(`Missing dictionary data for ${node.id}`);
+      return { ...node, children };
     }
     return { ...node, children, excerpt: detail.excerpt, tags: detail.tags };
   }
