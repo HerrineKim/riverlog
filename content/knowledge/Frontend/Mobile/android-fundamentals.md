@@ -4,10 +4,11 @@ concept: "Android"
 summary: "Android 앱의 네 가지 구성 요소와 인텐트, Activity 생명 주기와 구성 변경, 메인 스레드의 Looper·Handler와 ANR, 그리고 자주 헷갈리는 세 가지. UI 상태를 담는 LiveData와 이를 대체해 가는 Kotlin StateFlow, 스트림 처리의 RxJava·Flow, LiveData의 setValue와 postValue 차이, Application Context와 Activity Context의 수명과 쓰임, minSdk·targetSdk·compileSdk의 의미를 정리한다."
 tags: ["mobile", "android", "kotlin", "reactive"]
 source: other
-date: "2026-12-14"
-sources: ["https://80000coding.notion.site/ea28527e359249d1a3fa91af87374b4e", "https://developer.android.com/topic/libraries/architecture/livedata", "https://developer.android.com/kotlin/flow/stateflow-and-sharedflow", "https://developer.android.com/google/play/requirements/target-sdk", "https://engineering.linecorp.com/ko/blog/introduce-android-fetcher-swift-implementation/", "https://developer.android.com/topic/architecture/data-layer/offline-first", "https://github.com/4z7l/tech_interview.zip/blob/main/%EC%A7%81%EB%AC%B4/Android.md", "https://github.com/djjproject/a11ymcp", "https://djjproject.github.io/a11ymcp/", "https://support.google.com/googleplay/android-developer/answer/10964491?hl=en"]
+date: "2026-12-26"
+sources: ["https://80000coding.notion.site/ea28527e359249d1a3fa91af87374b4e", "https://developer.android.com/topic/libraries/architecture/livedata", "https://developer.android.com/kotlin/flow/stateflow-and-sharedflow", "https://developer.android.com/google/play/requirements/target-sdk", "https://engineering.linecorp.com/ko/blog/introduce-android-fetcher-swift-implementation/", "https://developer.android.com/topic/architecture/data-layer/offline-first", "https://github.com/4z7l/tech_interview.zip/blob/main/%EC%A7%81%EB%AC%B4/Android.md", "https://github.com/djjproject/a11ymcp", "https://djjproject.github.io/a11ymcp/", "https://support.google.com/googleplay/android-developer/answer/10964491?hl=en", "https://support.google.com/pixelphone/answer/6271667/set-or-clear-default-apps?hl=en"]
 ---
 
+> [Google의 기본 앱 설정과 해제 방법](https://support.google.com/pixelphone/answer/6271667/set-or-clear-default-apps?hl=en)을 참고했다.
 > 팔만코딩경(42Seoul 커뮤니티 위키)의 「Android 기술 면접 확인하세요. livedata, rxjava, context, postvalue, setvalue, minsdk, targetsdk」를 바탕으로 재구성한 노트다.
 > 캐시 먼저 보여 주는 데이터 로딩(Fetcher) 부분은 LINE Engineering 블로그의 「[간편하게 서버 데이터를 로딩하는 Fetcher, Swift로 구현하기](https://engineering.linecorp.com/ko/blog/introduce-android-fetcher-swift-implementation/)」를 바탕으로, Android 공식 문서의 「[Build an offline-first app](https://developer.android.com/topic/architecture/data-layer/offline-first)」으로 확인해 보강했다.
 > 앱 구성 요소, Activity 생명 주기, Looper·Handler와 ANR은 4z7l의 「[tech_interview.zip](https://github.com/4z7l/tech_interview.zip)」 저장소의 Android 문서를 바탕으로, Android 공식 문서로 확인해 보강했다.
@@ -28,6 +29,8 @@ Android 앱은 시스템이 직접 띄우고 거둘 수 있는 **네 가지 구�
 | ContentProvider | 앱 사이에 데이터를 공유하는 인터페이스 | 연락처, 미디어 저장소 |
 
 Activity·Service·BroadcastReceiver는 **인텐트(Intent)** 메시지로 시작한다. ContentProvider는 인텐트가 아니라 `ContentResolver`의 `query()` 같은 요청으로 활성화된다. 시작할 클래스를 지정하면 **명시적 인텐트**, 「이 URL을 연다」처럼 동작만 적으면 **암시적 인텐트**다. 암시적 인텐트를 받을 수 있는 앱은 매니페스트의 **인텐트 필터**로 「이런 동작·데이터를 처리한다」고 알리고, 후보가 여럿이면 사용자가 고른다. 인텐트로 객체를 넘기려면 프로세스 경계를 넘을 수 있게 `Parcelable`(또는 `Serializable`)로 직렬화해야 하고, 큰 데이터는 ID만 넘긴다. 다른 화면의 결과를 받을 때는 옛 `startActivityForResult` 대신 Activity Result API(`registerForActivityResult`)를 쓴다.
+
+예를 들어 `.md` 파일을 열 때 해당 인텐트를 처리할 앱이 하나뿐이면 선택 화면 없이 그 앱이 열린다. 파일을 보낸 앱이 지정한 MIME 유형을 지원하는 뷰어를 설치한다. 기존 앱이 계속 열리면 그 앱의 기본 연결을 해제하고 파일을 다시 열어 뷰어를 고른다.
 
 ## Activity 생명 주기와 구성 변경
 

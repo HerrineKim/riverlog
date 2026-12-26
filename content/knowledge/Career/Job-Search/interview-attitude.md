@@ -3,8 +3,8 @@ title: "면접 잘 보는 법: 태도와 답변"
 concept: "Interview Attitude"
 summary: "면접관은 말보다 태도를 먼저 읽는다. 눈 맞춤과 미러링, 일찍 도착하기, 겸손과 감사, 결론부터 짧게 답하기, 이력서 숙지와 모르면 모른다고 하기, 실수를 빨리 인정하기, 압박 면접 대응, 역질문과 감점되는 질문, 감사 메일, 기술 질문 준비, 면접에서 피할 회사를 가려내는 신호까지 면접 전·중·후의 원칙을 정리한다. 회사 조사의 범위, 모의 면접, 24시간 안의 감사 메일, 친해진 기분에 털어놓지 않기도 다룬다."
 tags: ["career", "interview", "job-search", "communication"]
-source: other
-date: "2026-11-23"
+source: mixed
+date: "2026-12-26"
 sources: ["https://www.notion.so/5b1bcb7a87c24ab6b36d87959371ff19", "https://zest-cheddar-2c4.notion.site/", "https://80000coding.notion.site/5b68b7d847f24fdbb1afd14be9041dc9", "https://medium.freecodecamp.com/how-to-interview-as-a-developer-candidate-b666734f12dd", "https://github.com/jbee37142/Interview_Question_for_Beginner/blob/main/Reverse_Interview/README.md", "https://github.com/jbee37142/Interview_Question_for_Beginner/blob/main/Tip/README.md", "https://github.com/weniv/frontend-developer-guide/blob/main/README.md", "https://www.techinterviewhandbook.org/final-questions/", "https://github.com/viraptor/reverse-interview", "https://github.com/Twipped/InterviewThis", "https://www.educative.io/blog/behavioral-interviews-how-to-prepare-and-ace-interview-questions", "https://grow.google/grow-your-career/articles/interview-tips/", "https://www.reddit.com/r/cscareerquestions/comments/1jov24/heres_how_to_prepare_for_tech_interviews/"]
 ---
 
@@ -74,6 +74,10 @@ sources: ["https://www.notion.so/5b1bcb7a87c24ab6b36d87959371ff19", "https://zes
 | 이력서에 쓴 것을 전부 숙지한다 | 내가 쓴 프로젝트·기술에 대한 질문은 바로 답이 나와야 한다. 설계 이유가 기억나지 않으면 이력서 전체의 신뢰가 무너진다 |
 
 면접 내내 지킬 태도는 **겸손과 감사** 두 가지로 요약된다. 어떤 질문에도 겸손하게 답하고, 감사할 지점을 놓치지 않는다.
+
+### 포트폴리오로 꼬리 질문 연습하기
+
+채용 공고의 요구 역량마다 포트폴리오에서 근거가 되는 문장이나 수치를 하나 고른다. 키워드만 보고 답한 뒤 방금 말한 성과에 대해 측정 기간, 비교 기준, 본인의 기여를 다시 묻는다. 탈락 횟수만으로 약점을 짚기 어려우면 모의 면접에서 근거가 부족했던 답변을 구체적으로 지목해 달라고 요청한다.
 
 ## 면접 중
 

@@ -4,10 +4,11 @@ concept: "App Release"
 summary: "모바일 앱은 스토어 심사를 거쳐야 사용자에게 닿기 때문에 웹 배포와 절차가 다르다. 개발자 등록, 빌드와 테스트, 내부·외부 베타와 회귀 테스트, 내부 승인과 정책 준수, 스토어 최적화(ASO), App Store Connect·Google Play Console 제출, 단계적 출시까지의 흐름과 Google Play 개발자 신원 인증, 신규 개인 계정의 비공개 테스트 요건을 정리한다."
 tags: ["mobile", "deployment", "testing", "product", "ci-cd"]
 source: other
-date: "2026-12-02"
-sources: ["https://bytebytego.com/guides/how-to-release-a-mobile-app", "https://developer.apple.com/help/app-store-connect/", "https://support.google.com/googleplay/android-developer/answer/9859348", "https://support.google.com/googleplay/android-developer/answer/14151465", "https://support.google.com/googleplay/android-developer/answer/10841920", "https://support.google.com/googleplay/android-developer/answer/15633622?co=GENIE.CountryCode%3DKR&hl=en", "https://support.google.com/googleplay/android-developer/answer/13628312", "https://techblog.woowahan.com/2611/", "https://ahnheejong.name/articles/galpi-development-diary/", "https://blog.holy.kiwi/js/190127/"]
+date: "2026-12-26"
+sources: ["https://bytebytego.com/guides/how-to-release-a-mobile-app", "https://developer.apple.com/help/app-store-connect/", "https://support.google.com/googleplay/android-developer/answer/9859348", "https://support.google.com/googleplay/android-developer/answer/14151465", "https://support.google.com/googleplay/android-developer/answer/10841920", "https://support.google.com/googleplay/android-developer/answer/15633622?co=GENIE.CountryCode%3DKR&hl=en", "https://support.google.com/googleplay/android-developer/answer/13628312", "https://techblog.woowahan.com/2611/", "https://ahnheejong.name/articles/galpi-development-diary/", "https://blog.holy.kiwi/js/190127/", "https://developer.apple.com/help/app-store-connect/manage-your-apps-availability/manage-availability-for-your-app-on-the-app-store"]
 ---
 
+> [Apple의 앱 배포 지역 설정](https://developer.apple.com/help/app-store-connect/manage-your-apps-availability/manage-availability-for-your-app-on-the-app-store)을 참고했다.
 > ByteByteGo의 System Design 101 가이드 「[How To Release A Mobile App](https://bytebytego.com/guides/how-to-release-a-mobile-app)」을 바탕으로, 테스트 트랙과 단계적 출시는 App Store Connect·Google Play Console 도움말로 확인해 재구성한 노트다. 신규 개인 계정의 테스트 요건은 Play Console 고객센터의 「[App testing requirements for new personal developer accounts](https://support.google.com/googleplay/android-developer/answer/14151465)」로, 신원 인증은 「[개발자 신원 정보 확인](https://support.google.com/googleplay/android-developer/answer/10841920)」과 「[국가 및 지역별 필수 서류](https://support.google.com/googleplay/android-developer/answer/15633622?co=GENIE.CountryCode%3DKR&hl=en)」의 대한민국 항목으로 확인했다. 원격 설정은 「[리모트 컨피그 서버 구축기](https://techblog.woowahan.com/2611/)」로 보강했다.
 > 첫 앱을 빠르게 내기 위한 원칙은 「[갈피: 나의 첫 모바일 앱 개발기](https://ahnheejong.name/articles/galpi-development-diary/)」, 「[React Native 사이드프로젝트. 보름만에 iOS, 안드로이드 앱 출시하기](https://blog.holy.kiwi/js/190127/)」에서 일반화한 원칙만 뽑아 보강했다.
 
@@ -79,6 +80,10 @@ Play Console 개발자 계정은 연결한 Google 결제 프로필의 **법적 �
 | 순서 | 내부 테스트(선택) → 앱 설정 완료 → 비공개 테스트 → 프로덕션 액세스 승인 → 공개 테스트와 프로덕션 |
 
 첫 앱 일정에는 이 2주와 심사 기간을 미리 넣고, 피드백을 받은 기록을 남겨 두면 신청서를 쓰기 쉽다.
+
+### 특정 국가에서 앱이 검색되지 않을 때
+
+App Store에서 앱을 찾지 못하면 개발자가 App Store Connect에서 선택한 배포 국가와 사용자의 Apple 계정 국가 또는 지역을 대조한다. 사용자가 현지에 도착해도 계정에 연결된 스토어가 자동으로 바뀌지는 않는다.
 
 ## 출시 후
 

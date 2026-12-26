@@ -3,8 +3,8 @@ title: "프롬프트에서 하네스로: 에이전틱 패턴의 진화"
 concept: "Harness Engineering"
 summary: "AI 개발의 중심은 프롬프트 엔지니어링(무엇을 말할까) → 컨텍스트 엔지니어링(무엇을 보여 줄까) → 하네스 엔지니어링(어떤 시스템을 만들까)으로 옮겨 왔다. 엔지니어링의 엄밀함은 사라지지 않고 위치만 옮긴다. 각 단계의 핵심 기법(CoT·ReAct·플로우 엔지니어링, Write/Select/Compress/Isolate, KV 캐시, 하네스 2×2), 실전 사례, 프롬프트로 흉내 낼 수 없는 하네스의 능력, 치명적 삼요소와 2의 규칙을 정리한다."
 tags: ["ai", "llm", "agent", "agentic-coding", "prompting", "context-engineering"]
-source: other
-date: "2026-12-02"
+source: mixed
+date: "2026-12-26"
 sources: ["https://bits-bytes-nn.github.io/insights/agentic-ai/2026/04/05/evolution-of-ai-agentic-patterns-en.html", "https://arxiv.org/abs/2401.08500", "https://github.com/shanraisshan/claude-code-best-practice/blob/main/reports/why-harness-is-important.md", "https://whchoi98.github.io/docs/techblog/aiml/decision-models-ragtruth-hallucination-test"]
 ---
 
@@ -241,6 +241,10 @@ flowchart TB
 
 자율 루프 설계는 [[loop-engineering|루프 엔지니어링]], 생성·검증 루프를 디자인 시스템에 적용한 예는 [[design-system-agent-harness|디자인 시스템을 아는 화면 생성 에이전트 설계하기]]에 있다.
 
+### 실행 루프와 도구 선택 추적
+
+다음 행동을 고르는 정책을 플러그인으로 분리하면 같은 실행기에서 정책을 바꿔 시험할 수 있다. 실행기는 도구 목록에 각 도구의 역할과 사용 조건을 명시하고, 어떤 도구를 호출해 어떤 결과를 받았는지 순서대로 기록한다. 검색 결과를 받은 뒤 검색어가 어떻게 바뀌었는지는 이 기록으로 확인할 수 있다. 모델이 그 검색어를 고른 내적 이유까지 알 수는 없다.
+
 ### 닫힌 보기의 판정은 생성일 필요가 없다
 
 라우팅, 가드레일, 도구 선택, 답변이 문서에 근거하는지를 확인처럼 답이 정해진 보기 안에 있으면, 문장을 생성하는 모델을 한 번 더 부를 필요가 없다. **결정 모델(decision model)** 은 글을 쓰지 않는다. 상태와 질문과 보기를 받아 순방향 계산 한 번으로 보기마다 확률을 돌려준다. 질문 형태는 예 또는 아니오, 보기 가운데 고르기, 척도다.
@@ -270,6 +274,8 @@ flowchart TB
 ### 하네스는 걷어 낼 수 있어야 한다
 
 모델이 좋아지면 하네스의 "똑똑한" 로직 일부는 쓸모없어진다. 이전 모델용 에러 복구 로직의 절반이 다음 모델에서는 짐이 될 수 있다. 하네스 설계는 **무엇을 만들까만큼 무엇을 쉽게 뗄 수 있게 할까**의 문제다. 오늘의 과잉 설계는 내일의 모델 업데이트에 족쇄가 된다. Claude Code 팀은 스캐폴딩이 성능을 10~20% 올려도 다음 모델에서 대개 사라진다고 보고 기술 부채로 다룬다. 새 모델이 나오자 시스템 프롬프트에서 약 2,000토큰을 지운 적도 있다([[claude-code-design-philosophy|Claude Code의 설계 원칙]]). 모델을 바꿀 때의 회귀 테스트는 [[ai-coding-guardrails|AI 코딩 실무 가드레일]]의 「모델을 바꿀 때」, 스킬에서 줄일 것과 남길 것은 [[ai-native-frontend|AI 네이티브 프론트엔드 개발]]의 「모델이 바뀌면 스킬을 줄인다」에 있다.
+
+스킬이나 훅을 하나씩 빼고 효과를 비교하는 방법은 [[evaluation-driven-development|평가 주도 개발]]에서 다룬다.
 
 ## 다음에 옮겨 갈 자리
 

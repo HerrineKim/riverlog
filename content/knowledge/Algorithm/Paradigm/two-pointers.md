@@ -3,8 +3,8 @@ title: "투 포인터와 슬라이딩 윈도우"
 concept: "Two Pointers"
 summary: "인덱스 두 개를 규칙에 따라 움직여 이중 반복문 O(n²)을 O(n)으로 줄이는 기법. 양 끝에서 좁히기, 같은 방향 윈도우, 두 배열 병합·교집합, 빠른·느린 포인터, 읽기·쓰기 포인터의 다섯 가지 모양과 회문 판정·중심 확장을 정리한다."
 tags: ["algorithm", "array", "string", "coding-test", "python"]
-source: other
-date: "2026-11-18"
+source: mixed
+date: "2026-12-26"
 sources: ["https://www.techinterviewhandbook.org/algorithms/array/", "https://www.techinterviewhandbook.org/algorithms/string/", "https://www.techinterviewhandbook.org/algorithms/linked-list/", "https://github.com/fru1tworld/cs-basic/blob/main/interview/cs/etc.md"]
 ---
 
@@ -92,6 +92,16 @@ def intersect_sorted(a, b):
             j += 1
     return out
 ```
+
+**백스페이스가 포함된 문자열 비교**에서는 두 포인터를 각 문자열 끝에서 왼쪽으로 옮긴다. 예를 들어 `ab##c`와 `#c`는 둘 다 `c`만 남는다.
+
+| 읽은 문자 | 문자열마다 따로 유지할 상태 |
+| --- | --- |
+| 백스페이스(`#`) | 지울 문자 수를 1 늘린다. |
+| 일반 문자이고 지울 문자 수가 남았다 | 문자를 건너뛰고 지울 문자 수를 1 줄인다. |
+| 일반 문자이고 지울 문자 수가 0이다 | 이 문자를 비교 대상으로 삼는다. |
+
+남은 문자가 다르거나 한쪽에만 문자가 남으면 두 결과가 다르다. 같은 문자를 만날 때마다 양쪽 모두 그 앞에서 탐색을 이어 간다. 둘 다 더 읽을 문자가 없으면 같다. 길이가 m, n일 때 각 위치를 한 번만 읽으므로 시간은 O(m + n), 추가 공간은 O(1)이다.
 
 ### 빠른·느린 포인터
 

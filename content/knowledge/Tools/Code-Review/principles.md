@@ -4,7 +4,7 @@ concept: "Code Review Principles"
 summary: "코드 리뷰를 왜 하는지(품질이 비용을 낮추는 이유, 리뷰의 다섯 가지 효과), 작성자와 리뷰어가 할 일과 `git diff --staged` 셀프 리뷰, 자동화할 것과 사람이 볼 것을 나누는 원칙, 리뷰를 빠르게 돌리고 교착을 푸는 운영법, 설계·가독성·부작용·경계 조건·보안·성능·테스트 체크리스트와 함수·클래스·파일 크기 경험칙."
 tags: ["code-review", "collaboration", "clean-code", "career"]
 source: notion
-date: "2026-11-25"
+date: "2026-12-26"
 sources: ["https://riverkim.kr/194", "https://riverkim.kr/184", "https://www.youtube.com/watch?v=TAPviNhFuSg", "https://github.com/ryanmcdermott/code-review-tips", "https://engineering.linecorp.com/ko/blog/effective-codereview/", "https://wnsgml972.github.io/devops/2020/05/17/CodeReview1/", "https://www.kevinlondon.com/2015/05/05/code-review-best-practices/"]
 ---
 
@@ -43,6 +43,12 @@ sources: ["https://riverkim.kr/194", "https://riverkim.kr/184", "https://www.you
 | 리뷰어를 넉넉히 포함한다. 보는 눈이 많을수록 버그를 더 찾고, 작성자도 더 신경 쓴다 | 사람이 아니라 코드에 대해, 친절하게 말한다. 코멘트 쓰는 요령은 [[review-communication\|리뷰 코멘트와 PR 소통]]에 있다 |
 
 **셀프 리뷰는 커밋될 diff로 한다.** 바꾼 파일을 `git add`한 뒤 `git diff --staged`로 커밋될 내용만 읽는다. 남겨 둔 TODO와 주석, 뜻이 흐린 이름, 아래 체크리스트에 걸리는 곳을 먼저 고친다. 내 리뷰를 통과하지 못하는 코드는 남에게 보내지 않는다.
+
+### 서로 의존하는 PR 나누기
+
+공통 API를 추가한 뒤 그 API를 쓰는 화면을 만들었다면 두 변경을 순서대로 쌓을 수 있다(Stacked PR). API 브랜치에서 화면 브랜치를 만들고 화면 PR의 기준 브랜치를 API 브랜치로 지정한다. 그러면 두 번째 리뷰에서는 화면 변경만 보인다.
+
+화면 PR에는 같은 조건에서 찍은 변경 전후 화면이나 시연 영상을 붙인다. 구현 도중 설계를 바꿨다면 처음 가정과 어긋난 관측 결과와 최종 선택을 PR 본문에 남긴다. 긴 에이전트 작업을 재개할 때도 이 결정과 마지막 작업 요약을 실제 diff에 대조하면 폐기한 안을 다시 구현할 위험이 줄어든다.
 
 ## 사람이 볼 것과 아닌 것
 
