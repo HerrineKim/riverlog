@@ -41,6 +41,7 @@
   "devDependencies": {
     "@tailwindcss/turbopack": "^4",
     "@tailwindcss/typography": "^0.5.20",
+    "@types/jsdom": "^30.0.0",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
@@ -48,6 +49,7 @@
     "eslint": "^9",
     "eslint-config-next": "^16.4.6",
     "jiti": "^2.7.0",
+    "jsdom": "^31.3.0",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^4.1.12"

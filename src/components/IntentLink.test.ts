@@ -19,3 +19,15 @@ vi.mock("next/link", () => ({
 it("disables Next.js prefetch before interaction", () => {
   expect(renderToStaticMarkup(createElement(IntentLink, { href: "/books" }, "Books"))).toBe("idle");
 });
+
+it("disables viewport prefetch on each public Next form", () => {
+  for (const file of readdirSync("src", { recursive: true, encoding: "utf8" })) {
+    if (!file.endsWith(".tsx") || file.includes("/admin/")) continue;
+    const source = readFileSync(join("src", file), "utf8");
+    const name = source.match(/import\s+(\w+)\s+from\s+["']next\/form["']/)?.[1];
+    if (!name) continue;
+    for (const [tag] of source.matchAll(new RegExp(`<${name}\\b[^>]*>`, "g"))) {
+      expect(tag, file).toMatch(/\bprefetch=\{false\}/);
+    }
+  }
+});

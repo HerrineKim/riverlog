@@ -41,7 +41,7 @@ export default function KnowledgeOverviewPage() {
           <ViewSwitch active="overview" />
         </div>
 
-        <Form action={DICTIONARY} className="mt-8">
+        <Form action={DICTIONARY} prefetch={false} className="mt-8">
           <label htmlFor="kb-search" className="text-sm font-semibold text-muted">
             노트 검색
           </label>
