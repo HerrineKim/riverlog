@@ -4,10 +4,11 @@ concept: "Queue"
 summary: "먼저 넣은 것을 먼저 꺼내는 큐(FIFO)와 양쪽 끝에서 넣고 뺄 수 있는 덱, 스택 두 개로 큐·큐로 스택 만들기, 구현에 따라 달라지는 덱의 임의 접근 비용."
 tags: ["data-structure", "queue", "deque", "python"]
 source: mixed
-date: "2026-11-26"
-sources: ["https://80000coding.notion.site/6b362391f808445f8e5f1e1f017c1bfb", "https://bytebytego.com/guides/explaining-the-4-most-commonly-used-types-of-queues-in-a-single-diagram", "https://github.com/fru1tworld/cs-basic/blob/main/interview/cs/ds.md", "https://github.com/fru1tworld/cs-basic/blob/main/interview/cs/etc.md", "https://www.educative.io/blog/what-data-structures-and-algorithms-should-every-programmer-know"]
+date: "2026-12-26"
+sources: ["https://80000coding.notion.site/6b362391f808445f8e5f1e1f017c1bfb", "https://bytebytego.com/guides/explaining-the-4-most-commonly-used-types-of-queues-in-a-single-diagram", "https://github.com/fru1tworld/cs-basic/blob/main/interview/cs/ds.md", "https://github.com/fru1tworld/cs-basic/blob/main/interview/cs/etc.md", "https://www.educative.io/blog/what-data-structures-and-algorithms-should-every-programmer-know", "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Stack.html", "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/ArrayDeque.html", "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Deque.html"]
 ---
 
+> [Java Stack API](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Stack.html), [Java ArrayDeque API](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/ArrayDeque.html), [Java Deque API](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Deque.html)를 참고했다.
 > 원형 버퍼로 덱을 만드는 부분은 팔만코딩경(42Seoul 커뮤니티 위키)의 「[push_swap] Linked List 말고 Circular Queue를 이용하여 Stack을 구현해보자!」를 바탕으로 보강했다. 시스템에서 쓰는 큐의 네 가지 종류는 ByteByteGo의 System Design 101 가이드 「[Explaining the 4 Most Commonly Used Types of Queues](https://bytebytego.com/guides/explaining-the-4-most-commonly-used-types-of-queues-in-a-single-diagram)」로 보강했다.
 > 스택·큐로 서로를 만드는 방법과 덱의 임의 접근 구조는 fru1tworld/cs-basic 모의 면접 질문 목록의 「[자료구조](https://github.com/fru1tworld/cs-basic/blob/main/interview/cs/ds.md)」, 「[기타](https://github.com/fru1tworld/cs-basic/blob/main/interview/cs/etc.md)」 질문이 묻는 개념으로 보강했다.
 > 큐 활용의 버퍼, 이진수 생성, 앞 k개 뒤집기는 Aaron Xie의 「[What data structures and algorithms should every programmer know?](https://www.educative.io/blog/what-data-structures-and-algorithms-should-every-programmer-know)」(Educative, 2026.03)를 바탕으로 보강했다.
@@ -195,6 +196,12 @@ int  pop_back(t_deque *d)  { d->len--; return d->data[idx(d, d->len)]; }
 
 - 앞뒤 양쪽에서 넣고 빼야 하는 경우 (회전, 슬라이딩 윈도우 최댓값, 0-1 BFS)
 - 파이썬에서 큐가 필요할 때의 기본 선택
+
+### Java에서 스택의 내용 비교
+
+`Stack`은 리스트처럼 길이와 같은 위치의 원소를 비교한다. `ArrayDeque`는 `Object.equals`를 그대로 쓰므로 **내용이 같아도 서로 다른 덱이면 `equals`가 거짓이다.**
+
+두 덱의 내용을 비교할 때는 크기를 먼저 확인하고 양쪽 반복자를 같은 방향으로 전진시키며 원소를 비교한다. `push`로 채운 `ArrayDeque`와 `Stack`을 섞어 비교할 때는 순회 방향에 주의한다. 스택의 바닥부터 읽으려면 `Stack.iterator()`와 `ArrayDeque.descendingIterator()`를 짝지어 쓴다.
 
 ## 시스템에서 쓰는 큐 네 가지
 
