@@ -9,7 +9,7 @@ import type { GraphLink } from "./knowledge-graph";
  * in the browser instead of repeated on ~1,000 nodes. This module runs on both sides,
  * so the base URL travels in the payload rather than being imported from the server-only vault.
  */
-/** Served by app/knowledge/graph.json/route.ts. */
+/** Served by scripts/write-graph.ts. */
 export const GRAPH_URL = "/knowledge/graph.json";
 
 const KINDS: GraphLink["kind"][] = ["member", "related", "hub", "reference"];
