@@ -1,4 +1,3 @@
-import Link from "next/link";
 import IntentLink from "@/components/IntentLink";
 
 type Section = "shelf" | "want";
@@ -6,10 +5,8 @@ type Section = "shelf" | "want";
 /** Shelf vs want-to-read. Same segmented control as the knowledge views. */
 export default function BookSectionNav({ active }: { active: Section }) {
   const item = (key: Section, href: string, label: string) => {
-    // The want list ships every unread card, so prefetch it on intent rather than from the shelf
-    const L = key === "want" ? IntentLink : Link;
     return (
-      <L
+      <IntentLink
         href={href}
         aria-current={active === key ? "page" : undefined}
         className={`flex min-h-11 items-center rounded-full px-3.5 text-sm whitespace-nowrap transition ${
@@ -17,7 +14,7 @@ export default function BookSectionNav({ active }: { active: Section }) {
         }`}
       >
         {label}
-      </L>
+      </IntentLink>
     );
   };
   return (

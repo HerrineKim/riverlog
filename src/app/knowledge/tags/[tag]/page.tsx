@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import IntentLink from "@/components/IntentLink";
 import { notFound } from "next/navigation";
 import { PathTrail } from "@/components/PathNav";
 import SiteFooter from "@/components/SiteFooter";
@@ -29,7 +29,7 @@ export default async function TagPage({ params }: PageProps<"/knowledge/tags/[ta
       <main className="mx-auto w-full max-w-4xl px-4 pt-12 pb-24 sm:px-6">
         <PathTrail
           steps={[
-            { href: KNOWLEDGE_BASE, label: "사전", prefetchOnIntent: true },
+            { href: KNOWLEDGE_BASE, label: "사전" },
             { href: TAGS_BASE, label: "태그" },
           ]}
         />
@@ -46,13 +46,13 @@ export default async function TagPage({ params }: PageProps<"/knowledge/tags/[ta
               <ul className="flex flex-wrap gap-1.5">
                 {entry.related.map((r) => (
                   <li key={r.tag}>
-                    <Link
+                    <IntentLink
                       href={tagHref(r.tag)}
                       className="inline-flex items-baseline gap-1 rounded-full border border-line px-2.5 py-0.5 text-sm text-fg transition hover:border-accent hover:text-accent pointer-coarse:min-h-11 pointer-coarse:items-center"
                     >
                       #{r.tag}
                       <span className="text-xs text-muted tabular-nums">{r.count}</span>
-                    </Link>
+                    </IntentLink>
                   </li>
                 ))}
               </ul>
@@ -70,18 +70,18 @@ export default async function TagPage({ params }: PageProps<"/knowledge/tags/[ta
                   <span className="size-1.5 shrink-0 rounded-full" style={{ background: color }} />
                   {trail.map((t) => t.name).join(" › ")}
                 </p>
-                <Link href={n.href} className="mt-1 block text-lg font-semibold text-fg-strong hover:text-accent">
+                <IntentLink href={n.href} className="mt-1 block text-lg font-semibold text-fg-strong hover:text-accent">
                   {n.doc?.title ?? n.name}
-                </Link>
+                </IntentLink>
                 {n.doc?.excerpt && <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-muted">{n.doc.excerpt}</p>}
                 {n.doc && n.doc.tags.length > 1 && (
                   <ul className="mt-2 flex flex-wrap gap-1">
                     {n.doc.tags.map((t) =>
                       t.toLowerCase() === entry.tag ? null : (
                         <li key={t}>
-                          <Link href={tagHref(t)} className="rounded-full px-2 py-0.5 text-xs text-muted transition hover:bg-accent-soft hover:text-accent pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
+                          <IntentLink href={tagHref(t)} className="rounded-full px-2 py-0.5 text-xs text-muted transition hover:bg-accent-soft hover:text-accent pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
                             #{t}
-                          </Link>
+                          </IntentLink>
                         </li>
                       ),
                     )}

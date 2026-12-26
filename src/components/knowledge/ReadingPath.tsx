@@ -1,4 +1,4 @@
-import Link from "next/link";
+import IntentLink from "@/components/IntentLink";
 import type { ResolvedStep } from "@/lib/knowledge-reading-order";
 
 /** A field's suggested reading order: numbered steps, each naming the topic folders to read. */
@@ -20,10 +20,10 @@ export default function ReadingPath({ steps, source }: { steps: ResolvedStep[]; 
             <ul className="flex flex-wrap gap-x-2 text-sm">
               {s.topics.map((t) => (
                 <li key={t.href}>
-                  <Link href={t.href} className="inline-flex min-h-8 items-center text-accent hover:underline pointer-coarse:min-h-11">
+                  <IntentLink href={t.href} className="inline-flex min-h-8 items-center text-accent hover:underline pointer-coarse:min-h-11">
                     {t.name}
                     <span className="ml-1 text-xs text-muted tabular-nums">{t.count}</span>
-                  </Link>
+                  </IntentLink>
                 </li>
               ))}
             </ul>

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import IntentLink from "@/components/IntentLink";
 import { notFound } from "next/navigation";
 import Comments from "@/components/Comments";
 import JsonLd from "@/components/JsonLd";
@@ -67,7 +67,7 @@ export default async function KnowledgeEntry({ params }: PageProps<"/knowledge/d
           {doc && <JsonLd data={articleLd(noteSeo(node))} />}
           <PathTrail
             steps={[
-              { href: KNOWLEDGE_BASE, label: "사전", prefetchOnIntent: true },
+              { href: KNOWLEDGE_BASE, label: "사전" },
               ...trail.slice(0, -1).map((t) => ({ href: t.href, label: t.name })),
             ]}
           />
@@ -124,12 +124,12 @@ export default async function KnowledgeEntry({ params }: PageProps<"/knowledge/d
                 <ul aria-label="태그" className="mt-12 flex flex-wrap gap-2 text-xs">
                   {doc.tags.map((t) => (
                     <li key={t}>
-                      <Link
+                      <IntentLink
                         href={tagHref(t)}
                         className="rounded-full bg-accent-soft px-2.5 py-1 text-accent transition pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center hover:bg-accent hover:text-accent-ink"
                       >
                         #{t}
-                      </Link>
+                      </IntentLink>
                     </li>
                   ))}
                 </ul>
@@ -211,7 +211,7 @@ function ChildList({ node, hasDoc }: { node: KNode; hasDoc: boolean }) {
       <ul className="mt-4 grid gap-3 sm:grid-cols-2">
         {node.children.map((c) => (
           <li key={c.id}>
-            <Link
+            <IntentLink
               href={c.href}
               className="group flex h-full flex-col rounded-xl border border-line bg-bg-elev p-4 transition hover:-translate-y-0.5 hover:border-accent"
             >
@@ -225,7 +225,7 @@ function ChildList({ node, hasDoc }: { node: KNode; hasDoc: boolean }) {
                 {c.children.length > 0 && <span className="ml-auto text-xs text-muted tabular-nums">{c.docCount}</span>}
               </span>
               {c.doc?.excerpt && <span className="mt-1.5 line-clamp-2 text-sm text-muted">{c.doc.excerpt}</span>}
-            </Link>
+            </IntentLink>
           </li>
         ))}
       </ul>
@@ -235,7 +235,7 @@ function ChildList({ node, hasDoc }: { node: KNode; hasDoc: boolean }) {
 
 function Pager({ node, dir }: { node: KNode; dir: "prev" | "next" }) {
   return (
-    <Link
+    <IntentLink
       href={node.href}
       className={`rounded-xl border border-line p-4 transition hover:border-accent ${dir === "next" ? "text-right sm:col-start-2" : ""}`}
     >
@@ -245,6 +245,6 @@ function Pager({ node, dir }: { node: KNode; dir: "prev" | "next" }) {
         {dir === "next" ? <span aria-hidden> →</span> : null}
       </span>
       <span className="mt-1 block truncate font-medium text-fg-strong">{node.doc?.title ?? node.name}</span>
-    </Link>
+    </IntentLink>
   );
 }

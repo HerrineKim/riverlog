@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Form from "next/form";
-import Link from "next/link";
+import IntentLink from "@/components/IntentLink";
 import SiteFooter from "@/components/SiteFooter";
 import ViewSwitch from "@/components/knowledge/ViewSwitch";
 import { categoryColor, getKnowledgeTree, getTags, knowledgeStats, tagHref } from "@/lib/knowledge";
@@ -98,14 +98,14 @@ export default function KnowledgeOverviewPage() {
               <h2 id="recent-h" className="text-sm font-semibold text-muted">
                 최근 정리한 노트
               </h2>
-              <Link href={`${DICTIONARY}?view=date`} className="py-2.5 text-sm text-accent hover:underline">
+              <IntentLink href={`${DICTIONARY}?view=date`} className="py-2.5 text-sm text-accent hover:underline">
                 최근 노트 전체 보기
-              </Link>
+              </IntentLink>
             </div>
             <ol className="mt-1 border-t border-line">
               {recent.map((n) => (
                 <li key={n.href}>
-                  <Link
+                  <IntentLink
                     href={n.href}
                     className="grid grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-x-4 gap-y-1 border-b border-line px-2 py-3.5 transition hover:bg-bg-elev sm:grid-cols-[3.5rem_minmax(0,1fr)_auto]"
                   >
@@ -117,7 +117,7 @@ export default function KnowledgeOverviewPage() {
                       <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: categoryColor(n.category) }} />
                       {n.field}
                     </span>
-                  </Link>
+                  </IntentLink>
                 </li>
               ))}
             </ol>
@@ -132,11 +132,11 @@ export default function KnowledgeOverviewPage() {
                 <ul className="mt-3 space-y-2">
                   {starts.map(({ field, steps }) => (
                     <li key={field.id}>
-                      <Link href={field.href} className="block rounded-2xl border border-line bg-bg-elev p-5 transition hover:border-control">
+                      <IntentLink href={field.href} className="block rounded-2xl border border-line bg-bg-elev p-5 transition hover:border-control">
                         <span className="text-xs text-muted">{field.name} 읽는 순서</span>
                         <span className="mt-1 block font-semibold leading-snug text-fg-strong">{steps.map((s) => s.label).join(" → ")}</span>
                         <span className="mt-2 block text-sm text-accent">1단계 {steps[0].label}부터</span>
-                      </Link>
+                      </IntentLink>
                     </li>
                   ))}
                 </ul>
@@ -148,19 +148,19 @@ export default function KnowledgeOverviewPage() {
             <ul className="mt-3 flex flex-wrap gap-2">
               {tags.map((t) => (
                 <li key={t.tag}>
-                  <Link
+                  <IntentLink
                     href={tagHref(t.tag)}
                     className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line bg-bg-elev px-3.5 text-sm text-fg transition hover:border-accent hover:text-accent"
                   >
                     #{t.tag}
                     <span className="text-xs text-muted tabular-nums">{t.notes.length}</span>
-                  </Link>
+                  </IntentLink>
                 </li>
               ))}
             </ul>
-            <Link href="/knowledge/tags" className="mt-3 inline-flex min-h-11 items-center text-sm text-accent hover:underline">
+            <IntentLink href="/knowledge/tags" className="mt-3 inline-flex min-h-11 items-center text-sm text-accent hover:underline">
               태그 모두 보기
-            </Link>
+            </IntentLink>
           </aside>
         </div>
       </main>
@@ -175,7 +175,7 @@ function FieldTile({ field, wide = false, fallback }: { field: FieldSummary; wid
   const more = field.topics.length - shown.length;
   const topics = shown.map((t) => (wide ? `${t.name} ${t.count}` : t.name)).join(" · ") + (more > 0 ? ` 외 ${more}개 주제` : "");
   return (
-    <Link
+    <IntentLink
       href={field.href}
       className={`flex h-full rounded-2xl border border-line bg-bg-elev p-5 transition hover:border-control ${
         wide ? "mt-6 flex-wrap items-center justify-between gap-x-8 gap-y-3 sm:p-6" : "flex-col gap-3"
@@ -198,6 +198,6 @@ function FieldTile({ field, wide = false, fallback }: { field: FieldSummary; wid
       ) : (
         <p className="text-sm leading-relaxed text-muted line-clamp-2">{topics || fallback}</p>
       )}
-    </Link>
+    </IntentLink>
   );
 }

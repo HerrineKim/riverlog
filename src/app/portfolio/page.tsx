@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
+import IntentLink from "@/components/IntentLink";
 import SiteFooter from "@/components/SiteFooter";
 import CareerRiver from "@/components/portfolio/CareerRiver";
 import { getAllWorks, onTimeline, type Work } from "@/lib/portfolio";
@@ -57,9 +57,9 @@ function WorkSection({ work: w }: { work: Work }) {
 
         <div className="min-w-0">
           <h2 id={`${w.slug}-name`} className="text-3xl font-bold tracking-tight text-fg-strong sm:text-5xl">
-            <Link href={href} className="transition hover:text-accent">
+            <IntentLink href={href} className="transition hover:text-accent">
               {w.company}
-            </Link>
+            </IntentLink>
             {w.companyEn && <span className="ml-3 align-middle text-base font-normal tracking-normal text-muted">{w.companyEn}</span>}
           </h2>
           <p className="mt-5 max-w-2xl text-lg leading-relaxed text-fg">{w.summary}</p>
@@ -76,7 +76,7 @@ function WorkSection({ work: w }: { work: Work }) {
           )}
 
           {w.cover && (
-            <Link href={href} className="mt-10 block overflow-hidden rounded-2xl border border-line" tabIndex={-1} aria-hidden>
+            <IntentLink href={href} className="mt-10 block overflow-hidden rounded-2xl border border-line" tabIndex={-1} aria-hidden>
               <Image
                 src={w.cover.src}
                 alt=""
@@ -85,28 +85,28 @@ function WorkSection({ work: w }: { work: Work }) {
                 sizes="(min-width: 1024px) 50rem, 100vw"
                 className="h-auto max-h-[26rem] w-full object-cover object-top transition duration-500 hover:scale-[1.015]"
               />
-            </Link>
+            </IntentLink>
           )}
 
           <ul className="mt-10 grid gap-x-10 gap-y-5 sm:grid-cols-2">
             {w.projects.map((p) => (
               <li key={p.id}>
-                <Link href={`${href}#${p.id}`} className="group block pointer-coarse:min-h-11">
+                <IntentLink href={`${href}#${p.id}`} className="group block pointer-coarse:min-h-11">
                   <span className="font-semibold text-fg-strong transition group-hover:text-accent">{p.title}</span>
                   {p.summary && <span className="mt-1 block text-sm leading-relaxed text-muted">{p.summary}</span>}
-                </Link>
+                </IntentLink>
               </li>
             ))}
           </ul>
 
           <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6">
             <p className="text-sm text-muted">{w.stack.join(", ")}</p>
-            <Link
+            <IntentLink
               href={href}
               className="flex min-h-11 shrink-0 items-center rounded-lg border border-line px-4 text-sm text-fg transition hover:border-accent hover:text-accent"
             >
               {w.company} 자세히 보기
-            </Link>
+            </IntentLink>
           </div>
         </div>
       </div>

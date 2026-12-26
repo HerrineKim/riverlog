@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type FocusEventHandler } from "react";
 import IntentLink from "@/components/IntentLink";
@@ -14,9 +13,8 @@ export default function NavLinks() {
       <nav aria-label="주 메뉴" className="hidden items-center gap-1 text-sm sm:flex">
         {NAV_ITEMS.map((l) => {
           const active = l === current;
-          const Anchor = l.prefetchOnIntent ? IntentLink : Link;
           return (
-            <Anchor
+            <IntentLink
               key={l.href}
               href={l.href}
               aria-current={active ? "page" : undefined}
@@ -25,7 +23,7 @@ export default function NavLinks() {
               }`}
             >
               {l.label}
-            </Anchor>
+            </IntentLink>
           );
         })}
       </nav>
@@ -97,10 +95,9 @@ function MobileMenu({ pathname }: { pathname: string }) {
         <ul>
           {NAV_ITEMS.map((l) => {
             const active = l === current;
-            const Anchor = l.prefetchOnIntent ? IntentLink : Link;
             return (
               <li key={l.href}>
-                <Anchor
+                <IntentLink
                   href={l.href}
                   aria-current={active ? "page" : undefined}
                   onClick={() => setOpen(false)}
@@ -109,7 +106,7 @@ function MobileMenu({ pathname }: { pathname: string }) {
                   }`}
                 >
                   {l.label}
-                </Anchor>
+                </IntentLink>
               </li>
             );
           })}

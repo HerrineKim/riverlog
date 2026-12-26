@@ -45,7 +45,6 @@ export default async function BookPage({ params }: PageProps<"/books/[slug]">) {
       <main className="mx-auto w-full max-w-3xl px-4 py-14 sm:px-6 sm:py-20">
         <BackNav
           href={want ? "/books/want" : "/books"}
-          prefetchOnIntent={want}
           label={
             <>
               <span aria-hidden>←</span> {want ? "읽고 싶은 책" : "책장"}

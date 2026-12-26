@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import IntentLink from "@/components/IntentLink";
 import { useMemo } from "react";
 import BookCover from "@/components/BookCover";
 import NoResults from "@/components/NoResults";
@@ -104,7 +104,7 @@ export default function WantList({ books }: { books: WantRow[] }) {
               <ul className="mt-2 divide-y divide-line border-y border-line">
                 {group.books.map((book) => (
                   <li key={book.slug} className="[contain-intrinsic-size:auto_3.25rem] [content-visibility:auto]">
-                    <Link
+                    <IntentLink
                       href={`/books/${book.slug}`}
                       className="group grid min-h-11 grid-cols-[2rem_minmax(0,1fr)] items-center gap-3 py-2"
                     >
@@ -120,7 +120,7 @@ export default function WantList({ books }: { books: WantRow[] }) {
                         </p>
                         <p className="truncate text-xs text-muted">{book.author || "저자 정보 없음"}</p>
                       </div>
-                    </Link>
+                    </IntentLink>
                   </li>
                 ))}
               </ul>

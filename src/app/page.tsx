@@ -3,7 +3,6 @@ import path from "node:path";
 import matter from "gray-matter";
 import type { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
 import IntentLink from "@/components/IntentLink";
 import Prose from "@/components/Prose";
 import SiteFooter from "@/components/SiteFooter";
@@ -86,21 +85,21 @@ export default function AboutPage() {
           <div>
             <div className="flex items-baseline justify-between">
               <h2 className="text-sm font-semibold text-muted">최근 글</h2>
-              <Link href="/blog" className="text-sm text-muted hover:text-accent pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
+              <IntentLink href="/blog" className="text-sm text-muted hover:text-accent pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
                 모든 글 <span aria-hidden>→</span>
                 <span className="sr-only">(블로그)</span>
-              </Link>
+              </IntentLink>
             </div>
             <ul className="mt-5 divide-y divide-line border-t border-line">
               {posts.map((p) => (
                 <li key={p.slug}>
-                  <Link href={`/blog/${p.slug}`} className="group block py-5">
+                  <IntentLink href={`/blog/${p.slug}`} className="group block py-5">
                     <time className="text-xs text-muted" dateTime={p.date}>
                       {formatDate(p.date)}
                     </time>
                     <p className="mt-1 text-lg font-semibold text-fg-strong group-hover:text-accent">{p.title}</p>
                     <p className="mt-1 line-clamp-2 text-sm text-muted">{p.description}</p>
-                  </Link>
+                  </IntentLink>
                 </li>
               ))}
               {posts.length === 0 && <li className="py-8 text-sm text-muted">아직 글이 없어요.</li>}
@@ -115,11 +114,11 @@ export default function AboutPage() {
               </p>
             </div>
             <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              <Link href="/knowledge" className="group rounded-2xl border border-line bg-bg-elev p-5 transition hover:border-accent">
+              <IntentLink href="/knowledge" className="group rounded-2xl border border-line bg-bg-elev p-5 transition hover:border-accent">
                 <Constellation />
                 <p className="text-lg font-semibold text-fg-strong group-hover:text-accent">3D 마인드맵 <span aria-hidden>→</span></p>
                 <p className="mt-1 text-sm text-muted">개념 사이의 연결을 한눈에 탐색</p>
-              </Link>
+              </IntentLink>
               <IntentLink href="/knowledge/dictionary" className="group rounded-2xl border border-line bg-bg-elev p-5 transition hover:border-accent">
                 <div aria-hidden className="mb-5 space-y-1.5 font-mono text-xs text-muted">
                   <p>Frontend</p>
@@ -133,17 +132,17 @@ export default function AboutPage() {
             <ul className="mt-6 flex flex-wrap gap-2">
               {tree.children.map((c) => (
                 <li key={c.id}>
-                  <Link href={c.href} className="flex items-center gap-2 rounded-full border border-line px-3 py-1.5 text-sm text-fg transition hover:border-accent pointer-coarse:min-h-11">
+                  <IntentLink href={c.href} className="flex items-center gap-2 rounded-full border border-line px-3 py-1.5 text-sm text-fg transition hover:border-accent pointer-coarse:min-h-11">
                     <span className="size-2 shrink-0 rounded-full" style={{ background: categoryColor(c.category) }} />
                     {c.name}
                     <span className="text-xs text-muted tabular-nums">{c.docCount}</span>
-                  </Link>
+                  </IntentLink>
                 </li>
               ))}
               <li>
-                <Link href="/knowledge/tags" className="flex items-center gap-1 rounded-full border border-dashed border-line px-3 py-1.5 pointer-coarse:min-h-11 text-sm text-muted transition hover:border-accent hover:text-accent">
+                <IntentLink href="/knowledge/tags" className="flex items-center gap-1 rounded-full border border-dashed border-line px-3 py-1.5 pointer-coarse:min-h-11 text-sm text-muted transition hover:border-accent hover:text-accent">
                   # 태그로 찾기
-                </Link>
+                </IntentLink>
               </li>
             </ul>
           </div>

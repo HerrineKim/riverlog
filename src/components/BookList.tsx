@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import IntentLink from "@/components/IntentLink";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import BookCover from "@/components/BookCover";
 import NoResults from "@/components/NoResults";
@@ -160,7 +160,7 @@ export default function BookList({ books, statuses = BOOK_STATUSES }: { books: B
         <ul className="mt-4 grid grid-cols-3 gap-x-4 gap-y-7 sm:grid-cols-4 md:grid-cols-5">
           {shown.slice(0, limit).map((b) => (
             <li key={b.slug}>
-              <Link href={`/books/${b.slug}`} className="group block">
+              <IntentLink href={`/books/${b.slug}`} className="group block">
                 <BookCover title={b.title} author={b.author} cover={b.cover} className="w-full transition group-hover:-translate-y-0.5 group-hover:shadow-md" />
                 <p className="mt-2 line-clamp-2 text-sm leading-snug font-medium text-fg-strong group-hover:text-accent">{b.title}</p>
                 <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
@@ -172,7 +172,7 @@ export default function BookList({ books, statuses = BOOK_STATUSES }: { books: B
                     </span>
                   )}
                 </p>
-              </Link>
+              </IntentLink>
             </li>
           ))}
           {shown.length === 0 && <li className="col-span-full">{noResults}</li>}
@@ -181,7 +181,7 @@ export default function BookList({ books, statuses = BOOK_STATUSES }: { books: B
         <ul className="mt-2 divide-y divide-line border-y border-line">
           {shown.slice(0, limit).map((b) => (
             <li key={b.slug}>
-              <Link href={`/books/${b.slug}`} className="group grid grid-cols-[2.5rem_1fr_auto] items-center gap-x-4 gap-y-1 py-3 sm:grid-cols-[2.5rem_minmax(0,1fr)_9rem_6rem_5.5rem]">
+              <IntentLink href={`/books/${b.slug}`} className="group grid grid-cols-[2.5rem_1fr_auto] items-center gap-x-4 gap-y-1 py-3 sm:grid-cols-[2.5rem_minmax(0,1fr)_9rem_6rem_5.5rem]">
                 <BookCover title={b.title} cover={b.cover} className="w-10 [&_p]:hidden" />
                 <div className="min-w-0">
                   <p className="truncate font-medium text-fg-strong group-hover:text-accent">
@@ -201,7 +201,7 @@ export default function BookList({ books, statuses = BOOK_STATUSES }: { books: B
                 <span className={`justify-self-end rounded-full px-2.5 py-0.5 text-xs whitespace-nowrap ${STATUS_STYLE[b.status]}`}>
                   {BOOK_STATUS_LABEL[b.status]}
                 </span>
-              </Link>
+              </IntentLink>
             </li>
           ))}
           {shown.length === 0 && <li>{noResults}</li>}

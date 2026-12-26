@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import IntentLink from "@/components/IntentLink";
 import { useMemo } from "react";
 import NoResults from "@/components/NoResults";
 import SearchField from "@/components/SearchField";
@@ -107,9 +107,9 @@ export default function DictionaryBrowser({ tree }: { tree: LiteNode }) {
               <header className="flex items-baseline gap-3 border-b border-line pb-3">
                 <span className="size-2.5 shrink-0 translate-y-[-2px] rounded-full" style={{ background: cat.color, boxShadow: `0 0 12px ${cat.color}` }} />
                 <h2 className="text-2xl font-bold text-fg-strong">
-                  <Link href={cat.href} className="hover:text-accent pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
+                  <IntentLink href={cat.href} className="hover:text-accent pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
                     {cat.name}
-                  </Link>
+                  </IntentLink>
                 </h2>
                 <span className="text-sm text-muted tabular-nums">{cat.docCount}</span>
               </header>
@@ -173,9 +173,9 @@ export default function DictionaryBrowser({ tree }: { tree: LiteNode }) {
 function NoteTitle({ node, trail }: FlatNote) {
   return (
     <>
-      <Link href={node.href} className="font-medium text-fg-strong hover:text-accent pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
+      <IntentLink href={node.href} className="font-medium text-fg-strong hover:text-accent pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
         {node.name}
-      </Link>
+      </IntentLink>
       <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
         <span className="size-1.5 shrink-0 rounded-full" style={{ background: node.color }} />
         {trail.join(" › ")}
@@ -194,9 +194,9 @@ function Entries({ nodes, visible, level }: { nodes: LiteNode[]; visible: (n: Li
           {docs.map((d) => (
             <div key={d.id} className="border-b border-line/50 py-3">
               <dt>
-                <Link href={d.href} className="font-medium text-fg-strong pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center decoration-accent underline-offset-4 hover:text-accent hover:underline">
+                <IntentLink href={d.href} className="font-medium text-fg-strong pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center decoration-accent underline-offset-4 hover:text-accent hover:underline">
                   {d.name}
-                </Link>
+                </IntentLink>
               </dt>
               {d.excerpt && <dd className="mt-1 line-clamp-2 text-sm leading-relaxed text-muted">{d.excerpt}</dd>}
             </div>
@@ -206,9 +206,9 @@ function Entries({ nodes, visible, level }: { nodes: LiteNode[]; visible: (n: Li
       {groups.map((g) => (
         <div key={g.id} className={`mt-7 ${level > 0 ? "border-l border-line pl-4" : ""}`}>
           <h3 className={`flex items-baseline gap-2 font-semibold text-fg-strong ${level === 0 ? "text-lg" : "text-base"}`}>
-            <Link href={g.href} className="hover:text-accent pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
+            <IntentLink href={g.href} className="hover:text-accent pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
               {g.name}
-            </Link>
+            </IntentLink>
             <span className="text-xs font-normal text-muted tabular-nums">{g.docCount}</span>
           </h3>
           {g.excerpt && <p className="mt-1 line-clamp-2 text-sm text-muted">{g.excerpt}</p>}

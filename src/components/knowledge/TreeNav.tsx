@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import IntentLink from "@/components/IntentLink";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import type { NavNode } from "./types";
@@ -53,9 +53,9 @@ function Branch({ node, depth, currentHref }: { node: NavNode; depth: number; cu
   if (!node.children) {
     return (
       <li>
-        <Link href={node.href} className={linkCls} title={node.name} aria-current={active ? "page" : undefined}>
+        <IntentLink href={node.href} className={linkCls} title={node.name} aria-current={active ? "page" : undefined}>
           {node.name}
-        </Link>
+        </IntentLink>
       </li>
     );
   }
@@ -76,10 +76,10 @@ function Branch({ node, depth, currentHref }: { node: NavNode; depth: number; cu
         {open && (
           <ul className="mt-0.5 ml-[0.6rem] space-y-0.5 border-l border-line pl-2">
             <li>
-              <Link href={node.href} className={`${linkCls} text-xs`} aria-current={active ? "page" : undefined}>
+              <IntentLink href={node.href} className={`${linkCls} text-xs`} aria-current={active ? "page" : undefined}>
                 {node.isDoc ? "개요" : "전체 보기"}
                 <span className="sr-only"> ({node.name})</span>
-              </Link>
+              </IntentLink>
             </li>
             {node.children.map((c) => (
               <Branch key={c.href} node={c} depth={depth + 1} currentHref={currentHref} />
