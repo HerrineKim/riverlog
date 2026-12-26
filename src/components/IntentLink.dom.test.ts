@@ -38,3 +38,17 @@ it.each(["pointerover", "focusin", "touchstart"])("enables prefetch on %s intent
   expect(link.dataset.prefetch).toBe("null");
   act(() => root.unmount());
 });
+
+it("cancels pending pointer intent on unmount", () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.useFakeTimers();
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  act(() => root.render(createElement(IntentLink, { href: "/books" }, "Books")));
+  act(() => {
+    container.querySelector("a")?.dispatchEvent(new Event("pointerover", { bubbles: true }));
+  });
+  expect(vi.getTimerCount()).toBe(1);
+  act(() => root.unmount());
+  expect(vi.getTimerCount()).toBe(0);
+});
