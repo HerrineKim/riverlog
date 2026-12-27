@@ -121,7 +121,7 @@ BF - Space: O(N)
 
 적은 뒤 「입력 규모가 이 풀이로 충분한가, 더 줄여야 하는가」를 묻는다. 면접관이 이 풀이로 충분하다고 하면, 더 나은 풀이·그 복잡도·비교 칸을 건너뛰고 「코딩을 시작할 때 확신이 있었는가」로 간다. 그래프 순회와 연결 리스트는 자연스러운 풀이가 하나뿐인 경우가 많아, 따로 둔 단순 풀이가 없을 수 있다.
 
-최적화가 필요하면 단순 풀이의 시간을 한두 단계 빠른 쪽으로 옮긴다. 시리즈가 자주 본다고 적은 순서는 느린 쪽부터 O(n^n), O(n!), O(n³), O(n²), O(n log n), O(n), O(log n), O(1)이다. 면접에 자주 나오는 복잡도만 고른 목록이다. 이 칸은 자료구조와 연습이 채운다. 공부 범위는 [[coding-test|코딩 테스트 접근법]]과 [[books/algorijeum-teureining|알고리즘 트레이닝]], [[books/competitive-programmer-s-handbook|Competitive Programmer's Handbook]] 쪽에 있다. 단순 풀이 자체는 [[brute-force|완전 탐색]]이다.
+최적화가 필요하면 단순 풀이의 시간을 한두 단계 빠른 쪽으로 옮긴다. 시리즈가 자주 본다고 적은 순서는 느린 쪽부터 O(n^n), O(n!), O(n³), O(n²), O(n log n), O(n), O(log n), O(1)이다. 면접에 자주 나오는 복잡도만 고른 목록이다. 이 칸은 자료구조와 연습이 채운다. 공부 범위는 [[coding-test|코딩 테스트 접근법]]과 『알고리즘 트레이닝』, 『Competitive Programmer's Handbook』 쪽에 있다. 단순 풀이 자체는 [[brute-force|완전 탐색]]이다.
 
 개선한 풀이도 같은 형식으로 적고, 단순 풀이와 나란히 말한다. 최적이 아니어도 느린 풀이를 줄여 보였으면, 시간이 더 있으면 더 줄일 수 있다는 신호가 된다.
 
@@ -203,4 +203,6 @@ class TreeNode:
 - 끝나면 손 예제부터 한 줄씩 따라가고, 전략 때 적은 복잡도와 코드를 맞춘다.
 - 모의 면접이 끝난 뒤 30칸을 72점 만점으로 더해, 반복해서 깎이는 칸을 다음 연습의 목표로 둔다.
 
-관련 노트: [[coding-interview-rubric|코딩 인터뷰 평가 기준]], [[tech-interview-prep|기술 면접 준비]], [[coding-test|코딩 테스트 접근법]], [[big-o|빅오 표기법]], [[brute-force|완전 탐색과 백트래킹]], [[books/algorijeum-teureining|알고리즘 트레이닝]], [[books/competitive-programmer-s-handbook|Competitive Programmer's Handbook]]
+관련 노트: [[coding-interview-rubric|코딩 인터뷰 평가 기준]], [[tech-interview-prep|기술 면접 준비]], [[coding-test|코딩 테스트 접근법]], [[big-o|빅오 표기법]], [[brute-force|완전 탐색과 백트래킹]]
+
+관련 책: 『알고리즘 트레이닝』, 『Competitive Programmer's Handbook』

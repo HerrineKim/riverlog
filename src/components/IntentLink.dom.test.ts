@@ -19,7 +19,7 @@ it.each(["pointerover", "focusin", "touchstart"])("enables prefetch on %s intent
   vi.useFakeTimers();
   const container = document.createElement("div");
   const root = createRoot(container);
-  act(() => root.render(createElement(IntentLink, { href: "/books" }, "Books")));
+  act(() => root.render(createElement(IntentLink, { href: "/blog" }, "Blog")));
   const link = container.querySelector("a");
   if (!link) throw new Error("Missing link");
   const send = (type: string) => act(() => { link.dispatchEvent(new Event(type, { bubbles: true })); });
@@ -44,7 +44,7 @@ it("cancels pending pointer intent on unmount", () => {
   vi.useFakeTimers();
   const container = document.createElement("div");
   const root = createRoot(container);
-  act(() => root.render(createElement(IntentLink, { href: "/books" }, "Books")));
+  act(() => root.render(createElement(IntentLink, { href: "/blog" }, "Blog")));
   act(() => {
     container.querySelector("a")?.dispatchEvent(new Event("pointerover", { bubbles: true }));
   });

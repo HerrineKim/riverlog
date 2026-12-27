@@ -356,7 +356,7 @@ IR까지는 같고 백엔드만 다르다. 어떤 레지스터로 인자와 반�
 
 - Keith Cooper, Linda Torczon, 『Engineering a Compiler』: 세 단계 구조를 따라 각 단계의 알고리즘을 다루는 교과서
 - Bruno Cardoso Lopes, Rafael Auler, 『Getting Started with LLVM Core Libraries』(2014): clang·opt·llc와 LLVM 라이브러리 사용법. LLVM 3.x 기준이라 IR 문법(타입 있는 포인터)과 opt 명령(옛 패스 관리자)은 지금과 다르다
-- 『Compilers: Principles, Techniques, and Tools』(드래곤 북): [[books/compilers-principles-techniques-and-tools]]
+- 『Compilers: Principles, Techniques, and Tools』(드래곤 북)
 - [LLVM Language Reference Manual](https://llvm.org/docs/LangRef.html): IR 명령과 속성의 공식 정의
 
 ## 정리

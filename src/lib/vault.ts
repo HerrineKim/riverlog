@@ -68,7 +68,7 @@ export function cachedRead<T>(read: () => T): () => T {
   };
 }
 
-/** Published notes directly in content/<section> (blog, books, portfolio), with their frontmatter. */
+/** Published notes directly in content/<section> (blog, portfolio), with their frontmatter. */
 export function readSection(section: string) {
   const dir = path.join(CONTENT_DIR, section);
   if (!fs.existsSync(dir)) return [];
@@ -101,7 +101,6 @@ const index = cachedRead(() => {
     add([`knowledge/${rel}`, rel, path.posix.basename(rel)], { href, title });
   });
   for (const [section, base] of [
-    ["books", "/books"],
     ["blog", "/blog"],
     ["portfolio", "/portfolio"],
   ] as const) {

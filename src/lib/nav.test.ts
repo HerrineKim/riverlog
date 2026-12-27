@@ -16,13 +16,12 @@ describe("header menu", () => {
   it.each([
     ["/", "About"],
     ["/blog/some-post", "Blog"],
-    ["/books/want", "Books"],
     ["/portfolio", "Portfolio"],
   ])("shouldMark %s as %s", (pathname, label) => {
     expect(currentNavItem(pathname)?.label).toBe(label);
   });
 
-  it.each(["/knowledgeable", "/admin"])("shouldMarkNothingOn %s", (pathname) => {
+  it.each(["/knowledgeable", "/books"])("shouldMarkNothingOn %s", (pathname) => {
     expect(currentNavItem(pathname)).toBeUndefined();
   });
 });
