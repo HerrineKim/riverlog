@@ -8,7 +8,6 @@ River(Hyerin Kim)의 블로그이자 지식 창고. Next.js App Router로 만든
   - `/knowledge`: 3D 개념 지도 (분야 허브 ↔ 개념 노트, 같은 태그끼리 연결)
   - `/knowledge/overview`: 개요 (분야별 노트 비중, 분야·주제 바로가기, 최근 정리한 노트, 자주 쓰는 태그)
   - `/knowledge/dictionary`: 계층형 사전 (분야 → 주제 → 노트, 가나다·ABC 색인, 추가일·수정일 기준 최신순·오래된순, 검색). 노트 페이지에는 목차, 접힌 출처·원본 기록, giscus 댓글이 붙습니다
-- **Books** (`/books`): 다 읽은 책·읽는 중인 책의 책장과 독후감. 읽고 싶은 책은 `/books/want`
 - **Portfolio** (`/portfolio`): 회사별 경력과 프로젝트
 
 처음 방문하면 OS의 라이트·다크 설정을 따르고, 헤더의 버튼으로 바꾼 테마는 브라우저에 기억됩니다.
@@ -17,10 +16,10 @@ River(Hyerin Kim)의 블로그이자 지식 창고. Next.js App Router로 만든
 
 `content/` 폴더가 곧 **Obsidian vault**입니다. Obsidian에서 「Open folder as vault」로 `content/`를 열고 쓰면 됩니다.
 
-- **링크**: `[[노트]]`, `[[노트|보일 이름]]`, `[[노트#헤딩]]` 모두 사이트에서 해당 페이지 링크로 바뀝니다. 지식 노트·책·블로그 어디로든 연결돼요. 없거나 비공개인 노트로 가는 링크는 글자만 남습니다.
+- **링크**: `[[노트]]`, `[[노트|보일 이름]]`, `[[노트#헤딩]]` 모두 사이트에서 해당 페이지 링크로 바뀝니다. 지식 노트·블로그·포트폴리오 어디로든 연결돼요. 없거나 비공개인 노트로 가는 링크는 글자만 남습니다.
 - **첨부 파일**: 이미지·PDF는 `content/attachments/`에 저장됩니다(Obsidian 설정에 지정됨). `![[그림.png]]`는 이미지로, `![[파일.pdf]]`는 링크로 보입니다. dev/build 전에 `public/attachments/`로 복사돼요.
 - **비공개**: frontmatter에 `publish: false`를 넣거나, 이름이 `_`로 시작하는 파일·폴더는 사이트에 나오지 않습니다.
-- **템플릿**: `content/_templates/`의 「책」「지식 노트」「블로그 글」을 Obsidian의 Templates 명령(⌘P → Templates: Insert template)으로 넣습니다.
+- **템플릿**: `content/_templates/`의 「지식 노트」「블로그 글」을 Obsidian의 Templates 명령(⌘P → Templates: Insert template)으로 넣습니다.
 - **배포**: `main`에 반영되면 Vercel이 다시 배포합니다. `main`은 보호돼 있어 브랜치에서 커밋하고 PR로 머지합니다. Obsidian Git 플러그인을 쓰면 Obsidian 안에서 커밋·푸시까지 할 수 있어요.
 
 ### 블로그
@@ -68,11 +67,6 @@ readingOrder:
 - **노트 추가·정리**: Claude Code의 `/note` 스킬(`.claude/skills/note/`)이 자료를 노트 형식으로 재구성하고, 기존 노트와의 중복을 병합하고, 인덱스까지 갱신합니다. 쓰는 규칙은 `.claude/skills/note/style.md`에 있습니다.
 - **검사**: `node .claude/skills/note/scripts/check-note.mjs <노트 경로>`로 frontmatter 필수 필드, 파일 이름 중복, 깨진 위키·상대 링크, 인덱스 등록 여부를 확인합니다.
 - **옮기거나 합친 노트**: 공개 URL이 바뀌면 `next.config.ts`의 `movedNotes`에 옛 URL → 새 URL을 더해 영구 리다이렉트합니다.
-
-### 책 / 독후감
-
-`content/books/<slug>.md`: 형식은 `content/_templates/책.md` 참고. 읽기 상태와 상관없이 이 폴더에 둡니다. `status`가 `read` 또는 `reading`이면 `/books` 책장에, `want`이면 `/books/want`(읽고 싶은 책)에 나옵니다. 책 주소(`/books/<slug>`)는 상태가 바뀌어도 그대로라 파일을 옮기지 않습니다. 본문이 곧 독후감이고, `pdf: "[[파일.pdf]]"`를 넣으면 책 페이지에 「PDF 보기」 버튼이 생깁니다. 본문이 비어 있는 책 페이지는 사이트맵에 넣지 않고 검색 색인에서도 뺍니다.
-사이트의 책 페이지에서 「독후감 쓰기」를 누르면 GitHub 웹 에디터에서 해당 파일이 열립니다. 새 브랜치로 커밋해 PR을 만들고 머지하면 Vercel이 다시 배포합니다.
 
 ### 포트폴리오
 

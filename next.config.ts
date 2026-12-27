@@ -7,7 +7,7 @@ const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' https: data: blob:", // book covers and note images may be remote
+  "img-src 'self' https: data: blob:", // note images may be remote
   "font-src 'self'",
   "connect-src 'self'",
   "frame-src https://giscus.app", // comments (GitHub Discussions)
@@ -61,7 +61,6 @@ const movedNotes: Record<string, string> = {
   "/knowledge/dictionary/ai-data/chatgpt-prompt-cheat-sheet": "/knowledge/dictionary/ai-data/llm/prompt-cheat-sheet",
   "/knowledge/dictionary/frontend/javascript/date-object": "/knowledge/dictionary/frontend/javascript/date-libraries",
   "/knowledge/dictionary/backend/database/rdbms-vs-nosql": "/knowledge/dictionary/computer-science/database/database-models",
-  "/books/computer-architecture": "/books/computer-architecture-book",
   "/knowledge/dictionary/career/product/developer-leadership": "/knowledge/dictionary/career/product/product-minded-engineer",
   "/knowledge/dictionary/frontend/ui-design/product-detail-page": "/knowledge/dictionary/career/product/product-detail-page",
   "/knowledge/dictionary/life-and-learning/design/user-research": "/knowledge/dictionary/career/product/user-research",
@@ -268,8 +267,6 @@ const movedNotes: Record<string, string> = {
   "/knowledge/dictionary/backend/database": "/knowledge/dictionary/backend/databases",
   "/knowledge/dictionary/backend/database/:path*": "/knowledge/dictionary/backend/databases/:path*",
   "/knowledge/dictionary/life-and-learning/writing/persuasive-writing": "/knowledge/dictionary/career/work/persuasive-writing",
-  "/books/sikseuweikeu": "/books/sikseu-weikeu",
-  "/books/nappeungyoyuk": "/books/nappeun-gyoyuk",
 };
 
 const nextConfig: NextConfig = {
