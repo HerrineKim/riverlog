@@ -69,6 +69,7 @@ export default function MindMapCanvas({
   const [zoom, setZoom] = useState(0.5);
   const wide = useMediaQuery("(min-width: 40rem)");
   const low = useMediaQuery(LOW_SCREEN);
+  const cardBesideLegend = useMediaQuery("(min-width: 40rem) and (max-width: 53rem) and (max-height: 42rem), (min-width: 40rem) and (max-width: 53rem) and (max-height: 46rem) and (pointer: coarse)");
   const compact = !!selected && !wide;
   const cardRef = useRef<HTMLDivElement>(null);
   const legendRef = useRef<HTMLUListElement>(null);
@@ -206,7 +207,7 @@ export default function MindMapCanvas({
           <CategoryLegend
             categories={categories}
             dark={dark}
-            layout={compact || (low && wide) ? (selected ? "line-beside-card" : "line") : "wrap"}
+            layout={compact || (low && wide) || (selected && cardBesideLegend) ? (selected ? "line-beside-card" : "line") : "wrap"}
             ref={legendRef}
             onPick={(id) => {
               const n = byId.get(id);
