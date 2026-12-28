@@ -237,7 +237,7 @@ function Pager({ node, dir }: { node: KNode; dir: "prev" | "next" }) {
   return (
     <IntentLink
       href={node.href}
-      className={`rounded-xl border border-line p-4 transition hover:border-accent ${dir === "next" ? "text-right sm:col-start-2" : ""}`}
+      className={`min-w-0 rounded-xl border border-line p-4 transition hover:border-accent ${dir === "next" ? "text-right sm:col-start-2" : ""}`}
     >
       <span className="text-xs text-muted">
         {dir === "prev" ? <span aria-hidden>← </span> : null}
