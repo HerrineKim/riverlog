@@ -1,8 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { dateText, slugify } from "./vault";
 
 describe("dateText", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
   it("shouldKeepTheCalendarDayOfAnUnquotedFrontmatterDate", () => {
+    vi.stubEnv("TZ", "America/Los_Angeles");
     expect(dateText(new Date("2026-01-02T00:00:00Z"))).toBe("2026-01-02");
   });
 

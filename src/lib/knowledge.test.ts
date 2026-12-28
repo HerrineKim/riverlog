@@ -109,9 +109,9 @@ describe("getNode tree", () => {
   });
 
   it("shouldListSubfoldersBeforeNotesWithinAFolder", () => {
-    vault.files.set(path.join(ROOT, "Backend/Zeta.md"), note("title: Zeta"));
-    vault.files.set(path.join(ROOT, "Backend/Alpha/Inner.md"), note("title: Inner"));
+    vault.files.set(path.join(ROOT, "Backend/Alpha.md"), note("title: Alpha"));
+    vault.files.set(path.join(ROOT, "Backend/Zeta/Inner.md"), note("title: Inner"));
 
-    expect(getNode(["backend"])?.children.map((c) => c.name)).toEqual(["Alpha", "Zeta"]);
+    expect(getNode(["backend"])?.children.map((c) => c.name)).toEqual(["Zeta", "Alpha"]);
   });
 });
