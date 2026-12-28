@@ -37,55 +37,53 @@ if (!hasFullHistory()) {
   process.exit(1);
 }
 
-// Git keys use NFC, but a filesystem may require the exact spelling returned by readdir.
-const diskPaths = new Map(current().map((file) => [file.normalize("NFC"), file]));
-const files = [...diskPaths.keys()];
-const dates = Object.fromEntries(files.map((f) => [f, {}]));
-const alias = new Map(files.map((f) => [f, f])); // path at some point in history → path today
-
-const changes = git("status", "--porcelain=v1", "-z", "-uall", "--", ROOT).split("\0");
-for (let i = 0; i < changes.length; i++) {
-  const entry = changes[i];
-  if (!entry) continue;
-  const status = entry.slice(0, 2);
-  const file = entry.slice(3).normalize("NFC");
-  if (status.includes("R")) {
-    const original = changes[++i].normalize("NFC");
-    if (alias.has(file)) {
-      alias.delete(file);
-      alias.set(original, file);
-    }
-  } else if (status.includes("C")) {
-    i++;
-    delete dates[file];
-    alias.delete(file);
-  } else if (status === "??" || status[0] === "A") {
-    delete dates[file];
-    alias.delete(file);
+const diskPaths = new Set(current().map((file) => file.normalize("NFC")));
+const headPaths = git("ls-tree", "-r", "-z", "--name-only", "HEAD", "--", ROOT)
+  .split("\0").filter(Boolean).map((file) => file.normalize("NFC"));
+const renamed = new Map();
+const changes = git("diff", "--cached", "--name-status", "-z", "-M", "HEAD", "--", ROOT).split("\0");
+for (let i = 0; i < changes.length && changes[i];) {
+  const status = changes[i++];
+  const original = changes[i++].normalize("NFC");
+  if (status.startsWith("R") || status.startsWith("C")) {
+    const destination = changes[i++].normalize("NFC");
+    if (status.startsWith("R")) renamed.set(original, destination);
   }
 }
+const alias = new Map();
+for (const original of headPaths) {
+  const file = renamed.get(original) ?? original;
+  if (file.endsWith(".md") && diskPaths.has(file)) alias.set(original, file);
+}
+const files = [...alias.values()];
+const dates = Object.fromEntries(files.map((f) => [f, {}]));
 
 // Newest commit first. A rename carries the note's identity back to its old path; a pure move is not an edit.
-const log = git("log", "-M", "--name-status", "--date=iso-strict-local", "--format=%x00%ad", "--", ROOT);
-for (const chunk of log.split("\0").slice(1)) {
-  const [when, ...lines] = chunk.trim().split("\n");
-  for (const line of lines) {
-    const [status, a, b] = line.split("\t").map((s) => s?.normalize("NFC"));
-    const now = status.startsWith("R") ? b : a;
-    const id = alias.get(now);
-    if (!id) continue;
-    const d = dates[id];
-    if (status === "D") {
-      alias.delete(now); // an older file at this path is a different note
-      continue;
-    }
-    if (status !== "R100") d.updated ??= when;
-    if (status === "A") d.created = when;
-    if (status.startsWith("R")) {
-      alias.delete(now);
-      alias.set(a, id);
-    } else if (status === "A") alias.delete(now);
+const log = git("log", "-M", "-z", "--name-status", "--date=iso-strict-local", "--format=%x00%ad", "--", ROOT).split("\0");
+let when;
+for (let i = 0; i < log.length;) {
+  let status = log[i++];
+  if (!status) {
+    when = log[i++];
+    continue;
   }
+  status = status.replace(/^\n/, "");
+  const a = log[i++].normalize("NFC");
+  const b = status.startsWith("R") || status.startsWith("C") ? log[i++].normalize("NFC") : undefined;
+  const now = status.startsWith("R") ? b : a;
+  const id = alias.get(now);
+  if (!id) continue;
+  const d = dates[id];
+  if (status === "D") {
+    alias.delete(now); // an older file at this path is a different note
+    continue;
+  }
+  if (status !== "R100") d.updated ??= when;
+  if (status === "A") d.created = when;
+  if (status.startsWith("R")) {
+    alias.delete(now);
+    alias.set(a, id);
+  } else if (status === "A") alias.delete(now);
 }
 
 const out = {};

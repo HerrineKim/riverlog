@@ -119,6 +119,34 @@ test("omits an unstaged rename without inventing dates", () => {
   assert.deepEqual(run(source), {});
 });
 
+test("retains a staged rename when its old path is recreated untracked", () => {
+  const { source, git, run } = fixture();
+  git(source, "mv", "content/knowledge/note.md", "content/knowledge/moved.md");
+  fs.writeFileSync(path.join(source, "content/knowledge/note.md"), "new note\n");
+  assert.deepEqual(run(source), { "moved.md": expected["note.md"] });
+});
+
+test("omits intent-to-add notes", () => {
+  const { source, git, run } = fixture();
+  fs.writeFileSync(path.join(source, "content/knowledge/new.md"), "new note\n");
+  git(source, "add", "-N", "content/knowledge/new.md");
+  assert.deepEqual(run(source), expected);
+});
+
+test("reads committed note paths containing double quotes", () => {
+  const { source, git, commit, run } = fixture();
+  git(source, "mv", "content/knowledge/note.md", 'content/knowledge/quoted "note".md');
+  commit(source, "rename");
+  assert.deepEqual(run(source), { 'quoted "note".md': expected["note.md"] });
+});
+
+test("omits ignored draft notes", () => {
+  const { source, run } = fixture();
+  fs.writeFileSync(path.join(source, ".git/info/exclude"), "content/knowledge/draft.md\n");
+  fs.writeFileSync(path.join(source, "content/knowledge/draft.md"), "draft\n");
+  assert.deepEqual(run(source), expected);
+});
+
 test("uses the resulting commit date after squash", () => {
   const { source, git, commit, run } = fixture();
   git(source, "reset", "--soft", "HEAD^");
