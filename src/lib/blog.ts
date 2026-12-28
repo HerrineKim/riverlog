@@ -1,5 +1,5 @@
 import { excerptOf } from "./markdown";
-import { cachedRead, readSection, stringList } from "./vault";
+import { cachedRead, dateText, readSection, stringList } from "./vault";
 
 export type Post = {
   slug: string;
@@ -10,9 +10,6 @@ export type Post = {
   body: string;
   readingMinutes: number;
 };
-
-/** gray-matter parses an unquoted `date: 2026-01-02` as a UTC-midnight Date. */
-const dateText = (value: unknown): string => (value instanceof Date ? value.toISOString().slice(0, 10) : String(value ?? ""));
 
 export const getAllPosts = cachedRead((): Post[] =>
   readSection("blog")
