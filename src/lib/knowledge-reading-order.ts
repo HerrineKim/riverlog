@@ -1,3 +1,4 @@
+import { isRecord } from "./guards";
 import type { KNode } from "./knowledge";
 
 /** One step of a field's suggested reading order, as written in frontmatter: a label and topic folder names. */
@@ -7,8 +8,8 @@ export type ReadingStep = { label: string; topics: string[] };
 export function readingOrderOf(raw: unknown): ReadingStep[] | undefined {
   if (!Array.isArray(raw)) return undefined;
   const steps = raw.flatMap((s): ReadingStep[] => {
-    if (!s || typeof s !== "object") return [];
-    const { label, topics } = s as { label?: unknown; topics?: unknown };
+    if (!isRecord(s)) return [];
+    const { label, topics } = s;
     const names = Array.isArray(topics) ? topics.filter((t): t is string => typeof t === "string" && t.trim() !== "") : [];
     return typeof label === "string" && label.trim() && names.length ? [{ label: label.trim(), topics: names }] : [];
   });

@@ -51,7 +51,7 @@ export default async function KnowledgeEntry({ params }: PageProps<"/knowledge/d
   const toc = doc ? extractToc(doc.body) : [];
   const { lead, rest } = splitLeadingQuote(doc?.body ?? "");
   const color = categoryColor(node.category);
-  const siblings = trail.length > 1 ? trail[trail.length - 2].children : tree.children;
+  const siblings = trail.at(-2)?.children ?? tree.children;
   const idx = siblings.findIndex((s) => s.id === node.id);
   const prev = idx > 0 ? siblings[idx - 1] : undefined;
   const next = idx >= 0 && idx < siblings.length - 1 ? siblings[idx + 1] : undefined;
