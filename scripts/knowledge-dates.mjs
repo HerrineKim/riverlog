@@ -1,5 +1,5 @@
 // Records when each knowledge note was first added and last changed, from git history, in content/.knowledge-dates.json.
-// Deploy builds may get a shallow clone; then it tries to unshallow and otherwise keeps the committed file as is.
+// Deploy builds require complete git history to generate dates.
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -10,19 +10,16 @@ const env = { ...process.env, TZ: "Asia/Seoul" };
 const git = (...args) => execFileSync("git", ["-c", "core.quotepath=off", ...args], { encoding: "utf8", env, maxBuffer: 64 << 20 });
 
 function hasFullHistory() {
+  const complete = () => git("rev-parse", "--is-shallow-repository").trim() === "false";
   try {
-    if (git("rev-parse", "--is-shallow-repository").trim() === "false") return true;
-    git("fetch", "--unshallow", "--quiet");
-    return true;
+    if (complete()) return true;
+    try { git("fetch", "--unshallow", "--quiet"); } catch { /* Try the canonical repository below. */ }
+    if (complete()) return true;
+    git("fetch", "--unshallow", "--quiet", "https://github.com/HerrineKim/riverlog.git");
+    return complete();
   } catch {
     return false;
   }
-}
-
-/** ISO time in KST, same shape as git's iso-strict-local output so strings sort chronologically. */
-function kst(ms) {
-  const d = new Date(ms + 9 * 3600 * 1000);
-  return `${d.toISOString().slice(0, 19)}+09:00`;
 }
 
 function current(dir = ROOT, out = []) {
@@ -35,11 +32,11 @@ function current(dir = ROOT, out = []) {
 }
 
 if (!hasFullHistory()) {
-  console.log(`knowledge-dates: no full git history, keeping ${OUT}`);
-  process.exit(0);
+  console.error(`knowledge-dates: no full git history; refusing to overwrite ${OUT}`);
+  process.exit(1);
 }
 
-// Git keys use NFC, but a filesystem may require the exact spelling returned by readdir.
+// Normalize paths so Git and filesystem spellings match.
 const diskPaths = new Map(current().map((file) => [file.normalize("NFC"), file]));
 const files = [...diskPaths.keys()];
 const dates = Object.fromEntries(files.map((f) => [f, {}]));
@@ -60,7 +57,7 @@ for (const chunk of log.split("\0").slice(1)) {
       continue;
     }
     if (status !== "R100") d.updated ??= when;
-    d.created = when;
+    if (status === "A") d.created = when;
     if (status.startsWith("R")) {
       alias.delete(now);
       alias.set(a, id);
@@ -68,19 +65,24 @@ for (const chunk of log.split("\0").slice(1)) {
   }
 }
 
-// Work not committed yet counts from the file's own modification time
-for (const line of git("status", "--porcelain", "-uall", "--", ROOT).split("\n").filter(Boolean)) {
-  const file = line.slice(3).split(" -> ").pop().replace(/^"|"$/g, "").normalize("NFC");
-  if (!dates[file]) continue;
-  const mtime = kst(fs.statSync(diskPaths.get(file)).mtimeMs);
-  dates[file].updated = mtime;
-  if (line.startsWith("??") || line.startsWith("A")) dates[file].created = mtime;
+// Uncommitted changes have no commit date.
+const changes = git("status", "--porcelain=v1", "-z", "-uall", "--", ROOT).split("\0");
+for (let i = 0; i < changes.length; i++) {
+  const entry = changes[i];
+  if (!entry) continue;
+  delete dates[entry.slice(3).normalize("NFC")];
+  if (entry.slice(0, 2).includes("R") || entry.slice(0, 2).includes("C")) i++;
 }
 
 const out = {};
 for (const f of files.sort()) {
   const d = dates[f];
-  if (d.created) out[path.posix.relative(ROOT, f)] = { created: d.created, updated: d.updated ?? d.created };
+  if (!d) continue;
+  if (!d.created || !d.updated) {
+    console.error(`knowledge-dates: incomplete history for ${f}; refusing to overwrite ${OUT}`);
+    process.exit(1);
+  }
+  out[path.posix.relative(ROOT, f)] = { created: d.created, updated: d.updated };
 }
 const json = `${JSON.stringify(out, null, 1)}\n`;
 if (!fs.existsSync(OUT) || fs.readFileSync(OUT, "utf8") !== json) fs.writeFileSync(OUT, json);
