@@ -40,7 +40,7 @@ tags: ["회고"]
 
 `content/knowledge/<분야>/<주제>/<노트>.md`: 폴더 구조가 곧 사전의 계층입니다.
 폴더와 같은 이름의 `.md` 파일(`React.md` + `React/`)은 그 주제의 개요 페이지가 됩니다.
-노트를 처음 추가한 날짜와 마지막으로 수정한 날짜는 git 이력에서 자동으로 뽑아 `content/.knowledge-dates.json`에 저장합니다(`npm run dev`/`build` 전에 갱신). 배포 환경에 git 이력이 없으면 커밋된 이 파일을 그대로 쓰므로, 노트를 고친 뒤에는 로컬에서 dev나 build를 한 번 돌리고 함께 커밋하세요.
+`npm run dev`와 `npm run build`는 Git 기록에서 노트의 추가일과 마지막 수정일을 읽어 `content/.knowledge-dates.json`을 갱신합니다. 기록이 얕으면 전체 기록을 가져오며, 가져올 수 없으면 실행이 실패합니다. 배포할 때도 커밋된 날짜 파일 대신 빌드 대상 커밋의 기록으로 날짜를 계산합니다.
 
 ```md
 ---
