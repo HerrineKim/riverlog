@@ -20,6 +20,9 @@ export const isPublished = (data: Record<string, unknown>) => data.publish !== f
 /** A frontmatter list (`tags`, `stack`) as strings; anything else is empty. */
 export const stringList = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : []);
 
+/** gray-matter parses an unquoted `date: 2026-01-02` as a UTC-midnight Date. */
+export const dateText = (value: unknown): string => (value instanceof Date ? value.toISOString().slice(0, 10) : String(value ?? ""));
+
 /** decodeURIComponent that leaves malformed input as is. */
 export function safeDecode(s: string): string {
   try {

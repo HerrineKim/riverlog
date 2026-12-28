@@ -1,5 +1,5 @@
 import { excerptOf } from "./markdown";
-import { cachedRead, readSection, stringList } from "./vault";
+import { cachedRead, dateText, readSection, stringList } from "./vault";
 
 export type Post = {
   slug: string;
@@ -16,7 +16,7 @@ export const getAllPosts = cachedRead((): Post[] =>
     .map(({ file, slug, data, content }) => ({
       slug,
       title: String(data.title ?? file),
-      date: String(data.date ?? ""),
+      date: dateText(data.date),
       description: String(data.description ?? excerptOf(content)),
       tags: stringList(data.tags),
       body: content,

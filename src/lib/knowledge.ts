@@ -4,7 +4,7 @@ import matter from "gray-matter";
 import { isRecord } from "./guards";
 import { readingOrderOf, type ReadingStep } from "./knowledge-reading-order";
 import { excerptOf } from "./markdown";
-import { cachedRead, isHiddenName, isPublished, KNOWLEDGE_BASE, resolveNote, safeDecode, slugify, stringList } from "./vault";
+import { cachedRead, dateText, isHiddenName, isPublished, KNOWLEDGE_BASE, resolveNote, safeDecode, slugify, stringList } from "./vault";
 
 export { KNOWLEDGE_BASE };
 
@@ -125,7 +125,7 @@ function readDoc(file: string): KDoc | undefined {
     concept: data.concept ? String(data.concept) : undefined,
     source,
     sources,
-    date: data.date ? String(data.date) : undefined,
+    date: data.date ? dateText(data.date) : undefined,
     created: added?.created,
     updated: added?.updated,
     tags: stringList(data.tags),
