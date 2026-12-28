@@ -83,7 +83,7 @@ export default function KnowledgeOverviewPage() {
             ))}
           </div>
 
-          <FieldTile field={biggest} wide />
+          {biggest && <FieldTile field={biggest} wide />}
           <ul className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-3">
             {rest.map((f) => (
               <li key={f.id}>
