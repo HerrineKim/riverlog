@@ -15,8 +15,9 @@ type Groups = { top: TagSummary[]; mid: TagSummary[]; tail: TagSummary[] };
  */
 export default function TagExplorer({ groups, panels }: { groups: Groups; panels: Record<string, TagPanel> }) {
   const all = [...groups.top, ...groups.mid, ...groups.tail];
-  const [selected, setSelected] = useUrlState("tag", groups.top[0]?.tag ?? "");
-  const panel = panels[selected] ?? panels[groups.top[0]?.tag];
+  const firstTag = groups.top[0]?.tag ?? "";
+  const [selected, setSelected] = useUrlState("tag", firstTag);
+  const panel = panels[selected] ?? panels[firstTag];
   const [query, setQuery] = useUrlState("q", "");
   // The results and the no-match message both read the deferred value, so clearing the box never echoes “” for a frame
   const searched = useDeferredValue(query);

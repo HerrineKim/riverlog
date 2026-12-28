@@ -10,6 +10,8 @@ describe("readingOrderOf", () => {
       { label: "", topics: ["React"] },
       { label: "빈 단계", topics: [] },
       "not a step",
+      null,
+      Object.assign(["배열 단계", ["Web"]], { label: "배열 단계", topics: ["Web"] }),
     ];
 
     expect(readingOrderOf(raw)).toEqual([

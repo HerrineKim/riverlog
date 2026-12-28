@@ -19,7 +19,9 @@ it("watches notes only in Node development and serializes bursts of edits", asyn
   vi.stubEnv("NODE_ENV", "development");
   await register();
   expect(watch).toHaveBeenCalledWith("content/knowledge", { recursive: true }, expect.any(Function));
-  const edit = watch.mock.calls[0][2];
+  const firstWatchCall = watch.mock.calls[0];
+  if (!firstWatchCall) throw new Error("Expected a watch call");
+  const edit = firstWatchCall[2];
   edit();
   edit();
   vi.advanceTimersByTime(300);
@@ -27,6 +29,8 @@ it("watches notes only in Node development and serializes bursts of edits", asyn
   edit();
   vi.advanceTimersByTime(300);
   expect(execFile).toHaveBeenCalledTimes(1);
-  execFile.mock.calls[0][2](null);
+  const firstExecCall = execFile.mock.calls[0];
+  if (!firstExecCall) throw new Error("Expected an execFile call");
+  firstExecCall[2](null);
   expect(execFile).toHaveBeenCalledTimes(2);
 });

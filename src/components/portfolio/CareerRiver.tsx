@@ -7,9 +7,10 @@ import { monthSpan, onTimeline, type Work } from "@/lib/portfolio";
  */
 export default function CareerRiver({ works }: { works: Work[] }) {
   const rows = works.filter(onTimeline).sort((a, b) => a.start.localeCompare(b.start));
-  if (rows.length === 0) return null;
-  const origin = rows[0].start;
-  const total = monthSpan(origin, rows.reduce((m, w) => (w.end > m ? w.end : m), rows[0].end));
+  const [first] = rows;
+  if (!first) return null;
+  const origin = first.start;
+  const total = monthSpan(origin, rows.reduce((m, w) => (w.end > m ? w.end : m), first.end));
   const offset = (ym: string) => monthSpan(origin, ym) - 1;
   const firstYear = Number(origin.slice(0, 4)) + 1;
   const years = Array.from({ length: Math.ceil(total / 12) }, (_, i) => firstYear + i).filter((y) => offset(`${y}-01`) < total);
