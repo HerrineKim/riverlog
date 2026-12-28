@@ -15,7 +15,8 @@ function hasFullHistory() {
     if (complete()) return true;
     try { git("fetch", "--unshallow", "--quiet"); } catch { /* Try the canonical repository below. */ }
     if (complete()) return true;
-    git("fetch", "--unshallow", "--quiet", "https://github.com/HerrineKim/riverlog.git");
+    const head = git("rev-parse", "HEAD").trim();
+    git("fetch", "--unshallow", "--quiet", "https://github.com/HerrineKim/riverlog.git", head);
     return complete();
   } catch {
     return false;
@@ -36,11 +37,33 @@ if (!hasFullHistory()) {
   process.exit(1);
 }
 
-// Normalize paths so Git and filesystem spellings match.
+// Git keys use NFC, but a filesystem may require the exact spelling returned by readdir.
 const diskPaths = new Map(current().map((file) => [file.normalize("NFC"), file]));
 const files = [...diskPaths.keys()];
 const dates = Object.fromEntries(files.map((f) => [f, {}]));
 const alias = new Map(files.map((f) => [f, f])); // path at some point in history → path today
+
+const changes = git("status", "--porcelain=v1", "-z", "-uall", "--", ROOT).split("\0");
+for (let i = 0; i < changes.length; i++) {
+  const entry = changes[i];
+  if (!entry) continue;
+  const status = entry.slice(0, 2);
+  const file = entry.slice(3).normalize("NFC");
+  if (status.includes("R")) {
+    const original = changes[++i].normalize("NFC");
+    if (alias.has(file)) {
+      alias.delete(file);
+      alias.set(original, file);
+    }
+  } else if (status.includes("C")) {
+    i++;
+    delete dates[file];
+    alias.delete(file);
+  } else if (status === "??" || status[0] === "A") {
+    delete dates[file];
+    alias.delete(file);
+  }
+}
 
 // Newest commit first. A rename carries the note's identity back to its old path; a pure move is not an edit.
 const log = git("log", "-M", "--name-status", "--date=iso-strict-local", "--format=%x00%ad", "--", ROOT);
@@ -63,15 +86,6 @@ for (const chunk of log.split("\0").slice(1)) {
       alias.set(a, id);
     } else if (status === "A") alias.delete(now);
   }
-}
-
-// Uncommitted changes have no commit date.
-const changes = git("status", "--porcelain=v1", "-z", "-uall", "--", ROOT).split("\0");
-for (let i = 0; i < changes.length; i++) {
-  const entry = changes[i];
-  if (!entry) continue;
-  delete dates[entry.slice(3).normalize("NFC")];
-  if (entry.slice(0, 2).includes("R") || entry.slice(0, 2).includes("C")) i++;
 }
 
 const out = {};
