@@ -23,3 +23,7 @@ jobs:
       - run: npm test
       - run: npm run lint
       - run: npm run build
+      - name: Install Chromium
+        run: npx playwright install --only-shell chromium
+      - name: Browser layout tests
+        run: npm run test:layout -- --reporter=line
