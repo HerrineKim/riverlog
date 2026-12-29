@@ -73,6 +73,7 @@ export default function MindMapCanvas({
   const cardBesideLegend = useMediaQuery(CARD_BESIDE_LEGEND);
   const compact = !!selected && !wide;
   const cardRef = useRef<HTMLDivElement>(null);
+  const zoomRef = useRef<HTMLDivElement>(null);
   const legendRef = useRef<HTMLUListElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
 
@@ -86,6 +87,7 @@ export default function MindMapCanvas({
     }
     show(button);
     show(cardRef.current);
+    if (low) show(zoomRef.current);
     // On the shortest screens both don't fit: keyboard focus wins over the card
     if (button?.matches(":focus-visible")) show(button);
   }, [selectedId, compact]);
@@ -195,7 +197,7 @@ export default function MindMapCanvas({
 
       <div ref={overlayRef} className="pointer-events-none flex flex-col justify-between max-sm:relative sm:absolute sm:inset-0">
         {/* Search + legend */}
-        <div className={`flex shrink-0 flex-col gap-3 p-4 sm:flex-row sm:items-start sm:justify-between ${compact ? "pb-2" : ""}`}>
+        <div className={`flex shrink-0 flex-col gap-3 p-4 sm:flex-row sm:items-start sm:justify-between ${compact || (low && !wide) ? "pb-2" : ""}`}>
           <SearchPanel
             inputProps={inputProps}
             draft={draft}
@@ -208,7 +210,7 @@ export default function MindMapCanvas({
           <CategoryLegend
             categories={categories}
             dark={dark}
-            layout={compact || (low && wide) || (selected && cardBesideLegend) ? (selected ? "line-beside-card" : "line") : "wrap"}
+            layout={low || compact || (selected && cardBesideLegend) ? (selected ? "line-beside-card" : "line") : "wrap"}
             ref={legendRef}
             onPick={(id) => {
               const n = byId.get(id);
@@ -218,7 +220,7 @@ export default function MindMapCanvas({
         </div>
 
         <div className={`flex flex-col gap-2 px-4 ${selected || (low && !wide) ? "pb-4" : "pb-12"}`}>
-          <ZoomBar zoom={zoom} docked={compact || low} flow={compact || (low && !wide)} onZoom={zoomTo} />
+          <ZoomBar ref={zoomRef} zoom={zoom} docked={compact || low} onZoom={zoomTo} />
           {selected && (
             <SelectedNodeCard
               selected={selected}
