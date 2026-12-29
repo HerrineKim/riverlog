@@ -70,8 +70,8 @@ const mapCases = [
   { width: 640, height: 576 }, { width: 640, height: 577 },
   { width: 640, height: 672 }, { width: 640, height: 673 },
   { width: 847, height: 672 }, { width: 848, height: 672 }, { width: 849, height: 672 },
-  { width: 768, height: 800 }, { width: 1440, height: 900 },
-  { width: 640, height: 672, touch: true }, { width: 640, height: 673, touch: true },
+  { width: 640, height: 800 }, { width: 768, height: 800 }, { width: 1440, height: 900 },
+  { width: 640, height: 672, touch: true }, { width: 640, height: 673, touch: true }, { width: 640, height: 800, touch: true },
   { width: 640, height: 736, touch: true }, { width: 640, height: 737, touch: true },
   { width: 848, height: 736, touch: true }, { width: 849, height: 736, touch: true },
 ];
@@ -129,6 +129,9 @@ async function checkMap(page: Page, width: number, height: number, touch: boolea
     for (const [name, box] of [["card", geometry.card], ["zoom", geometry.zoom]] as const) {
       expect.soft(overlaps(button.visible, box), `${label}: ${button.name} visible ${JSON.stringify(button.visible)} overlaps ${name} ${JSON.stringify(box)}`).toBe(false);
     }
+  }
+  if (width === 640 && height === 800) {
+    await expect(page.getByRole("slider", { name: "확대·축소" })).toHaveAttribute("aria-orientation", "vertical");
   }
 }
 
