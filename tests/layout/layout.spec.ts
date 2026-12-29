@@ -275,6 +275,7 @@ for (const touch of [false, true]) {
 
   test(`/knowledge ${touch ? "touch" : "mouse"} has no overlapping controls`, async ({ browser }) => {
     const context = await browser.newContext({ hasTouch: touch });
+    await disableWebGL(context);
     const page = await context.newPage();
     try {
       await page.goto(mapUrl);
@@ -287,9 +288,24 @@ for (const touch of [false, true]) {
     }
   });
 
+  test(`/knowledge ${touch ? "touch" : "mouse"} 3D map has no overlapping controls`, async ({ browser }) => {
+    const context = await browser.newContext({ hasTouch: touch, viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
+    try {
+      await page.goto(mapUrl);
+      await rendered(page);
+      await expect(page.getByText("3D 마인드맵을 그릴 수 없어요", { exact: false })).toHaveCount(0);
+      await expect(page.locator("canvas")).toBeVisible();
+      await checkMap(page, 390, 844, touch);
+    } finally {
+      await context.close();
+    }
+  });
+
   test(`/knowledge ${touch ? "touch" : "mouse"} low-screen controls remain usable`, async ({ browser }) => {
     test.setTimeout(90_000);
     const context = await browser.newContext({ hasTouch: touch, viewport: { width: 320, height: 256 } });
+    await disableWebGL(context);
     const page = await context.newPage();
     try {
       await page.goto(mapUrl);
