@@ -21,7 +21,7 @@ function webglAvailable() {
 
 /** Too short for the upright zoom bar to clear the search box and the category buttons (they are taller on touch). */
 const LOW_SCREEN = "(max-height: 36rem), (max-height: 42rem) and (width < 40rem), (max-height: 42rem) and (pointer: coarse), (max-height: 44.75rem) and (width < 40rem) and (pointer: coarse)";
-const TINY_SCREEN = "(width < 40rem) and (max-height: 288px), (width < 40rem) and (max-height: 300px) and (pointer: coarse)";
+const TINY_SCREEN = "(width < 40rem) and (max-height: 302px), (width < 40rem) and (max-height: 314px) and (pointer: coarse)";
 const SHORT_WIDE = "(min-width: 40rem) and (max-height: 383px)";
 const CARD_BESIDE_LEGEND = "(min-width: 40rem) and (max-width: 53rem) and (max-height: 42rem), (min-width: 40rem) and (max-width: 53rem) and (max-height: 46rem) and (pointer: coarse)";
 
@@ -81,10 +81,10 @@ export default function MindMapCanvas({
   const overlayRef = useRef<HTMLDivElement>(null);
 
   // Opening or closing the card moves the controls and changes the page height, so focus could end up off screen
-  useLayoutEffect(() => {
+  const reveal = useCallback(() => {
     const focused = document.activeElement;
     const button = legendRef.current?.contains(focused) ? focused : null;
-    if (!compact && !(selected && window.matchMedia(SHORT_WIDE).matches)) {
+    if (!cardRef.current || !window.matchMedia(`(width < 40rem), ${SHORT_WIDE}`).matches) {
       if (overlayRef.current?.contains(focused)) show(focused);
       return;
     }
@@ -93,7 +93,25 @@ export default function MindMapCanvas({
     if (window.matchMedia(LOW_SCREEN).matches) show(zoomRef.current);
     // On the shortest screens both don't fit: keyboard focus wins over the card
     if (button?.matches(":focus-visible")) show(button);
-  }, [selectedId, compact]);
+  }, []);
+  useLayoutEffect(reveal, [reveal, selectedId, compact]);
+
+  useEffect(() => {
+    if (!selectedId) return;
+    let width = window.innerWidth;
+    let frame = 0;
+    const onResize = () => {
+      if (window.innerWidth === width) return;
+      width = window.innerWidth;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(reveal);
+    };
+    window.addEventListener("resize", onResize);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      cancelAnimationFrame(frame);
+    };
+  }, [reveal, selectedId]);
 
   // A phone's address bar can cross this boundary mid-scroll, so only keyboard focus may move the page here
   useLayoutEffect(() => {
@@ -222,8 +240,8 @@ export default function MindMapCanvas({
           />
         </div>
 
-        <div className={`flex flex-col gap-2 px-4 ${selected ? "pb-4" : "pb-12"}`}>
-          <ZoomBar ref={zoomRef} zoom={zoom} docked={compact || low} tiny={tiny} onZoom={zoomTo} />
+        <div className={`flex flex-col gap-2 px-4 [--bar:2.75rem] pointer-coarse:[--bar:3.5rem] ${selected ? "pb-4" : "pb-12"}`}>
+          <ZoomBar ref={zoomRef} zoom={zoom} docked={compact || low} onZoom={zoomTo} />
           {selected && (
             <SelectedNodeCard
               selected={selected}

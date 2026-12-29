@@ -177,14 +177,12 @@ export function SelectedNodeCard({
       ref={ref}
       role="region"
       aria-label="선택한 노드"
-      className={`pointer-events-auto flex w-full max-w-sm -scroll-mt-6 scroll-mb-4 scroll-pb-20 flex-col self-center overflow-y-auto rounded-2xl border border-line bg-bg-elev px-4 shadow-2xl sm:absolute sm:left-4 sm:max-h-[min(calc(100%-1rem),max(100dvh-13.25rem,10.75rem))] ${tiny ? "max-h-[9.125rem] pt-3" : "max-h-[max(100dvh-12rem,10.75rem)] pt-4"} ${low ? "sm:bottom-2" : "sm:bottom-4"}`}
+      className={`pointer-events-auto flex w-full max-w-sm -scroll-mt-6 scroll-mb-4 scroll-pb-20 flex-col self-center overflow-y-auto rounded-2xl border border-line bg-bg-elev px-4 shadow-2xl sm:absolute sm:left-4 sm:max-h-[min(calc(100%-1rem),max(100dvh-13.25rem,10.75rem))] max-h-[max(100dvh-12rem,min(12.5rem,100dvh-4rem-3px-var(--bar)))] ${tiny ? "pt-2" : "pt-4"} ${low ? "sm:bottom-2" : "sm:bottom-4"}`}
     >
-      {!tiny && (
-        <p className="mb-1.5 flex items-center gap-2 text-xs text-muted">
-          <span className="size-2 shrink-0 rounded-full" style={{ background: selected.color }} />
-          {selected.path}
-        </p>
-      )}
+      <p className={tiny ? "sr-only" : "mb-1.5 flex items-center gap-2 text-xs text-muted"}>
+        <span className="size-2 shrink-0 rounded-full" style={{ background: selected.color }} />
+        {selected.path}
+      </p>
       <p className="text-lg font-semibold text-fg-strong">{selected.name}</p>
       {selected.excerpt && <p className="mt-1 line-clamp-3 shrink-0 text-sm leading-relaxed text-muted">{selected.excerpt}</p>}
       {members.length > 0 && (
@@ -214,7 +212,7 @@ export function SelectedNodeCard({
           </ul>
         </div>
       )}
-      <div className="sticky bottom-0 flex shrink-0 gap-2 bg-bg-elev pt-3 pb-4">
+      <div className={`sticky bottom-0 flex shrink-0 gap-2 bg-bg-elev ${tiny ? "py-2" : "pt-3 pb-4"}`}>
         {selected.href && (
           <IntentLink href={selected.href} className="flex min-h-11 items-center gap-1 rounded-lg bg-accent px-4 text-sm font-medium text-accent-ink transition hover:ring-2 hover:ring-accent hover:ring-offset-2 hover:ring-offset-bg-elev">
             {selected.kind === "doc" ? "노트 열기" : "사전에서 보기"} <span aria-hidden>→</span>
@@ -237,7 +235,7 @@ const ZOOM_UPRIGHT =
   "absolute right-4 bottom-20 flex-col sm:top-[max(50%,17rem)] sm:bottom-auto sm:-translate-y-1/2 sm:pointer-coarse:top-[max(50%,22.25rem)] md:pointer-coarse:top-[max(50%,19rem)]";
 
 /** Upright on the right edge of the map, below the category buttons; docked, it lies flat: above the node card, or in the bottom right corner from 640px. */
-export function ZoomBar({ zoom, docked, tiny, onZoom, ref }: { zoom: number; docked: boolean; tiny: boolean; onZoom: (z: number) => void; ref?: Ref<HTMLDivElement> }) {
+export function ZoomBar({ zoom, docked, onZoom, ref }: { zoom: number; docked: boolean; onZoom: (z: number) => void; ref?: Ref<HTMLDivElement> }) {
   const zoomIn = (
     <button key="in" type="button" onClick={() => onZoom(zoom + ZOOM_STEP)} aria-label="확대" className={ZOOM_BUTTON}>
       +
@@ -265,7 +263,7 @@ export function ZoomBar({ zoom, docked, tiny, onZoom, ref }: { zoom: number; doc
   );
   return (
     <div role="group" aria-label="확대·축소" ref={ref}
-      className={`pointer-events-auto flex items-center gap-1 rounded-full border border-line bg-bg-elev/95 p-1.5 shadow-lg ${tiny ? "-scroll-mt-[23px]" : ""} ${docked ? "self-end sm:absolute sm:right-4 sm:bottom-4" : ZOOM_UPRIGHT}`}>
+      className={`pointer-events-auto flex items-center gap-1 rounded-full border border-line bg-bg-elev/95 p-1.5 shadow-lg max-sm:scroll-mt-[clamp(1px-1.5rem,100dvh-18rem-2px-var(--bar),0px)] ${docked ? "self-end sm:absolute sm:right-4 sm:bottom-4" : ZOOM_UPRIGHT}`}>
       {docked ? [zoomOut, slider, zoomIn] : [zoomIn, slider, zoomOut]}
     </div>
   );

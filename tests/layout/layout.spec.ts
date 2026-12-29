@@ -4,6 +4,7 @@ const notes = ["kubernetes-request-path", "kubernetes-workloads", "kubernetes-se
 const widths = [320, 390, 768, 1440];
 const blog = "/blog/2023nyeon-hoego";
 const mapUrl = "/knowledge?node=backend%2Fdatabases%2Fsql-basics";
+const longTitleUrl = "/knowledge?node=devops%2Foperations%2Fdeveloper-targeted-social-engineering";
 
 async function disableWebGL(context: BrowserContext) {
   await context.addInitScript(() => {
@@ -45,6 +46,17 @@ async function resizeAndSettle(page: Page, width: number, height: number, select
     }
     throw new Error(`Layout did not settle at ${width}x${height}`);
   }, { width, height, selectors });
+}
+
+async function expectOnScreen(page: Page, label: string) {
+  const card = page.getByRole("region", { name: "선택한 노드" });
+  const height = page.viewportSize()!.height;
+  for (const [name, target] of [["card", card], ["note link", card.locator(".sticky").getByRole("link")], ["zoom", page.getByRole("group", { name: "확대·축소" })]] as const) {
+    const box = await target.boundingBox();
+    expect(box, `${label}: ${name} is present`).not.toBeNull();
+    expect.soft(box!.y, `${label}: ${name} top ${JSON.stringify(box)}`).toBeGreaterThanOrEqual(57);
+    expect.soft(box!.y + box!.height, `${label}: ${name} bottom ${JSON.stringify(box)}`).toBeLessThanOrEqual(height);
+  }
 }
 
 async function visibleInCard(text: Locator) {
@@ -284,7 +296,6 @@ for (const touch of [false, true]) {
     const page = await context.newPage();
     try {
       const card = page.getByRole("region", { name: "선택한 노드" });
-      const zoom = page.getByRole("group", { name: "확대·축소" });
       for (const { width, height } of [{ width: 640, height: 256 }, { width: 667, height: 331 }, { width: 640, height: 383 }, { width: 640, height: 384 }]) {
         for (const from of ["link", "category"]) {
           await page.setViewportSize({ width, height });
@@ -297,12 +308,7 @@ for (const touch of [false, true]) {
           await expect(card).toBeVisible();
           await resizeAndSettle(page, width, height, ['[role="region"][aria-label="선택한 노드"]', '[role="group"][aria-label="확대·축소"]']);
           const label = `${width}x${height} ${touch ? "touch" : "mouse"} from ${from}`;
-          for (const [name, target] of [["card", card], ["note link", card.locator(".sticky").getByRole("link")], ["zoom", zoom]] as const) {
-            const box = await target.boundingBox();
-            expect(box, `${label}: ${name} is present`).not.toBeNull();
-            expect.soft(box!.y, `${label}: ${name} top ${JSON.stringify(box)}`).toBeGreaterThanOrEqual(57);
-            expect.soft(box!.y + box!.height, `${label}: ${name} bottom ${JSON.stringify(box)}`).toBeLessThanOrEqual(height);
-          }
+          await expectOnScreen(page, label);
           const title = card.locator("p.text-lg");
           expect.soft(await visibleInCard(title), `${label}: visible title height`).toBe((await title.boundingBox())!.height);
           expect.soft(await visibleInCard(card.locator("p.text-sm.leading-relaxed")), `${label}: visible summary height`).toBeGreaterThanOrEqual(20);
@@ -317,29 +323,44 @@ for (const touch of [false, true]) {
     }
   });
 
-  test(`/knowledge ${touch ? "touch" : "mouse"} newly opened compact card keeps zoom and note in view`, async ({ browser }) => {
+  test(`/knowledge ${touch ? "touch" : "mouse"} newly opened compact card stays in view with zoom and note`, async ({ browser }) => {
     const context = await browser.newContext({ hasTouch: touch });
     await disableWebGL(context);
     const page = await context.newPage();
     try {
       const card = page.getByRole("region", { name: "선택한 노드" });
-      const zoom = page.getByRole("group", { name: "확대·축소" });
       const title = card.locator("p.text-lg");
-      for (const { width, height } of [{ width: 568, height: 320 }, ...[320, 390, 568].flatMap((width) => [{ width, height: 256 }, { width, height: 296 }])]) {
+      const summary = card.locator("p.text-sm.leading-relaxed");
+      for (const { width, height } of [{ width: 568, height: 320 }, ...[320, 390, 568].flatMap((width) => [{ width, height: 256 }, { width, height: 296 }]),
+        ...(touch ? [301, 314, 315] : [289, 302, 303]).map((height) => ({ width: 390, height }))]) {
         await page.setViewportSize({ width, height });
         await page.goto(mapUrl);
         await rendered(page);
         await expect(card).toBeVisible();
         await resizeAndSettle(page, width, height, ['[role="region"][aria-label="선택한 노드"]', '[role="group"][aria-label="확대·축소"]']);
         const label = `${width}x${height} ${touch ? "touch" : "mouse"}`;
-        for (const [name, target] of [["zoom", zoom], ["note", card.getByRole("link", { name: /노트 열기/ })]] as const) {
-          const box = await target.boundingBox();
-          expect(box, `${label}: ${name} is present`).not.toBeNull();
-          expect.soft(box!.y, `${label}: ${name} top ${JSON.stringify(box)}`).toBeGreaterThanOrEqual(57);
-          expect.soft(box!.y + box!.height, `${label}: ${name} bottom ${JSON.stringify(box)}`).toBeLessThanOrEqual(height);
-        }
+        await expectOnScreen(page, label);
+        await expect.soft(card, `${label}: path stays in the card`).toContainText("Backend › Databases");
         expect.soft(await visibleInCard(title), `${label}: visible title height`).toBe((await title.boundingBox())!.height);
-        expect.soft(await visibleInCard(card.locator("p.text-sm.leading-relaxed")), `${label}: visible summary height`).toBeGreaterThanOrEqual(20);
+        expect.soft(await visibleInCard(summary), `${label}: visible summary height`).toBeGreaterThanOrEqual(20);
+      }
+      for (const height of touch ? [256, 273] : [256, 261]) {
+        await page.setViewportSize({ width: 320, height });
+        await page.goto(longTitleUrl);
+        await rendered(page);
+        await expect(card).toBeVisible();
+        await resizeAndSettle(page, 320, height, ['[role="region"][aria-label="선택한 노드"]', '[role="group"][aria-label="확대·축소"]']);
+        const label = `320x${height} ${touch ? "touch" : "mouse"} two-line title`;
+        await expectOnScreen(page, label);
+        const titleHeight = (await title.boundingBox())!.height;
+        expect.soft(titleHeight, `${label}: title height`).toBe(56);
+        expect.soft(await visibleInCard(title), `${label}: visible title height`).toBe(titleHeight);
+        if (height > 256) expect.soft(await visibleInCard(summary), `${label}: visible summary height`).toBeGreaterThanOrEqual(20);
+        await summary.evaluate((element) => {
+          const region = element.closest('[role="region"]')!;
+          region.scrollTop += element.getBoundingClientRect().top - region.getBoundingClientRect().top - 1;
+        });
+        expect.soft(await visibleInCard(summary), `${label}: summary height after scrolling the card`).toBeCloseTo((await summary.boundingBox())!.height, 1);
       }
       if (touch) {
         await page.setViewportSize({ width: 375, height: 553 });
@@ -350,6 +371,39 @@ for (const touch of [false, true]) {
         expect.soft(box!.y, "375x553 touch: card top compared with main").toBeGreaterThanOrEqual(57);
         expect.soft(box!.y + box!.height, `375x553 touch: card bottom ${JSON.stringify(box)}`).toBeLessThanOrEqual(553);
       }
+    } finally {
+      await context.close();
+    }
+  });
+
+  test(`/knowledge ${touch ? "touch" : "mouse"} open card follows a width change but not a height change`, async ({ browser }) => {
+    const context = await browser.newContext({ hasTouch: touch });
+    await disableWebGL(context);
+    const page = await context.newPage();
+    try {
+      const input = touch ? "touch" : "mouse";
+      const targets = ['[role="region"][aria-label="선택한 노드"]', '[role="group"][aria-label="확대·축소"]'];
+      for (const { from, to } of [
+        { from: { width: 844, height: 390 }, to: { width: 640, height: 256 } },
+        { from: { width: 320, height: 568 }, to: { width: 568, height: 320 } },
+      ]) {
+        await page.setViewportSize(from);
+        await page.goto(mapUrl);
+        await rendered(page);
+        await expect(page.getByRole("region", { name: "선택한 노드" })).toBeVisible();
+        await resizeAndSettle(page, to.width, to.height, targets);
+        await expectOnScreen(page, `${from.width}x${from.height} to ${to.width}x${to.height} ${input}`);
+      }
+      await page.setViewportSize({ width: 844, height: 390 });
+      await page.goto(mapUrl);
+      await rendered(page);
+      await expect(page.getByRole("region", { name: "선택한 노드" })).toBeVisible();
+      for (const height of [300, 390, 340]) {
+        await resizeAndSettle(page, 844, height, targets);
+        expect.soft(await page.evaluate(() => scrollY), `844x${height} ${input}: page scroll after a height change`).toBe(0);
+      }
+      await resizeAndSettle(page, 740, 340, targets);
+      await expectOnScreen(page, `844x340 to 740x340 ${input}`);
     } finally {
       await context.close();
     }
