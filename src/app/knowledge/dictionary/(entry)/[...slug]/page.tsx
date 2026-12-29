@@ -234,6 +234,7 @@ function ChildList({ node, hasDoc }: { node: KNode; hasDoc: boolean }) {
 }
 
 function Pager({ node, dir }: { node: KNode; dir: "prev" | "next" }) {
+  const title = node.doc?.title ?? node.name;
   return (
     <IntentLink
       href={node.href}
@@ -244,7 +245,9 @@ function Pager({ node, dir }: { node: KNode; dir: "prev" | "next" }) {
         {dir === "prev" ? "이전" : "다음"}
         {dir === "next" ? <span aria-hidden> →</span> : null}
       </span>
-      <span className="mt-1 block font-medium leading-normal text-fg-strong">{node.doc?.title ?? node.name}</span>
+      <span className="mt-1 block font-medium leading-normal text-fg-strong">
+        {title.split("·").flatMap((part, i) => (i === 0 ? [part] : ["·", <wbr key={i} />, part]))}
+      </span>
     </IntentLink>
   );
 }
