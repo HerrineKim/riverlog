@@ -4,12 +4,13 @@ concept: "Two Pointers"
 summary: "인덱스 두 개를 규칙에 따라 움직여 이중 반복문 O(n²)을 O(n)으로 줄이는 기법. 양 끝에서 좁히기, 같은 방향 윈도우, 두 배열 병합·교집합, 빠른·느린 포인터, 읽기·쓰기 포인터의 다섯 가지 모양과 회문 판정·중심 확장을 정리한다."
 tags: ["algorithm", "array", "string", "coding-test", "python"]
 source: mixed
-date: "2026-12-26"
-sources: ["https://www.techinterviewhandbook.org/algorithms/array/", "https://www.techinterviewhandbook.org/algorithms/string/", "https://www.techinterviewhandbook.org/algorithms/linked-list/", "https://github.com/fru1tworld/cs-basic/blob/main/interview/cs/etc.md"]
+date: "2026-12-29"
+sources: ["https://www.techinterviewhandbook.org/algorithms/array/", "https://www.techinterviewhandbook.org/algorithms/string/", "https://www.techinterviewhandbook.org/algorithms/linked-list/", "https://github.com/fru1tworld/cs-basic/blob/main/interview/cs/etc.md", "https://jih3508.tistory.com/342", "https://jih3508.tistory.com/343"]
 ---
 
 > Tech Interview Handbook의 「[Array cheatsheet](https://www.techinterviewhandbook.org/algorithms/array/)」, 「[String cheatsheet](https://www.techinterviewhandbook.org/algorithms/string/)」, 「[Linked list cheatsheet](https://www.techinterviewhandbook.org/algorithms/linked-list/)」의 기법 절을 바탕으로 재구성한 노트다.
 > 교집합 구하기는 fru1tworld/cs-basic 모의 면접 질문 목록의 「[기타](https://github.com/fru1tworld/cs-basic/blob/main/interview/cs/etc.md)」(손코딩) 질문이 묻는 개념으로 보강했다.
+> 뒤에서 채우는 방법은 [Squares of a Sorted Array](https://jih3508.tistory.com/342)와 [Merge Sorted Array](https://jih3508.tistory.com/343) 풀이를 비교해 정리했다.
 
 ## 투 포인터란
 
@@ -102,6 +103,17 @@ def intersect_sorted(a, b):
 | 일반 문자이고 지울 문자 수가 0이다 | 이 문자를 비교 대상으로 삼는다. |
 
 남은 문자가 다르거나 한쪽에만 문자가 남으면 두 결과가 다르다. 같은 문자를 만날 때마다 양쪽 모두 그 앞에서 탐색을 이어 간다. 둘 다 더 읽을 문자가 없으면 같다. 길이가 m, n일 때 각 위치를 한 번만 읽으므로 시간은 O(m + n), 추가 공간은 O(1)이다.
+
+### 큰 값부터 뒤에 채우기
+
+두 후보 중 큰 값을 결과의 마지막 빈칸에 쓴다. **아직 읽지 않은 값 중 최댓값이 두 후보 안에 있는 이유**는 문제마다 다르다.
+
+| 문제 | 비교할 값 | 종료 조건 |
+| --- | --- | --- |
+| 오름차순 배열의 제곱 정렬 | 남은 구간에서 절댓값이 가장 큰 원소는 양 끝 중 하나다. 그 원소의 제곱을 새 배열에 쓰고 해당 포인터를 안쪽으로 옮긴다 | 두 포인터가 같은 원소를 가리킬 때도 한 번 더 쓴다 |
+| 오름차순 배열 두 개의 제자리 병합 | 각 배열에서 아직 읽지 않은 마지막 값을 비교한다. 큰 쪽을 첫 배열의 뒤에 쓰고 그쪽 포인터만 한 칸 물린다 | 첫 배열을 먼저 소진하면 둘째 배열의 나머지를 복사한다. 둘째 배열을 먼저 소진하면 끝난다 |
+
+제곱 정렬은 원소 n개를 한 번씩 처리하므로 O(n) 시간이 든다. 제자리 병합은 첫 배열의 유효 원소 m개 뒤에 둘째 배열의 길이 n만큼 공간이 있어야 한다. 둘째 배열에 원소가 k개 남아 있으면 쓰기 위치는 첫 배열의 마지막 미처리 원소보다 k칸 뒤다. 따라서 k가 양수인 동안 읽을 값을 덮어쓰지 않는다. 시간은 O(m + n), 추가 공간은 O(1)이다.
 
 ### 빠른·느린 포인터
 
