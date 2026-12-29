@@ -67,10 +67,11 @@ for (const slug of [...notes, "blog"]) {
 const mapCases = [
   { width: 320, height: 844 }, { width: 390, height: 844 },
   { width: 639, height: 672 }, { width: 639, height: 673 },
-  { width: 640, height: 576 }, { width: 640, height: 577 },
-  { width: 640, height: 672 }, { width: 640, height: 673 },
+  { width: 640, height: 256 }, { width: 640, height: 400 }, { width: 1440, height: 400 }, { width: 640, height: 576 }, { width: 640, height: 577 },
+  { width: 640, height: 624 }, { width: 640, height: 625 }, { width: 640, height: 672 }, { width: 640, height: 673 },
   { width: 847, height: 672 }, { width: 848, height: 672 }, { width: 849, height: 672 },
   { width: 640, height: 800 }, { width: 768, height: 800 }, { width: 1440, height: 900 },
+  { width: 640, height: 256, touch: true }, { width: 640, height: 400, touch: true }, { width: 1440, height: 400, touch: true }, { width: 640, height: 616, touch: true }, { width: 640, height: 617, touch: true },
   { width: 640, height: 672, touch: true }, { width: 640, height: 673, touch: true }, { width: 640, height: 800, touch: true },
   { width: 640, height: 736, touch: true }, { width: 640, height: 737, touch: true },
   { width: 848, height: 736, touch: true }, { width: 849, height: 736, touch: true },
@@ -92,7 +93,9 @@ async function checkMap(page: Page, width: number, height: number, touch: boolea
     const zoom = document.querySelector('[role="group"][aria-label="확대·축소"]');
     const first = [...document.querySelectorAll("button")].find((button) => button.textContent?.startsWith("Frontend"));
     const legend = first?.closest("ul");
-    if (!card || !zoom || !legend) throw new Error("Card, zoom or category legend is missing");
+    const search = document.querySelector('input[type="search"]');
+    const main = document.querySelector("main");
+    if (!card || !zoom || !legend || !search || !main) throw new Error("Card, zoom, search, main or category legend is missing");
     const rect = (element: Element) => {
       const { left, top, right, bottom, width, height } = element.getBoundingClientRect();
       return { left, top, right, bottom, width, height };
@@ -113,7 +116,7 @@ async function checkMap(page: Page, width: number, height: number, touch: boolea
         },
       };
     });
-    return { card: cardRect, zoom: zoomRect, legend: legendRect, buttons };
+    return { card: cardRect, zoom: zoomRect, legend: legendRect, search: rect(search), main: rect(main), buttons };
   });
   const label = `/knowledge ${width}x${height} ${touch ? "touch" : "mouse"}`;
   for (const [name, box] of [["card", geometry.card], ["zoom", geometry.zoom], ["legend", geometry.legend]] as const) {
@@ -123,10 +126,14 @@ async function checkMap(page: Page, width: number, height: number, touch: boolea
   const overlaps = (a: { left: number; right: number; top: number; bottom: number }, b: { left: number; right: number; top: number; bottom: number }) =>
     a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
   expect.soft(overlaps(geometry.card, geometry.zoom), `${label}: card ${JSON.stringify(geometry.card)} overlaps zoom ${JSON.stringify(geometry.zoom)}`).toBe(false);
+  expect.soft(overlaps(geometry.card, geometry.search), `${label}: card ${JSON.stringify(geometry.card)} overlaps search ${JSON.stringify(geometry.search)}`).toBe(false);
+  expect.soft(overlaps(geometry.search, geometry.zoom), `${label}: search ${JSON.stringify(geometry.search)} overlaps zoom ${JSON.stringify(geometry.zoom)}`).toBe(false);
+  expect.soft(geometry.card.top, `${label}: card ${JSON.stringify(geometry.card)} extends above main ${JSON.stringify(geometry.main)}`).toBeGreaterThanOrEqual(geometry.main.top);
+  expect.soft(geometry.card.bottom, `${label}: card ${JSON.stringify(geometry.card)} extends below main ${JSON.stringify(geometry.main)}`).toBeLessThanOrEqual(geometry.main.bottom);
   const visible = geometry.buttons.filter(({ visible }) => visible.left < visible.right && visible.top < visible.bottom);
   expect.soft(visible.length, `${label}: no visible category buttons`).toBeGreaterThan(0);
   for (const button of visible) {
-    for (const [name, box] of [["card", geometry.card], ["zoom", geometry.zoom]] as const) {
+    for (const [name, box] of [["card", geometry.card], ["zoom", geometry.zoom], ["search", geometry.search]] as const) {
       expect.soft(overlaps(button.visible, box), `${label}: ${button.name} visible ${JSON.stringify(button.visible)} overlaps ${name} ${JSON.stringify(box)}`).toBe(false);
     }
   }
@@ -149,4 +156,109 @@ for (const touch of [false, true]) {
       await context.close();
     }
   });
+
+  test(`/knowledge ${touch ? "touch" : "mouse"} low-screen controls remain usable`, async ({ browser }) => {
+    const context = await browser.newContext({ hasTouch: touch, viewport: { width: 320, height: 256 } });
+    const page = await context.newPage();
+    try {
+      await page.goto(mapUrl);
+      await rendered(page);
+      const card = page.getByRole("region", { name: "선택한 노드" });
+      const zoom = page.getByRole("group", { name: "확대·축소" });
+      await expect(card).toBeVisible();
+      const initialZoom = await zoom.boundingBox();
+      expect(initialZoom, "open zoom is present").not.toBeNull();
+      expect.soft(initialZoom!.y, `320x256 ${touch ? "touch" : "mouse"}: open zoom must clear header after automatic scroll`).toBeGreaterThanOrEqual(57);
+      expect.soft(initialZoom!.y + initialZoom!.height, `320x256 ${touch ? "touch" : "mouse"}: open zoom bottom`).toBeLessThanOrEqual(256);
+      for (const { width, height } of [{ width: 320, height: 256 }, { width: 568, height: 320 }]) {
+        await test.step(`${width}x${height} open`, async () => {
+          await checkMap(page, width, height, touch);
+          await checkZoomControls(page, width, height, touch, true);
+        });
+      }
+      await resizeAndSettle(page, 640, 400, ['[role="region"][aria-label="선택한 노드"]']);
+      const body = card.locator("p.text-sm.leading-relaxed");
+      const readable = await body.evaluate((element) => {
+        const text = element.getBoundingClientRect();
+        const box = element.closest('[role="region"]')!.getBoundingClientRect();
+        return Math.max(0, Math.min(text.bottom, box.bottom) - Math.max(text.top, box.top));
+      });
+      expect(readable, "card summary must show at least one line").toBeGreaterThanOrEqual(20);
+      const scroll = await card.evaluate((element) => {
+        element.scrollTop = element.scrollHeight;
+        return { top: element.scrollTop, max: element.scrollHeight - element.clientHeight };
+      });
+      expect(scroll.max, "short card has scrollable contents").toBeGreaterThan(0);
+      expect(scroll.top, "card contents can be scrolled to the end").toBe(scroll.max);
+      const note = card.getByRole("link", { name: /노트 열기/ });
+      await expect(note).toBeVisible();
+      await note.evaluate((element) => element.addEventListener("click", (event) => event.preventDefault(), { once: true }));
+      await note.click();
+      await expect(card.getByRole("button", { name: "지도 전체 보기" })).toBeVisible();
+      await card.getByRole("button", { name: "지도 전체 보기" }).click();
+      await expect(card).toHaveCount(0);
+      for (const { width, height } of [{ width: 320, height: 256 }, { width: 568, height: 320 }]) {
+        await test.step(`${width}x${height} closed`, async () => {
+          await resizeAndSettle(page, width, height, ['[role="group"][aria-label="확대·축소"]']);
+          if (width === 568) {
+            await page.evaluate(() => window.scrollTo(0, 0));
+            const initial = await zoom.boundingBox();
+            expect(initial, `${width}x${height}: zoom is present`).not.toBeNull();
+            expect.soft(initial!.y, `${width}x${height} ${touch ? "touch" : "mouse"}: initial zoom top`).toBeGreaterThanOrEqual(57);
+            expect.soft(initial!.y + initial!.height, `${width}x${height} ${touch ? "touch" : "mouse"}: initial zoom bottom`).toBeLessThanOrEqual(height);
+          }
+          await checkZoomControls(page, width, height, touch, false);
+        });
+      }
+      await expect(zoom).toBeVisible();
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+async function checkZoomControls(page: Page, width: number, height: number, touch: boolean, selected: boolean) {
+  const zoom = page.getByRole("group", { name: "확대·축소" });
+  const label = `${width}x${height} ${touch ? "touch" : "mouse"} ${selected ? "open" : "closed"}`;
+  await zoom.evaluate((element) => element.scrollIntoView({ block: "center", behavior: "instant" }));
+  const geometry = await zoom.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    const ancestors: { top: number; bottom: number }[] = [];
+    for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+      const overflow = getComputedStyle(parent).overflowY;
+      if (overflow === "hidden" || overflow === "clip") {
+        const rect = parent.getBoundingClientRect();
+        ancestors.push({ top: rect.top, bottom: rect.bottom });
+      }
+    }
+    return {
+      box: { left: box.left, right: box.right, top: box.top, bottom: box.bottom },
+      ancestors,
+      controls: [...element.querySelectorAll("button,input")].map((control) => {
+        const rect = control.getBoundingClientRect();
+        const hit = document.elementFromPoint((rect.left + rect.right) / 2, (rect.top + rect.bottom) / 2);
+        return { name: control.getAttribute("aria-label"), hit: hit === control };
+      }),
+    };
+  });
+  for (const ancestor of geometry.ancestors) {
+    expect.soft(geometry.box.top, `${label} zoom clipped at top ${JSON.stringify(geometry)}`).toBeGreaterThanOrEqual(ancestor.top);
+    expect.soft(geometry.box.bottom, `${label} zoom clipped at bottom ${JSON.stringify(geometry)}`).toBeLessThanOrEqual(ancestor.bottom);
+  }
+  expect.soft(geometry.box.left, `${label} zoom left`).toBeGreaterThanOrEqual(0);
+  expect.soft(geometry.box.right, `${label} zoom right`).toBeLessThanOrEqual(width);
+  expect.soft(geometry.box.top, `${label} zoom top (including sticky header)`).toBeGreaterThanOrEqual(57);
+  expect.soft(geometry.box.bottom, `${label} zoom bottom`).toBeLessThanOrEqual(height);
+  for (const control of geometry.controls) expect.soft(control.hit, `${label} ${control.name} center is obscured`).toBe(true);
+  const slider = zoom.getByRole("slider", { name: "확대·축소" });
+  const before = Number(await slider.inputValue());
+  await zoom.getByRole("button", { name: "축소" }).click();
+  const down = Number(await slider.inputValue());
+  expect.soft(down, `${label} zoom out`).toBeLessThan(before);
+  await zoom.getByRole("button", { name: "확대" }).click();
+  const up = Number(await slider.inputValue());
+  expect.soft(up, `${label} zoom in`).toBeGreaterThan(down);
+  await slider.focus();
+  await page.keyboard.press("ArrowRight");
+  expect.soft(Number(await slider.inputValue()), `${label} slider keyboard`).toBeGreaterThan(up);
 }
