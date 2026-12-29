@@ -132,16 +132,14 @@ async function checkMap(page: Page, width: number, height: number, touch: boolea
   }
 }
 
-for (const touch of [false, true]) {
-  test(`/knowledge ${touch ? "touch" : "mouse"} has no overlapping controls`, async ({ browser }) => {
-    const context = await browser.newContext({ hasTouch: touch });
+for (const { width, height, touch = false } of mapCases) {
+  test(`/knowledge ${width}x${height} ${touch ? "touch" : "mouse"} has no overlapping controls`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width, height }, hasTouch: touch });
     const page = await context.newPage();
     try {
       await page.goto(mapUrl);
       await rendered(page);
-      for (const { width, height } of mapCases.filter((entry) => !!entry.touch === touch)) {
-        await test.step(`${width}x${height}`, () => checkMap(page, width, height, touch));
-      }
+      await checkMap(page, width, height, touch);
     } finally {
       await context.close();
     }
