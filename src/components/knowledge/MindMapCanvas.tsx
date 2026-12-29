@@ -219,7 +219,7 @@ export default function MindMapCanvas({
           />
         </div>
 
-        <div className={`flex flex-col gap-2 px-4 ${selected || (low && !wide) ? "pb-4" : "pb-12"}`}>
+        <div className={`flex flex-col gap-2 px-4 ${selected ? "pb-4" : "pb-12"}`}>
           <ZoomBar ref={zoomRef} zoom={zoom} docked={compact || low} onZoom={zoomTo} />
           {selected && (
             <SelectedNodeCard

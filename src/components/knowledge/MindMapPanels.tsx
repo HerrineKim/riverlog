@@ -175,7 +175,7 @@ export function SelectedNodeCard({
       ref={ref}
       role="region"
       aria-label="선택한 노드"
-      className={`pointer-events-auto flex max-h-[max(100dvh-12rem,10.75rem)] w-full max-w-sm -scroll-mt-6 scroll-mb-4 scroll-pb-20 flex-col self-center overflow-y-auto rounded-2xl border border-line bg-bg-elev px-4 pt-4 shadow-2xl sm:absolute sm:left-4 sm:max-h-[min(calc(100%-1rem),max(100dvh-13.25rem,10.75rem))] ${low ? "sm:bottom-2" : "sm:bottom-4"}`}
+      className={`pointer-events-auto flex max-h-[max(100dvh-12rem,10.75rem)] w-full max-w-sm -scroll-mt-6 scroll-mb-4 scroll-pb-20 flex-col self-center overflow-y-auto rounded-2xl border border-line bg-bg-elev px-4 pt-4 shadow-2xl sm:absolute sm:left-4 sm:max-h-[min(calc(100%-1rem),max(100dvh-13.25rem,8rem))] ${low ? "sm:bottom-2" : "sm:bottom-4"}`}
     >
       <p className="flex items-center gap-2 text-xs text-muted">
         <span className="size-2 shrink-0 rounded-full" style={{ background: selected.color }} />
@@ -261,7 +261,7 @@ export function ZoomBar({ zoom, docked, onZoom, ref }: { zoom: number; docked: b
   );
   return (
     <div role="group" aria-label="확대·축소" ref={ref}
-      className={`pointer-events-auto flex items-center gap-1 rounded-full border border-line bg-bg-elev/95 p-1.5 shadow-lg scroll-mt-16 ${docked ? "self-end sm:absolute sm:right-4 sm:bottom-4" : ZOOM_UPRIGHT}`}>
+      className={`pointer-events-auto flex items-center gap-1 rounded-full border border-line bg-bg-elev/95 p-1.5 shadow-lg ${docked ? "self-end sm:absolute sm:right-4 sm:bottom-4" : ZOOM_UPRIGHT}`}>
       {docked ? [zoomOut, slider, zoomIn] : [zoomIn, slider, zoomOut]}
     </div>
   );

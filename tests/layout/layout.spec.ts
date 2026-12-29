@@ -1,9 +1,18 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 
 const notes = ["kubernetes-request-path", "kubernetes-workloads", "kubernetes-security"];
 const widths = [320, 390, 768, 1440];
 const blog = "/blog/2023nyeon-hoego";
 const mapUrl = "/knowledge?node=backend%2Fdatabases%2Fsql-basics";
+
+async function disableWebGL(context: BrowserContext) {
+  await context.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...args: Parameters<typeof getContext>) {
+      return args[0] === "webgl2" ? null : getContext.apply(this, args);
+    } as typeof getContext;
+  });
+}
 
 async function rendered(page: Page) {
   await page.evaluate(() => document.fonts.ready);
@@ -66,11 +75,13 @@ for (const slug of [...notes, "blog"]) {
 
 const mapCases = [
   { width: 320, height: 844 }, { width: 390, height: 844 },
+  { width: 640, height: 339 }, { width: 640, height: 340 }, { width: 844, height: 340 }, { width: 740, height: 360 }, { width: 667, height: 375 }, { width: 844, height: 390 },
   { width: 639, height: 672 }, { width: 639, height: 673 },
   { width: 640, height: 256 }, { width: 640, height: 400 }, { width: 1440, height: 400 }, { width: 640, height: 576 }, { width: 640, height: 577 },
   { width: 640, height: 624 }, { width: 640, height: 625 }, { width: 640, height: 672 }, { width: 640, height: 673 },
   { width: 847, height: 672 }, { width: 848, height: 672 }, { width: 849, height: 672 },
   { width: 640, height: 800 }, { width: 768, height: 800 }, { width: 1440, height: 900 },
+  { width: 640, height: 339, touch: true }, { width: 640, height: 340, touch: true }, { width: 844, height: 340, touch: true }, { width: 740, height: 360, touch: true }, { width: 667, height: 375, touch: true }, { width: 844, height: 390, touch: true },
   { width: 640, height: 256, touch: true }, { width: 640, height: 400, touch: true }, { width: 1440, height: 400, touch: true }, { width: 640, height: 616, touch: true }, { width: 640, height: 617, touch: true },
   { width: 640, height: 672, touch: true }, { width: 640, height: 673, touch: true }, { width: 640, height: 800, touch: true },
   { width: 640, height: 736, touch: true }, { width: 640, height: 737, touch: true },
@@ -143,6 +154,125 @@ async function checkMap(page: Page, width: number, height: number, touch: boolea
 }
 
 for (const touch of [false, true]) {
+  test(`/knowledge ${touch ? "touch" : "mouse"} closed zoom clears the map hint`, async ({ browser }) => {
+    test.setTimeout(120_000);
+    const context = await browser.newContext({ hasTouch: touch });
+    await disableWebGL(context);
+    const page = await context.newPage();
+    try {
+      await page.goto("/knowledge");
+      await rendered(page);
+      const zoom = page.getByRole("group", { name: "확대·축소" });
+      const hint = page.getByText("노트 간 링크", { exact: false });
+      await expect(zoom).toBeVisible();
+      await expect(hint).toBeVisible();
+      for (const width of [320, 390, 568, 639]) {
+        for (const height of [256, 320, 360, 400, 553, 640, 672]) {
+          await resizeAndSettle(page, width, height, ['[role="group"][aria-label="확대·축소"]']);
+          const [bar, legend] = await Promise.all([zoom.boundingBox(), hint.boundingBox()]);
+          expect(bar).not.toBeNull();
+          expect(legend).not.toBeNull();
+          const overlap = bar!.x < legend!.x + legend!.width && bar!.x + bar!.width > legend!.x && bar!.y < legend!.y + legend!.height && bar!.y + bar!.height > legend!.y;
+          expect.soft(overlap, `${width}x${height} ${touch ? "touch" : "mouse"}: zoom ${JSON.stringify(bar)} overlaps hint ${JSON.stringify(legend)}`).toBe(false);
+        }
+      }
+    } finally {
+      await context.close();
+    }
+  });
+
+  test(`/knowledge ${touch ? "touch" : "mouse"} landscape zoom is initially visible`, async ({ browser }) => {
+    const context = await browser.newContext({ hasTouch: touch });
+    await disableWebGL(context);
+    const page = await context.newPage();
+    try {
+      for (const selected of [false, true]) {
+        await page.goto(selected ? mapUrl : "/knowledge");
+        await rendered(page);
+        for (const { width, height } of touch ? [{ width: 844, height: 390 }, { width: 667, height: 375 }, { width: 740, height: 360 }, { width: 844, height: 340 }, ...(!selected ? [{ width: 640, height: 256 }] : [])] : [{ width: 1024, height: 400 }, ...(!selected ? [{ width: 640, height: 256 }] : [])]) {
+          await resizeAndSettle(page, width, height, ['[role="group"][aria-label="확대·축소"]']);
+          await page.evaluate(() => window.scrollTo(0, 0));
+          const bar = await page.getByRole("group", { name: "확대·축소" }).boundingBox();
+          expect(bar).not.toBeNull();
+          expect.soft(bar!.y, `${width}x${height} ${touch ? "touch" : "mouse"} ${selected ? "open" : "closed"}: zoom top`).toBeGreaterThanOrEqual(57);
+          expect.soft(bar!.y + bar!.height, `${width}x${height} ${touch ? "touch" : "mouse"} ${selected ? "open" : "closed"}: zoom bottom ${JSON.stringify(bar)}`).toBeLessThanOrEqual(height);
+        }
+      }
+    } finally {
+      await context.close();
+    }
+  });
+
+  test(`/knowledge ${touch ? "touch" : "mouse"} short landscape cards remain readable and actionable`, async ({ browser }) => {
+    const context = await browser.newContext({ hasTouch: touch });
+    await disableWebGL(context);
+    const page = await context.newPage();
+    try {
+      await page.goto(mapUrl);
+      await rendered(page);
+      const card = page.getByRole("region", { name: "선택한 노드" });
+      const summary = card.locator("p.text-sm.leading-relaxed");
+      for (const { width, height } of [{ width: 640, height: 339 }, { width: 640, height: 340 }, { width: 740, height: 360 }, { width: 844, height: 340 }]) {
+        await resizeAndSettle(page, width, height, ['[role="region"][aria-label="선택한 노드"]']);
+        const readable = await summary.evaluate((element) => {
+          const text = element.getBoundingClientRect();
+          const box = element.closest('[role="region"]')!.getBoundingClientRect();
+          return Math.max(0, Math.min(text.bottom, box.bottom) - Math.max(text.top, box.top));
+        });
+        expect.soft(readable, `${width}x${height}: card summary visible height`).toBeGreaterThanOrEqual(20);
+        const scroll = await card.evaluate((element) => {
+          element.scrollTop = element.scrollHeight;
+          return { top: element.scrollTop, max: element.scrollHeight - element.clientHeight };
+        });
+        expect.soft(scroll.max, `${width}x${height}: card scroll range`).toBeGreaterThan(0);
+        expect.soft(scroll.top, `${width}x${height}: card scroll end`).toBe(scroll.max);
+        const note = card.getByRole("link", { name: /노트 열기/ });
+        await expect(note).toBeVisible();
+        await note.evaluate((element) => element.addEventListener("click", (event) => event.preventDefault(), { once: true }));
+        await note.click();
+        await card.getByRole("button", { name: "지도 전체 보기" }).click();
+        await expect(card).toHaveCount(0);
+        await page.goto(mapUrl);
+        await expect(card).toBeVisible();
+      }
+    } finally {
+      await context.close();
+    }
+  });
+
+  test(`/knowledge ${touch ? "touch" : "mouse"} newly opened compact card keeps zoom and note in view`, async ({ browser }) => {
+    const context = await browser.newContext({ hasTouch: touch });
+    await disableWebGL(context);
+    const page = await context.newPage();
+    try {
+      await page.setViewportSize({ width: 568, height: 320 });
+      await page.goto(mapUrl);
+      await rendered(page);
+      const card = page.getByRole("region", { name: "선택한 노드" });
+      const zoom = page.getByRole("group", { name: "확대·축소" });
+      await expect(card).toBeVisible();
+      const bar = await zoom.boundingBox();
+      const note = await card.getByRole("link", { name: /노트 열기/ }).boundingBox();
+      expect(bar).not.toBeNull();
+      expect(note).not.toBeNull();
+      expect.soft(bar!.y, `568x320 ${touch ? "touch" : "mouse"}: zoom top ${JSON.stringify(bar)}`).toBeGreaterThanOrEqual(57);
+      expect.soft(bar!.y + bar!.height, `568x320 ${touch ? "touch" : "mouse"}: zoom bottom ${JSON.stringify(bar)}`).toBeLessThanOrEqual(320);
+      expect.soft(note!.y, `568x320 ${touch ? "touch" : "mouse"}: note top ${JSON.stringify(note)}`).toBeGreaterThanOrEqual(57);
+      expect.soft(note!.y + note!.height, `568x320 ${touch ? "touch" : "mouse"}: note bottom ${JSON.stringify(note)}`).toBeLessThanOrEqual(320);
+      if (touch) {
+        await page.setViewportSize({ width: 375, height: 553 });
+        await page.reload();
+        await expect(card).toBeVisible();
+        const box = await card.boundingBox();
+        expect(box).not.toBeNull();
+        expect.soft(box!.y, "375x553 touch: card top compared with main").toBeGreaterThanOrEqual(57);
+        expect.soft(box!.y + box!.height, `375x553 touch: card bottom ${JSON.stringify(box)}`).toBeLessThanOrEqual(553);
+      }
+    } finally {
+      await context.close();
+    }
+  });
+
   test(`/knowledge ${touch ? "touch" : "mouse"} has no overlapping controls`, async ({ browser }) => {
     const context = await browser.newContext({ hasTouch: touch });
     const page = await context.newPage();
