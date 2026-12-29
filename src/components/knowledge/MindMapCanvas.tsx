@@ -87,7 +87,7 @@ export default function MindMapCanvas({
     }
     show(button);
     show(cardRef.current);
-    if (low) show(zoomRef.current);
+    if (window.matchMedia(LOW_SCREEN).matches) show(zoomRef.current);
     // On the shortest screens both don't fit: keyboard focus wins over the card
     if (button?.matches(":focus-visible")) show(button);
   }, [selectedId, compact]);
