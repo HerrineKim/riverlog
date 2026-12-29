@@ -24,7 +24,7 @@ export default function KnowledgeMapPage() {
   }));
 
   return (
-    <main className="flex min-h-[calc(100dvh-3.5rem)] flex-col sm:h-[calc(100dvh-3.5rem)]">
+    <main className="flex min-h-[calc(100dvh-3.5rem)] flex-col sm:min-h-[23.75rem] sm:h-[calc(100dvh-3.5rem)]">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line/70 px-4 py-3 sm:px-6">
         <div className="flex items-baseline gap-3">
           <h1 className="font-display text-3xl text-fg-strong">지식 창고</h1>
