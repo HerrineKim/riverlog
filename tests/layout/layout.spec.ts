@@ -85,6 +85,32 @@ for (const slug of [...notes, "blog"]) {
     for (const width of widths) {
       await test.step(`${width}x900`, async () => {
         await resizeAndSettle(page, width, 900, ["main", "h1", "nav[aria-label='이전·다음 항목']"]);
+        if (slug !== "blog") {
+          const cards = page.getByRole("navigation", { name: "이전·다음 항목" }).getByRole("link");
+          await expect(cards).toHaveCount(2);
+          const metrics = await cards.evaluateAll((elements) =>
+            elements.map((card) => {
+              const title = card.querySelector(":scope > span:last-child")!;
+              const style = getComputedStyle(title);
+              const lineHeight = parseFloat(style.lineHeight);
+              return {
+                cardHeight: card.getBoundingClientRect().height,
+                clipped: title.scrollWidth > title.clientWidth || title.scrollHeight > title.clientHeight,
+                leading: lineHeight / parseFloat(style.fontSize),
+                lines: Math.round(title.getBoundingClientRect().height / lineHeight),
+              };
+            }),
+          );
+          for (const item of metrics) {
+            expect.soft(item.clipped, `${path} at ${width}px: full pager title`).toBe(false);
+            expect.soft(item.leading, `${path} at ${width}px: pager line height`).toBeGreaterThanOrEqual(1.4);
+            expect.soft(item.lines, `${path} at ${width}px: pager title lines`).toBeLessThanOrEqual(4);
+          }
+          if (width >= 768) {
+            const [first, second] = metrics;
+            expect.soft(first?.cardHeight, `${path} at ${width}px: equal pager card height`).toBe(second?.cardHeight);
+          }
+        }
         const { scrollWidth, clientWidth } = await page.evaluate(() => ({
           scrollWidth: document.documentElement.scrollWidth,
           clientWidth: document.documentElement.clientWidth,
