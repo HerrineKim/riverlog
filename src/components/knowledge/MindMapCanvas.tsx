@@ -20,7 +20,8 @@ function webglAvailable() {
 }
 
 /** Too short for the upright zoom bar to clear the search box and the category buttons (they are taller on touch). */
-const LOW_SCREEN = "(max-height: 36rem), (max-height: 42rem) and (width < 40rem), (max-height: 42rem) and (pointer: coarse)";
+const LOW_SCREEN = "(max-height: 36rem), (max-height: 42rem) and (width < 40rem), (max-height: 42rem) and (pointer: coarse), (max-height: 44.75rem) and (width < 40rem) and (pointer: coarse)";
+const SHORT_WIDE = "(min-width: 40rem) and (max-height: 383px)";
 const CARD_BESIDE_LEGEND = "(min-width: 40rem) and (max-width: 53rem) and (max-height: 42rem), (min-width: 40rem) and (max-width: 53rem) and (max-height: 46rem) and (pointer: coarse)";
 
 const show = (el: Element | null) => el?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
@@ -81,7 +82,7 @@ export default function MindMapCanvas({
   useLayoutEffect(() => {
     const focused = document.activeElement;
     const button = legendRef.current?.contains(focused) ? focused : null;
-    if (!compact) {
+    if (!compact && !(selected && window.matchMedia(SHORT_WIDE).matches)) {
       if (overlayRef.current?.contains(focused)) show(focused);
       return;
     }
