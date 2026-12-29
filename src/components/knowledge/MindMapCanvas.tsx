@@ -21,6 +21,7 @@ function webglAvailable() {
 
 /** Too short for the upright zoom bar to clear the search box and the category buttons (they are taller on touch). */
 const LOW_SCREEN = "(max-height: 36rem), (max-height: 42rem) and (width < 40rem), (max-height: 42rem) and (pointer: coarse), (max-height: 44.75rem) and (width < 40rem) and (pointer: coarse)";
+const TINY_SCREEN = "(width < 40rem) and (max-height: 288px), (width < 40rem) and (max-height: 300px) and (pointer: coarse)";
 const SHORT_WIDE = "(min-width: 40rem) and (max-height: 383px)";
 const CARD_BESIDE_LEGEND = "(min-width: 40rem) and (max-width: 53rem) and (max-height: 42rem), (min-width: 40rem) and (max-width: 53rem) and (max-height: 46rem) and (pointer: coarse)";
 
@@ -71,6 +72,7 @@ export default function MindMapCanvas({
   const [zoom, setZoom] = useState(0.5);
   const wide = useMediaQuery("(min-width: 40rem)");
   const low = useMediaQuery(LOW_SCREEN);
+  const tiny = useMediaQuery(TINY_SCREEN);
   const cardBesideLegend = useMediaQuery(CARD_BESIDE_LEGEND);
   const compact = !!selected && !wide;
   const cardRef = useRef<HTMLDivElement>(null);
@@ -221,7 +223,7 @@ export default function MindMapCanvas({
         </div>
 
         <div className={`flex flex-col gap-2 px-4 ${selected ? "pb-4" : "pb-12"}`}>
-          <ZoomBar ref={zoomRef} zoom={zoom} docked={compact || low} onZoom={zoomTo} />
+          <ZoomBar ref={zoomRef} zoom={zoom} docked={compact || low} tiny={tiny} onZoom={zoomTo} />
           {selected && (
             <SelectedNodeCard
               selected={selected}
@@ -231,6 +233,7 @@ export default function MindMapCanvas({
               onSelect={select}
               onReset={reset}
               low={low}
+              tiny={tiny}
               ref={cardRef}
             />
           )}

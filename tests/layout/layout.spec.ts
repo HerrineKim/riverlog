@@ -322,20 +322,25 @@ for (const touch of [false, true]) {
     await disableWebGL(context);
     const page = await context.newPage();
     try {
-      await page.setViewportSize({ width: 568, height: 320 });
-      await page.goto(mapUrl);
-      await rendered(page);
       const card = page.getByRole("region", { name: "선택한 노드" });
       const zoom = page.getByRole("group", { name: "확대·축소" });
-      await expect(card).toBeVisible();
-      const bar = await zoom.boundingBox();
-      const note = await card.getByRole("link", { name: /노트 열기/ }).boundingBox();
-      expect(bar).not.toBeNull();
-      expect(note).not.toBeNull();
-      expect.soft(bar!.y, `568x320 ${touch ? "touch" : "mouse"}: zoom top ${JSON.stringify(bar)}`).toBeGreaterThanOrEqual(57);
-      expect.soft(bar!.y + bar!.height, `568x320 ${touch ? "touch" : "mouse"}: zoom bottom ${JSON.stringify(bar)}`).toBeLessThanOrEqual(320);
-      expect.soft(note!.y, `568x320 ${touch ? "touch" : "mouse"}: note top ${JSON.stringify(note)}`).toBeGreaterThanOrEqual(57);
-      expect.soft(note!.y + note!.height, `568x320 ${touch ? "touch" : "mouse"}: note bottom ${JSON.stringify(note)}`).toBeLessThanOrEqual(320);
+      const title = card.locator("p.text-lg");
+      for (const { width, height } of [{ width: 568, height: 320 }, ...[320, 390, 568].flatMap((width) => [{ width, height: 256 }, { width, height: 296 }])]) {
+        await page.setViewportSize({ width, height });
+        await page.goto(mapUrl);
+        await rendered(page);
+        await expect(card).toBeVisible();
+        await resizeAndSettle(page, width, height, ['[role="region"][aria-label="선택한 노드"]', '[role="group"][aria-label="확대·축소"]']);
+        const label = `${width}x${height} ${touch ? "touch" : "mouse"}`;
+        for (const [name, target] of [["zoom", zoom], ["note", card.getByRole("link", { name: /노트 열기/ })]] as const) {
+          const box = await target.boundingBox();
+          expect(box, `${label}: ${name} is present`).not.toBeNull();
+          expect.soft(box!.y, `${label}: ${name} top ${JSON.stringify(box)}`).toBeGreaterThanOrEqual(57);
+          expect.soft(box!.y + box!.height, `${label}: ${name} bottom ${JSON.stringify(box)}`).toBeLessThanOrEqual(height);
+        }
+        expect.soft(await visibleInCard(title), `${label}: visible title height`).toBe((await title.boundingBox())!.height);
+        expect.soft(await visibleInCard(card.locator("p.text-sm.leading-relaxed")), `${label}: visible summary height`).toBeGreaterThanOrEqual(20);
+      }
       if (touch) {
         await page.setViewportSize({ width: 375, height: 553 });
         await page.reload();
