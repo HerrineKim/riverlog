@@ -238,6 +238,7 @@ function Pager({ node, dir }: { node: KNode; dir: "prev" | "next" }) {
   return (
     <IntentLink
       href={node.href}
+      aria-label={`${dir === "prev" ? "이전" : "다음"} ${title}`}
       className={`min-w-0 rounded-xl border border-line p-4 transition hover:border-accent ${dir === "next" ? "text-right sm:col-start-2" : ""}`}
     >
       <span className="text-xs text-muted">

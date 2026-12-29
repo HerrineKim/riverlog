@@ -87,6 +87,7 @@ for (const entry of [...pagerCases, { path: blog, cards: 0 }]) {
       const links = page.getByRole("navigation", { name: "이전·다음 항목" }).getByRole("link");
       await expect(links).toHaveCount(expectedCards);
     }
+    const cdp = expectedCards > 0 ? await page.context().newCDPSession(page) : null;
     await rendered(page);
     let maxLines = 0;
     for (const width of widths) {
@@ -126,25 +127,41 @@ for (const entry of [...pagerCases, { path: blog, cards: 0 }]) {
                   brokenWords.push(match[0]);
                 }
               }
-              const copyRange = document.createRange();
-              copyRange.selectNodeContents(title);
+              const titleText = title.textContent ?? "";
+              const dirText = card.querySelector(":scope > span:first-child")?.textContent?.replace(/[←→\s]/g, "") ?? "";
               return {
                 cardHeight: card.getBoundingClientRect().height,
                 clipped: title.scrollWidth > title.clientWidth || title.scrollHeight > title.clientHeight,
                 leading: lineHeight / parseFloat(style.fontSize),
                 lines: Math.round(title.getBoundingClientRect().height / lineHeight),
                 brokenWords,
-                copiedMatchesText: copyRange.toString() === title.textContent && !/[\u200B-\u200D\uFEFF]/.test(title.textContent ?? ""),
+                accessibleName: `${dirText} ${titleText}`,
+                noZeroWidth: !/[\u200B-\u200D\uFEFF]/.test(titleText),
               };
             }),
           );
-          for (const item of metrics) {
+          const { nodes } = await cdp!.send("Accessibility.getFullAXTree");
+          const byId = new Map(nodes.map((node) => [node.nodeId, node]));
+          const nav = nodes.find((node) => node.role?.value === "navigation" && node.name?.value === "이전·다음 항목");
+          const axNames: string[] = [];
+          const collectLinks = (id: string) => {
+            const node = byId.get(id);
+            if (!node) return;
+            if (node.role?.value === "link") {
+              axNames.push(node.name?.value ?? "");
+              return;
+            }
+            for (const childId of node.childIds ?? []) collectLinks(childId);
+          };
+          if (nav) collectLinks(nav.nodeId);
+          for (const [index, item] of metrics.entries()) {
             maxLines = Math.max(maxLines, item.lines);
             expect.soft(item.clipped, `${path} at ${width}px: full pager title`).toBe(false);
             expect.soft(item.leading, `${path} at ${width}px: pager line height`).toBeGreaterThanOrEqual(1.4);
             expect.soft(item.lines, `${path} at ${width}px: pager title lines`).toBeLessThanOrEqual(4);
             expect.soft(item.brokenWords, `${path} at ${width}px: mid-word break`).toEqual([]);
-            expect.soft(item.copiedMatchesText, `${path} at ${width}px: copied title matches textContent`).toBe(true);
+            expect.soft(item.noZeroWidth, `${path} at ${width}px: zero-width character in title`).toBe(true);
+            expect.soft(axNames[index], `${path} at ${width}px: pager accessible name`).toBe(item.accessibleName);
           }
           if (width >= 768 && metrics.length === 2) {
             const [first, second] = metrics;
