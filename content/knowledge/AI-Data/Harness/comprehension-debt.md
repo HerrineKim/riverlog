@@ -3,8 +3,8 @@ title: "이해 부채와 사고의 외주화"
 concept: "Comprehension Debt"
 summary: "이해 부채는 테스트를 통과하고 잘 돌아가지만 아무도 제대로 이해하지 못하는 코드가 쌓이며 생기는 숨은 비용이다. 에이전트가 코드 대부분을 쓰면서 실수는 문법에서 개념으로 옮겨 갔고, 병목은 리뷰로 옮겨 갔다. 사고를 도구에 넘기면 판단력이 약해지는 자동화 편향과 함께, 이해를 지키는 리뷰 의식·설명해 보기·소유 규칙을 정리한다."
 tags: ["ai", "agentic-coding", "code-review", "learning", "decision-making", "growth"]
-source: other
-date: "2026-11-25"
+source: mixed
+date: "2026-12-29"
 sources: ["https://addyosmani.com/blog/the-80-problem-in-agentic-coding/", "https://velog.io/@typo/80-problem-in-agentic-coding", "https://ykss.netlify.app/translation/2026/outsourcing-thinking/"]
 ---
 
@@ -42,6 +42,8 @@ sources: ["https://addyosmani.com/blog/the-80-problem-in-agentic-coding/", "http
 
 에이전트를 많이 쓰는 팀은 PR을 훨씬 많이 머지하지만, PR 크기와 리뷰 시간도 함께 크게 늘었다는 보고(Faros AI, DORA 2025)가 있다. 코드를 쓰는 속도가 빨라진 만큼 **이해하는 속도는 빨라지지 않았다.** 더 빠른 차를 샀는데 길이 더 막히는 셈이다. 리뷰를 건너뛰면 처리량은 지켜지지만 그 차이가 그대로 이해 부채로 쌓인다.
 
+자동화 범위를 정할 때는 같은 유형의 작업을 골라 도입 전후의 구현 시간과 사람의 검토·재작업 시간을 따로 잰다. 필수 승인 절차까지 마친 작업 한 건당 시간과 도구 비용을 비교한다.
+
 ## 사고의 외주화
 
 이해 부채는 코드에만 생기지 않는다. 글·기획·판단을 도구에 넘길 때도 같은 일이 일어난다.
@@ -73,6 +75,8 @@ sources: ["https://addyosmani.com/blog/the-80-problem-in-agentic-coding/", "http
 | **작은 PR** | PR이 커질수록 리뷰는 훑기가 된다. 에이전트 작업을 리뷰할 수 있는 크기로 쪼갠다 |
 | **새 맥락에서 리뷰** | 코드를 쓴 세션이 아닌 새 세션·다른 모델에게 리뷰를 맡겨 1차 거름망으로 쓴다. 그래도 최종 이해는 사람 몫이다 |
 | **자동 검사로 기계적인 것은 기계에** | CI·린트·타입·테스트가 기계적인 실수를 잡아야 사람의 리뷰가 설계와 의도에 집중한다. 반복되는 에이전트 실수는 테스트나 린트 규칙으로 만든다 |
+
+여러 차례 수정한 뒤에는 처음 합의한 설계와 누적 변경분을 대조한다. 예를 들어 결제 요청을 재시도할 때 중복 청구를 막는 검사가 어느 계층에 있는지, 새 호출 경로도 그 검사를 거치는지 확인한다.
 
 ### 설명해 보기(explain-back)
 
