@@ -21,6 +21,7 @@ function webglAvailable() {
 
 /** Too short for the upright zoom bar to clear the search box and the category buttons (they are taller on touch). */
 const LOW_SCREEN = "(max-height: 36rem), (max-height: 42rem) and (width < 40rem), (max-height: 42rem) and (pointer: coarse)";
+const CARD_BESIDE_LEGEND = "(min-width: 40rem) and (max-width: 53rem) and (max-height: 42rem), (min-width: 40rem) and (max-width: 53rem) and (max-height: 46rem) and (pointer: coarse)";
 
 const show = (el: Element | null) => el?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
 
@@ -69,7 +70,7 @@ export default function MindMapCanvas({
   const [zoom, setZoom] = useState(0.5);
   const wide = useMediaQuery("(min-width: 40rem)");
   const low = useMediaQuery(LOW_SCREEN);
-  const cardBesideLegend = useMediaQuery("(min-width: 40rem) and (max-width: 53rem) and (max-height: 42rem), (min-width: 40rem) and (max-width: 53rem) and (max-height: 46rem) and (pointer: coarse)");
+  const cardBesideLegend = useMediaQuery(CARD_BESIDE_LEGEND);
   const compact = !!selected && !wide;
   const cardRef = useRef<HTMLDivElement>(null);
   const legendRef = useRef<HTMLUListElement>(null);
