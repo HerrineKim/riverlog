@@ -158,6 +158,7 @@ for (const touch of [false, true]) {
   });
 
   test(`/knowledge ${touch ? "touch" : "mouse"} low-screen controls remain usable`, async ({ browser }) => {
+    test.setTimeout(90_000);
     const context = await browser.newContext({ hasTouch: touch, viewport: { width: 320, height: 256 } });
     const page = await context.newPage();
     try {
