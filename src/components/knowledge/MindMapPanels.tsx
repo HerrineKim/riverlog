@@ -233,7 +233,7 @@ const ZOOM_UPRIGHT =
   "absolute right-4 bottom-20 flex-col sm:top-[max(50%,17rem)] sm:bottom-auto sm:-translate-y-1/2 sm:pointer-coarse:top-[max(50%,22.25rem)] md:pointer-coarse:top-[max(50%,19rem)]";
 
 /** Upright on the right edge of the map, below the category buttons; docked, it lies flat: above the node card, or in the bottom right corner from 640px. */
-export function ZoomBar({ zoom, docked, onZoom }: { zoom: number; docked: boolean; onZoom: (z: number) => void }) {
+export function ZoomBar({ zoom, docked, flow, onZoom }: { zoom: number; docked: boolean; flow: boolean; onZoom: (z: number) => void }) {
   const zoomIn = (
     <button key="in" type="button" onClick={() => onZoom(zoom + ZOOM_STEP)} aria-label="확대" className={ZOOM_BUTTON}>
       +
@@ -260,7 +260,7 @@ export function ZoomBar({ zoom, docked, onZoom }: { zoom: number; docked: boolea
     />
   );
   return (
-    <div role="group" aria-label="확대·축소" className={`pointer-events-auto flex items-center gap-1 rounded-full border border-line bg-bg-elev/95 p-1.5 shadow-lg ${docked ? "self-end sm:absolute sm:right-4 sm:bottom-4" : ZOOM_UPRIGHT}`}>
+    <div role="group" aria-label="확대·축소" className={`pointer-events-auto flex items-center gap-1 rounded-full border border-line bg-bg-elev/95 p-1.5 shadow-lg ${flow ? "self-end" : docked ? "self-end sm:absolute sm:right-4 sm:bottom-4" : ZOOM_UPRIGHT}`}>
       {docked ? [zoomOut, slider, zoomIn] : [zoomIn, slider, zoomOut]}
     </div>
   );
