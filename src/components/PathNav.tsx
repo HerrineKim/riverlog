@@ -25,7 +25,10 @@ export function PathTrail({ steps }: { steps: Step[] }) {
         {steps.map((step, i) => (
           <li key={step.href} className="flex items-center gap-1.5">
             {i > 0 && <span aria-hidden>/</span>}
-            <StepLink step={step} />
+            <StepLink
+              step={step}
+              className={`${LINK} pointer-coarse:min-w-11 ${i === 0 ? "pointer-coarse:-ml-3.5 pointer-coarse:pl-3.5" : "pointer-coarse:-ml-1.5 pointer-coarse:pl-1.5"} ${i === steps.length - 1 ? "pointer-coarse:-mr-3.5 pointer-coarse:pr-3.5" : "pointer-coarse:-mr-1.5 pointer-coarse:pr-1.5"}`}
+            />
           </li>
         ))}
       </ol>

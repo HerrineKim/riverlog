@@ -257,7 +257,7 @@ export function ZoomBar({ zoom, docked, onZoom, ref }: { zoom: number; docked: b
       onChange={(e) => onZoom(Number(e.target.value))}
       aria-label="확대·축소"
       aria-orientation={docked ? "horizontal" : "vertical"}
-      className={`cursor-grab accent-[var(--accent)] active:cursor-grabbing ${docked ? "h-6 w-32 sm:w-24" : "h-32 w-6 sm:h-40"}`}
+      className={`cursor-grab accent-[var(--accent)] active:cursor-grabbing ${docked ? "h-6 w-32 pointer-coarse:h-11 sm:w-24" : "h-32 w-6 pointer-coarse:w-11 sm:h-40"}`}
       style={docked ? undefined : { writingMode: "vertical-lr", direction: "rtl" }}
     />
   );

@@ -96,6 +96,7 @@ export default function DictionaryBrowser({ tree: outline }: { tree: LiteNode })
   const byDate = useMemo(() => sortByDate(matched, dateKey, newestFirst), [matched, dateKey, newestFirst]);
 
   const resultCount = matched.length;
+  const hasDraft = draft.trim() !== "" && draft.trim() !== query;
 
   return (
     <div>
@@ -134,9 +135,11 @@ export default function DictionaryBrowser({ tree: outline }: { tree: LiteNode })
             />
           </>
         )}
-        <span className="text-xs text-muted tabular-nums" aria-live="polite">
-          {isSearching && !loaded ? (failed ? "검색할 수 없음" : "검색 대기 중") : `${resultCount}개 항목`}
-          {draft.trim() && draft.trim() !== query && <span className="ml-1.5 text-accent">· Enter로 검색</span>}
+        <span className="min-w-18 text-xs text-muted tabular-nums" aria-live="polite">
+          <span className={hasDraft ? "max-sm:sr-only" : undefined}>
+            {isSearching && !loaded ? (failed ? "검색할 수 없음" : "검색 대기 중") : `${resultCount}개 항목`}
+          </span>
+          {hasDraft && <span className="text-accent"><span className="hidden sm:inline"> · </span>Enter로 검색</span>}
         </span>
       </div>
 
@@ -150,7 +153,7 @@ export default function DictionaryBrowser({ tree: outline }: { tree: LiteNode })
           }}>다시 불러오기</button>
         </p>
       ) : shouldLoadDetails && !loaded && (
-        <p role="status" className="mt-4 text-sm text-muted">노트 요약과 태그를 불러오는 중이에요.</p>
+        <p role="status" className="sr-only">노트 요약과 태그를 불러오는 중이에요.</p>
       )}
 
       {searchReady && resultCount === 0 && (
