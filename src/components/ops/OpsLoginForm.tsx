@@ -29,8 +29,10 @@ export function OpsLoginForm({ disabled = false }: { disabled?: boolean }) {
         setError("로그인 시도가 너무 많습니다. 잠시 후 다시 시도하세요.");
       } else if (res.status === 503) {
         setError("서버 인증 설정이 비어 있어 로그인을 닫아 두었습니다.");
-      } else {
+      } else if (res.status === 401) {
         setError("비밀번호가 맞지 않습니다.");
+      } else {
+        setError("로그인하지 못했습니다. 잠시 후 다시 시도하세요.");
       }
     } catch {
       setError("요청을 보내지 못했습니다.");

@@ -3,7 +3,7 @@ import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { makeFictionalStoreRecords } from "../../src/lib/ops/fixture";
 
-const widths = [320, 390, 768, 1440];
+const widths = [320, 360, 390, 640, 768, 1024, 1440];
 const STORE_DIR = path.join(process.cwd(), ".next", "ops-playwright-store");
 const TEST_PASSWORD = process.env.OPS_PASSWORD ?? "fictional-ops-test-pw-16";
 
@@ -25,7 +25,7 @@ test.describe.serial("/ops layout and auth boundaries", () => {
     await fs.writeFile(path.join(STORE_DIR, "macbook.json"), JSON.stringify(records.macbook));
     await fs.writeFile(path.join(STORE_DIR, "mac-mini.json"), JSON.stringify(records["mac-mini"]));
 
-    const response = await page.goto("/ops");
+    const response = await page.goto("/ops", { waitUntil: "networkidle" });
     expect(response?.status()).toBe(200);
     const headers = response?.headers() ?? {};
     expect(headers["cache-control"]).toContain("no-store");
@@ -49,8 +49,10 @@ test.describe.serial("/ops layout and auth boundaries", () => {
     expect(rscText).not.toContain("긴한글작업");
   });
 
-  test("login fits 320, 390, 768, 1440 viewports without horizontal overflow", async ({ page }) => {
-    await page.goto("/ops");
+  test("login fits 320, 360, 390, 640, 768, 1024, 1440 viewports without horizontal overflow", async ({
+    page,
+  }) => {
+    await page.goto("/ops", { waitUntil: "networkidle" });
     for (const width of widths) {
       await page.setViewportSize({ width, height: 844 });
       const { scrollWidth, clientWidth } = await page.evaluate(() => ({
@@ -67,7 +69,7 @@ test.describe.serial("/ops layout and auth boundaries", () => {
     await fs.rm(path.join(STORE_DIR, "macbook.json"), { force: true });
     await fs.rm(path.join(STORE_DIR, "mac-mini.json"), { force: true });
 
-    await page.goto("/ops");
+    await page.goto("/ops", { waitUntil: "networkidle" });
     await page.getByLabel("비밀번호").fill(TEST_PASSWORD);
     await page.getByRole("button", { name: "로그인" }).click();
     await expect(page.getByRole("heading", { name: "기기 자동화 · 설정 현황" })).toBeVisible();
@@ -81,14 +83,26 @@ test.describe.serial("/ops layout and auth boundaries", () => {
     expect(bodyText).toContain("일회성 작업과 꺼진 자동화 수를 확인할 수 없습니다");
   });
 
-  test("authenticated dashboard with fixture data fits 320, 390, 768, 1440 without overflow", async ({
+  test("authenticated dashboard with fixture data fits 320, 360, 390, 640, 768, 1024, 1440 without overflow", async ({
     page,
   }) => {
     const records = makeFictionalStoreRecords();
+    const snapshot = records.macbook.snapshot;
+    const old = new Date(Date.parse(snapshot.collectedAt) - 60000).toISOString();
+    snapshot.automations[5]!.nextRunAt = old;
+    const once = snapshot.automations.find((a) => a.kind === "once")!;
+    once.name = "completed-once";
+    once.nextRunAt = old;
+    once.lastRun = { startedAt: old, finishedAt: null, result: "success" };
+    snapshot.automations.find((a) => !a.enabled)!.lastRun = {
+      startedAt: old,
+      finishedAt: null,
+      result: "failed",
+    };
     await fs.writeFile(path.join(STORE_DIR, "macbook.json"), JSON.stringify(records.macbook));
     await fs.writeFile(path.join(STORE_DIR, "mac-mini.json"), JSON.stringify(records["mac-mini"]));
 
-    await page.goto("/ops");
+    await page.goto("/ops", { waitUntil: "networkidle" });
     await page.getByLabel("비밀번호").fill(TEST_PASSWORD);
     await page.getByRole("button", { name: "로그인" }).click();
     await expect(page.getByRole("heading", { name: "기기 자동화 · 설정 현황" })).toBeVisible();
@@ -97,9 +111,16 @@ test.describe.serial("/ops layout and auth boundaries", () => {
     await expect(page.locator("summary").filter({ hasText: "읽은 범위" })).toHaveCount(2);
     await expect(page.getByText("실패 1", { exact: true })).toHaveClass(/text-danger/);
     await expect(page.getByText("실패 0", { exact: true })).not.toHaveClass(/text-danger/);
+    await expect(page.locator("tbody")).toContainText("지남 · 수집 뒤 예정");
     await expect(page.locator("tbody")).toContainText("지남 · 실행 여부 불명");
+    await expect(page.locator("li").filter({ hasText: "completed-once" })).not.toContainText(
+      "실행 여부 불명",
+    );
+    await expect(page.locator("details").filter({ hasText: "꺼진 자동화" })).toContainText(
+      /실패.*KST/,
+    );
     await expect(page.locator("details").filter({ hasText: "일회성 작업" })).toContainText(
-      /마감 \d{2}\.\d{2} \d{2}:\d{2} 지남 · 실행 여부 불명/,
+      /마감 \d{2}\.\d{2} \d{2}:\d{2} 지남 · 수집 뒤 예정/,
     );
     const unknown = page.getByText("결과 불명", { exact: true }).locator("span");
     await expect(unknown).toHaveCSS("background-image", /repeating-linear-gradient/);
@@ -122,7 +143,7 @@ test.describe.serial("/ops layout and auth boundaries", () => {
         await expect(page.locator("strong").filter({ hasText: "Mac mini" })).toBeInViewport();
       }
       const cells = page.locator("[data-slot]:visible");
-      const count = width < 640 ? 8 : 24;
+      const count = width < 640 ? 6 : width < 1152 ? 12 : 24;
       await expect(cells).toHaveCount(count * 2);
       const ticks = page.locator("[data-tick]:visible");
       await expect(ticks).toHaveCount(10);
@@ -138,7 +159,7 @@ test.describe.serial("/ops layout and auth boundaries", () => {
         }),
       );
       for (const [index, box] of boxes.entries()) {
-        if (width < 640) expect(box.width).toBeGreaterThanOrEqual(36);
+        expect(box.width).toBeGreaterThanOrEqual(44);
         expect(box.height).toBeGreaterThanOrEqual(44);
         if (index % count) expect(box.left).toBeGreaterThanOrEqual(boxes[index - 1]!.right);
       }
@@ -173,7 +194,7 @@ test.describe.serial("/ops layout and auth boundaries", () => {
     ];
     await fs.mkdir(STORE_DIR, { recursive: true });
     await fs.writeFile(path.join(STORE_DIR, "macbook.json"), JSON.stringify(records.macbook));
-    await page.goto("/ops");
+    await page.goto("/ops", { waitUntil: "networkidle" });
     await page.getByLabel("비밀번호").fill(TEST_PASSWORD);
     await page.getByRole("button", { name: "로그인" }).click();
     const search = page.getByLabel("MacBook 설정 항목 검색");
@@ -184,4 +205,26 @@ test.describe.serial("/ops layout and auth boundaries", () => {
     await search.clear();
     await expect(rows).toHaveCount(4);
   });
+});
+
+test("distinguishes password errors and failed logout", async ({ page }) => {
+  await page.goto("/ops", { waitUntil: "networkidle" });
+  for (const status of [401, 403, 500]) {
+    await page.route("**/auth/login", (route) => route.fulfill({ status }), { times: 1 });
+    await page.getByLabel("비밀번호").fill(TEST_PASSWORD);
+    await page.getByRole("button", { name: "로그인" }).click();
+    await expect(
+      page.getByText(
+        status === 401
+          ? "비밀번호가 맞지 않습니다."
+          : "로그인하지 못했습니다. 잠시 후 다시 시도하세요.",
+      ),
+    ).toBeVisible();
+  }
+  await page.getByRole("button", { name: "로그인" }).click();
+  await page.route("**/auth/logout", (route) => route.fulfill({ status: 403 }));
+  await page.getByRole("button", { name: "로그아웃" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "로그아웃" })).toContainText(
+    "로그아웃하지 못했습니다",
+  );
 });

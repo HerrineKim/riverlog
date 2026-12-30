@@ -485,3 +485,34 @@ it("qualifies the summary when enabled results are missing", () => {
     ).failureSummary,
   ).toEqual({ kind: "partial-ok", unverifiedReasons: ["결과 미확인 2개"] });
 });
+
+it("preserves schedule boundaries and actual run times", () => {
+  const snapshot = makeHostSnapshot("macbook");
+  const [daily, freq] = snapshot.automations;
+  daily!.nextRunAt = "2026-12-30T08:15:00+09:00";
+  daily!.upcoming = [daily!.nextRunAt];
+  freq!.scheduleText = "평일 오전 5분 간격";
+  const now = Date.parse(snapshot.collectedAt) + 3600000;
+  const build = () =>
+    buildOpsDashboardModel(
+      { status: "ok", record: { snapshot, storedAt: snapshot.collectedAt } },
+      { status: "missing" },
+      now,
+    );
+  const lane = build().timeline.lanes.macbook;
+  expect(lane.frequent[0]).toMatchObject({
+    scheduleText: freq!.scheduleText,
+    firstRunKst: "12.30 06:50 KST",
+    lastRunKst: "12.30 07:55 KST",
+  });
+  expect(lane.unknownAfterPct).toBeCloseTo((100 * 11) / 24);
+  expect(lane.discreteSlots.flatMap((s) => s.events)).toContainEqual(
+    expect.objectContaining({ scheduleLabel: "수집 뒤 예정" }),
+  );
+  const row = () => build().regularAutomations.find((a) => a.id === daily!.id);
+  expect(row()?.scheduleLabel).toBe("수집 뒤 예정");
+  daily!.nextRunAt = "2026-12-30T07:59:00+09:00";
+  expect(row()?.scheduleLabel).toBe("실행 여부 불명");
+  daily!.nextRunAt = "2026-12-30T09:01:00+09:00";
+  expect(row()?.scheduleLabel).toBe("다음 실행");
+});

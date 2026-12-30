@@ -56,7 +56,7 @@ describe("handleIngest", () => {
       rawBody: JSON.stringify(makeSnapshot("macbook")),
       contentLengthHeader: null,
       store,
-      nowMs: 1_700_000_000_000,
+      nowMs: Date.parse(makeSnapshot().collectedAt),
     });
     expect(resMissing.status).toBe(401);
 
@@ -66,7 +66,7 @@ describe("handleIngest", () => {
       rawBody: JSON.stringify(makeSnapshot("macbook")),
       contentLengthHeader: null,
       store,
-      nowMs: 1_700_000_000_000,
+      nowMs: Date.parse(makeSnapshot().collectedAt),
     });
     expect(resWrong.status).toBe(401);
   });
@@ -80,7 +80,7 @@ describe("handleIngest", () => {
       rawBody: bigBody,
       contentLengthHeader: null,
       store,
-      nowMs: 1_700_000_000_000,
+      nowMs: Date.parse(makeSnapshot().collectedAt),
     });
     expect(res.status).toBe(413);
   });
@@ -93,7 +93,7 @@ describe("handleIngest", () => {
       rawBody: "{not-json",
       contentLengthHeader: null,
       store,
-      nowMs: 1_700_000_000_000,
+      nowMs: Date.parse(makeSnapshot().collectedAt),
     });
     expect(badJson.status).toBe(400);
 
@@ -103,7 +103,7 @@ describe("handleIngest", () => {
       rawBody: JSON.stringify(withExtra),
       contentLengthHeader: null,
       store,
-      nowMs: 1_700_000_000_000,
+      nowMs: Date.parse(makeSnapshot().collectedAt),
     });
     expect(extraRes.status).toBe(400);
     if (extraRes.status !== 204) {
@@ -119,7 +119,7 @@ describe("handleIngest", () => {
       rawBody: JSON.stringify(makeSnapshot("mac-mini")),
       contentLengthHeader: null,
       store,
-      nowMs: 1_700_000_000_000,
+      nowMs: Date.parse(makeSnapshot().collectedAt),
     });
     expect(res.status).toBe(403);
   });
@@ -127,7 +127,7 @@ describe("handleIngest", () => {
   it("enforces 20-minute per-host rate limit and returns 204 on success", async () => {
     setupTokens();
     const store = createMemoryOpsStore();
-    const t0 = 1_700_000_000_000;
+    const t0 = Date.parse(makeSnapshot().collectedAt);
 
     const first = await handleIngest({
       authHeader: `Bearer ${MACBOOK_TOKEN}`,
@@ -188,7 +188,7 @@ describe("handleIngest", () => {
       rawBody: JSON.stringify(makeSnapshot("macbook")),
       contentLengthHeader: null,
       store: brokenStore,
-      nowMs: 1_700_000_000_000,
+      nowMs: Date.parse(makeSnapshot().collectedAt),
     });
     expect(res.status).toBe(500);
   });
@@ -305,3 +305,31 @@ it.each(["", "{", "null", "{}", '{"storedAt":"bad","snapshot":{}}'])(
     }
   },
 );
+
+it.each([600000, 600001])("bounds clock skew at %i ms", async (skew) => {
+  setupTokens();
+  const snapshot = makeSnapshot();
+  const result = await handleIngest({
+    authHeader: `Bearer ${MACBOOK_TOKEN}`,
+    rawBody: JSON.stringify(snapshot),
+    contentLengthHeader: null,
+    store: createMemoryOpsStore(),
+    nowMs: Date.parse(snapshot.collectedAt) - skew,
+  });
+  expect(result.status).toBe(skew === 600000 ? 204 : 400);
+});
+
+it("never overwrites after a read error", async () => {
+  setupTokens();
+  const snapshot = makeSnapshot();
+  const writeHost = vi.fn();
+  const result = await handleIngest({
+    authHeader: `Bearer ${MACBOOK_TOKEN}`,
+    rawBody: JSON.stringify(snapshot),
+    contentLengthHeader: null,
+    store: { readHost: async () => ({ status: "error", message: "unavailable" }), writeHost },
+    nowMs: Date.parse(snapshot.collectedAt),
+  });
+  expect(result.status).toBe(500);
+  expect(writeHost).not.toHaveBeenCalled();
+});

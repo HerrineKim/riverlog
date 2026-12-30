@@ -9,9 +9,9 @@ type StatusFilter =
   "skipped" | "all" | "failed" | "attention" | "no-record" | "running" | "success";
 
 function scheduledTime(row: AutomationTableRow, compact = false) {
-  if (row.elapsedKst) return `${row.elapsedKst.slice(0, 11)} 지남 · 실행 여부 불명`;
+  if (row.elapsedKst) return `${row.elapsedKst.slice(0, 11)} 지남 · ${row.scheduleLabel}`;
   if (!row.nextRunKst) return "미정";
-  return compact ? `다음 ${row.nextRunKst.slice(0, 11)}` : row.nextRunKst;
+  return compact ? `다음 실행 ${row.nextRunKst.slice(0, 11)}` : row.nextRunKst;
 }
 
 export function OpsFilterTable({ rows, partial }: { rows: AutomationTableRow[]; partial: boolean }) {

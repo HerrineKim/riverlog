@@ -32,6 +32,7 @@ export type AutomationTableRow = {
   subsequentResult: RunResult | null;
   latestSkipped: boolean;
   lastRunKst: string | null;
+  scheduleLabel: string;
   elapsedKst: string | null;
   nextRunKst: string | null;
   nextRunAtMs: number | null;
@@ -40,16 +41,17 @@ export type AutomationTableRow = {
 export type FrequentJob = {
   id: string;
   name: string;
-  minutes: number;
+  scheduleText: string | null;
   results: RunResult[];
   lastRunKst: string | null;
-  spanMinutes: number;
+  firstRunKst: string | null;
 };
 
 export type TimelineEvent = {
   kind: "run" | "upcoming";
   automationId: string;
   automationName: string;
+  scheduleLabel: string | null;
   source: SourceId;
   result: RunResult | null;
   atKst: string;
@@ -189,8 +191,11 @@ function history(a: Automation) {
 }
 
 function effectiveRun(runs: Automation["recentRuns"]) {
-  return runs.find((r) => r.result === "success" || r.result === "failed")
-    ?? runs.find((r) => r.result !== "skipped") ?? runs[0];
+  return (
+    runs.find((r) => r.result === "success" || r.result === "failed") ??
+    runs.find((r) => r.result !== "skipped") ??
+    runs[0]
+  );
 }
 
 export function effectiveResult(a: Automation) {
@@ -230,6 +235,11 @@ function timeToPct(ms: number, windowStartMs: number, spanMs: number): number {
   return Math.min(100, Math.max(0, ((ms - windowStartMs) / spanMs) * 100));
 }
 
+function scheduleLabel(ms: number, collectedMs: number, nowMs: number) {
+  if (ms < collectedMs) return "실행 여부 불명";
+  return ms < nowMs ? "수집 뒤 예정" : "다음 실행";
+}
+
 function buildHostLane(
   host: HostId,
   hostView: HostView,
@@ -240,7 +250,7 @@ function buildHostLane(
 ): HostTimelineLane {
   const collectedMs = collectedAtIso ? Date.parse(collectedAtIso) : Number.NaN;
   const unknownAfterPct =
-    hostView.status === "ok" && hostView.isStale && Number.isFinite(collectedMs)
+    hostView.status === "ok" && collectedMs < nowMs
       ? timeToPct(collectedMs, windowStartMs, DAY_MS)
       : null;
 
@@ -264,14 +274,10 @@ function buildHostLane(
       frequent.push({
         id: a.id,
         name: a.name,
-        minutes: a.everyMinutes,
+        scheduleText: a.scheduleText,
         results: recent.map((r) => r.result).reverse(),
         lastRunKst: newest ? formatKstDateTime(newest.startedAt) : null,
-        spanMinutes:
-          newest && oldest
-            ? Math.round((Date.parse(newest.startedAt) - Date.parse(oldest.startedAt)) / 60000) +
-              a.everyMinutes
-            : 0,
+        firstRunKst: oldest ? formatKstDateTime(oldest.startedAt) : null,
       });
       continue;
     }
@@ -280,7 +286,6 @@ function buildHostLane(
       const slot = discreteSlots[Math.floor((ms - windowStartMs) / HOUR_MS)];
       if (!slot) return;
       if (result === null) {
-        if (ms <= nowMs) return;
         slot.hasUpcoming = true;
         upcomingCount++;
       } else discreteRunCount++;
@@ -288,6 +293,7 @@ function buildHostLane(
         kind: result === null ? "upcoming" : "run",
         automationId: a.id,
         automationName: a.name,
+        scheduleLabel: result === null ? scheduleLabel(ms, collectedMs, nowMs) : null,
         source: a.source,
         result,
         atKst: formatKstDateTime(ms),
@@ -349,7 +355,9 @@ function buildHostView(host: HostId, readResult: ReadHostResult, nowMs: number):
 
   const snap = readResult.record.snapshot;
   const collectedMs = Date.parse(snap.collectedAt);
-  const isStale = Number.isFinite(collectedMs) ? nowMs - collectedMs > STALE_THRESHOLD_MS : true;
+  const isStale = Number.isFinite(collectedMs)
+    ? nowMs - Math.min(collectedMs, Date.parse(readResult.record.storedAt)) > STALE_THRESHOLD_MS
+    : true;
   const unreadSources = snap.sources.filter((s) => !s.ok).map((s) => s.id);
   const failedCount = snap.automations.filter(
     (a) => a.enabled && effectiveResult(a) === "failed",
@@ -370,7 +378,12 @@ function buildHostView(host: HostId, readResult: ReadHostResult, nowMs: number):
   };
 }
 
-function toAutomationRow(host: HostId, a: Automation, nowMs: number): AutomationTableRow {
+function toAutomationRow(
+  host: HostId,
+  a: Automation,
+  collectedAt: string,
+  nowMs: number,
+): AutomationTableRow {
   const runs = history(a);
   const run = effectiveRun(runs);
   const lastRunIso = run?.startedAt;
@@ -384,9 +397,17 @@ function toAutomationRow(host: HostId, a: Automation, nowMs: number): Automation
     kind: a.kind,
     scheduleText: a.scheduleText,
     effectiveResult: run?.result ?? null,
-    subsequentResult: runs.find(r => r !== run && r.result !== "skipped" && run && Date.parse(r.startedAt) > Date.parse(run.startedAt))?.result ?? null,
+    subsequentResult:
+      runs.find(
+        (r) =>
+          r !== run &&
+          r.result !== "skipped" &&
+          run &&
+          Date.parse(r.startedAt) > Date.parse(run.startedAt),
+      )?.result ?? null,
     latestSkipped: runs[0]?.result === "skipped" && run !== runs[0],
     lastRunKst: lastRunIso ? formatKstDateTime(lastRunIso) : null,
+    scheduleLabel: scheduleLabel(nextMs, Date.parse(collectedAt), nowMs),
     elapsedKst: nextMs < nowMs ? formatKstDateTime(nextMs) : null,
     nextRunKst: nextMs >= nowMs ? formatKstDateTime(nextMs) : null,
     nextRunAtMs: nextMs >= nowMs ? nextMs : null,
@@ -418,12 +439,14 @@ export function buildOpsDashboardModel(
   const allRows: AutomationTableRow[] = [];
   if (macbookResult.status === "ok") {
     for (const a of macbookResult.record.snapshot.automations) {
-      allRows.push(toAutomationRow("macbook", a, nowMs));
+      allRows.push(toAutomationRow("macbook", a, macbookResult.record.snapshot.collectedAt, nowMs));
     }
   }
   if (macMiniResult.status === "ok") {
     for (const a of macMiniResult.record.snapshot.automations) {
-      allRows.push(toAutomationRow("mac-mini", a, nowMs));
+      allRows.push(
+        toAutomationRow("mac-mini", a, macMiniResult.record.snapshot.collectedAt, nowMs),
+      );
     }
   }
 
@@ -499,7 +522,9 @@ export function buildOpsDashboardModel(
   }
 
   const unchecked = [...regularAutomations, ...onceAutomations].filter(
-    row => row.subsequentResult || (row.effectiveResult !== "success" && row.effectiveResult !== "failed"),
+    (row) =>
+      row.subsequentResult ||
+      (row.effectiveResult !== "success" && row.effectiveResult !== "failed"),
   ).length;
   if (unchecked) unverifiedReasons.push(`결과 미확인 ${unchecked}개`);
 

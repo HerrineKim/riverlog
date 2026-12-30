@@ -55,6 +55,10 @@ export async function handleIngest({
     return { status: 403, error: "Host mismatch" };
   }
 
+  if (Date.parse(validated.data.collectedAt) > nowMs + 10 * 60_000) {
+    return { status: 400, error: "Invalid collectedAt" };
+  }
+
   const existing = await store.readHost(tokenHost);
   if (existing.status === "error") {
     return { status: 500, error: "Storage error" };

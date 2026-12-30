@@ -23,7 +23,9 @@ function Failures({ items }: { items: OpsDashboardModel["failedAutomations"] }) 
           </div>
           <span className="shrink-0 text-xs text-muted tabular-nums">
             {item.lastRunKst?.slice(0, 11)}
-            {item.subsequentResult && <span className="block">이후 {resultMeta(item.subsequentResult).label}</span>}
+            {item.subsequentResult && (
+              <span className="block">이후 {resultMeta(item.subsequentResult).label}</span>
+            )}
             {item.latestSkipped && <small className="block">이후 건너뜀</small>}
           </span>
         </li>
@@ -70,7 +72,9 @@ export function OpsDashboard({ model }: { model: OpsDashboardModel }) {
             <div className="space-y-2.5">
               <div className="flex items-center gap-2 text-sm font-semibold text-danger">
                 <span aria-hidden>✕</span>
-                <span>{partial && "읽은 범위에서 "}실패한 자동화 {model.failedAutomations.length}건</span>
+                <span>
+                  {partial && "읽은 범위에서 "}실패한 자동화 {model.failedAutomations.length}건
+                </span>
               </div>
               <Failures items={model.failedAutomations.slice(0, 5)} />
               {model.failedAutomations.length > 5 && (
@@ -168,7 +172,9 @@ export function OpsDashboard({ model }: { model: OpsDashboardModel }) {
                 </span>
               </summary>
               {model.onceAutomations.length === 0 ? (
-                <p className="pb-3 text-xs text-muted">{partial && "읽은 범위에 "}일회성 작업이 없습니다.</p>
+                <p className="pb-3 text-xs text-muted">
+                  {partial && "읽은 범위에 "}일회성 작업이 없습니다.
+                </p>
               ) : (
                 <ul className="divide-y divide-line border-t border-line text-sm">
                   {model.onceAutomations.map((row) => {
@@ -193,7 +199,7 @@ export function OpsDashboard({ model }: { model: OpsDashboardModel }) {
                           <StatusBadge result={row.effectiveResult} />
                           <span className="font-mono text-xs text-muted tabular-nums">
                             {row.elapsedKst
-                              ? `마감 ${row.elapsedKst.slice(0, 11)} 지남 · 실행 여부 불명`
+                              ? `마감 ${row.elapsedKst.slice(0, 11)} 지남${row.lastRunKst ? "" : " · " + row.scheduleLabel}`
                               : deadlineText}
                           </span>
                         </div>
@@ -213,7 +219,9 @@ export function OpsDashboard({ model }: { model: OpsDashboardModel }) {
                 </span>
               </summary>
               {model.disabledAutomations.length === 0 ? (
-                <p className="pb-3 text-xs text-muted">{partial && "읽은 범위에 "}꺼진 자동화가 없습니다.</p>
+                <p className="pb-3 text-xs text-muted">
+                  {partial && "읽은 범위에 "}꺼진 자동화가 없습니다.
+                </p>
               ) : (
                 <ul className="divide-y divide-line border-t border-line text-sm">
                   {model.disabledAutomations.map((row) => (
@@ -227,6 +235,10 @@ export function OpsDashboard({ model }: { model: OpsDashboardModel }) {
                           {row.host === "macbook" ? "MacBook" : "Mac mini"} ·{" "}
                           {sourceLabel(row.source)} · {row.scheduleText ?? kindLabel(row.kind)}
                         </div>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <StatusBadge result={row.effectiveResult} />
+                        {row.lastRunKst}
                       </div>
                       <span className="rounded-full border border-line bg-bg-sunken px-2.5 py-0.5 text-xs text-muted">
                         꺼짐

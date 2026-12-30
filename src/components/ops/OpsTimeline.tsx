@@ -57,7 +57,15 @@ function Chart({ timeline, step }: { timeline: Timeline; step: number }) {
   const [focus, setFocus] = useState<Record<string, number>>({});
   const [selected, select] = useState("");
   return (
-    <div className={step === 3 ? "-mx-1 sm:hidden" : "hidden sm:block"}>
+    <div
+      className={
+        step === 4
+          ? "-mx-1 sm:hidden"
+          : step === 2
+            ? "hidden sm:max-[72rem]:block"
+            : "hidden min-[72rem]:block"
+      }
+    >
       {lanes.map((lane) => {
         const current = lane.slots.find((slot) => selected === lane.host + slot.label);
         return (
@@ -69,8 +77,8 @@ function Chart({ timeline, step }: { timeline: Timeline; step: number }) {
                   ? "못 읽음"
                   : `지난 실행 ${lane.discreteRunCount}건 · 예정 ${lane.upcomingCount}건`}
               </span>
-              {lane.isStale && (
-                <span className="text-xs text-danger">{lane.collectedAtKst} 이후 아직 모름</span>
+              {lane.unknownAfterPct !== null && (
+                <span className="text-xs text-muted">{lane.collectedAtKst} 이후 아직 모름</span>
               )}
             </h3>
             {lane.hostStatus === "ok" && (
@@ -148,7 +156,7 @@ function Chart({ timeline, step }: { timeline: Timeline; step: number }) {
                       <div key={i} className="mt-1 flex gap-2">
                         <span className="min-w-0 flex-1 break-all">{event.automationName}</span>
                         <span className={event.result === "failed" ? "text-danger" : ""}>
-                          {event.result ? resultMeta(event.result).label : "예정"}
+                          {event.result ? resultMeta(event.result).label : event.scheduleLabel}
                         </span>
                         <span>{event.atKst.slice(6, 11)}</span>
                       </div>
@@ -190,11 +198,13 @@ export function OpsTimeline(timeline: Timeline & { partial: boolean }) {
       </div>
       {jobs.length > 0 && (
         <p className="mt-1 text-xs text-muted">
-          {timeline.partial && "읽은 범위에서 "}자주 도는 작업 {jobs.length}개는 아래에 따로 표시합니다.
+          {timeline.partial && "읽은 범위에서 "}자주 도는 작업 {jobs.length}개는 아래에 따로
+          표시합니다.
         </p>
       )}
       <Chart timeline={timeline} step={1} />
-      <Chart timeline={timeline} step={3} />
+      <Chart timeline={timeline} step={2} />
+      <Chart timeline={timeline} step={4} />
       {jobs.length > 0 && (
         <div className="mt-5">
           <h3 className="text-sm font-semibold">
@@ -210,7 +220,7 @@ export function OpsTimeline(timeline: Timeline & { partial: boolean }) {
                 <span className="break-all text-fg">
                   {j.name} · {j.host}
                 </span>
-                <span>{j.minutes}분마다</span>
+                <span>{j.scheduleText ?? "일정 미정"}</span>
                 <span
                   className="flex gap-0.5"
                   role="img"
@@ -226,7 +236,11 @@ export function OpsTimeline(timeline: Timeline & { partial: boolean }) {
                     </span>
                   ))}
                 </span>
-                <span>{j.spanMinutes ? `최근 ${j.spanMinutes}분` : ""}</span>
+                <span>
+                  {j.firstRunKst && j.results.length > 1
+                    ? `첫 기록 ${j.firstRunKst.slice(0, 11)}`
+                    : ""}
+                </span>
                 <span className="max-md:col-span-2">
                   {j.lastRunKst ? `마지막 ${j.lastRunKst.slice(0, 11)}` : "기록 없음"}
                 </span>
