@@ -3,8 +3,8 @@ title: "데이터 해자의 조건"
 concept: "Data Moat"
 summary: "데이터를 많이 모은다고 해자가 되지는 않는다. 대부분의 「데이터 네트워크 효과」는 규모 효과이고, 데이터는 쌓일수록 한계 가치가 줄고 획득 비용은 오르며 빠르게 낡는다. 해자가 되는 것은 경쟁자가 얻을 수 없는 원천, 사용자의 수락·거절·수정과 실제 결과가 제품으로 되돌아오는 피드백 루프, 고객의 업무 흐름 안에서만 생기는 데이터다. 모델은 반나절이면 바꾸지만 그 루프는 복제되지 않는다."
 tags: ["ai", "product", "startup", "business", "machine-learning"]
-source: other
-date: "2026-11-25"
+source: mixed
+date: "2026-12-29"
 sources: ["https://a16z.com/the-empty-promise-of-data-moats/", "https://www.nfx.com/post/ai-wrapper-dead-verticalization-startups", "https://news.hada.io/topic?id=27800", "https://www.vccafe.com/the-task-economy-why-ais-next-big-market-may-be-human-work-not-tokens/"]
 ---
 
@@ -15,6 +15,8 @@ sources: ["https://a16z.com/the-empty-promise-of-data-moats/", "https://www.nfx.
 **해자(moat)**는 경쟁자가 같은 제품을 만들어도 고객을 빼앗기 어렵게 하는 지속적인 우위다. 전통적인 해자는 네트워크 효과, 전환 비용, 규모의 경제, 브랜드, 규제·독점 자원이다([[strategy-frameworks|경영 전략 프레임]]의 「진입 장벽」).
 
 AI 제품에서는 **모델이 해자가 아니다.** 새 모델이 나오면 많은 팀이 설정 파일의 모델 이름 한 줄을 바꾸고 반나절 만에 배포한다. 누구나 같은 모델을 같은 날 쓰므로, 어떤 모델을 먼저 붙였다는 사실은 오래 남는 자산이 아니다. 그래서 남은 후보로 데이터가 꼽히지만, 데이터도 대부분은 해자가 되지 못한다.
+
+개발 도구의 해자를 평가할 때는 경쟁사가 같은 기능을 구현한 뒤에도 고객이 옮겨야 할 자산을 따져 본다. 예를 들어 기존 라이브러리를 대체하고 하드웨어별로 코드를 다시 최적화해야 한다면 그 작업량이 생태계를 바꾸는 비용에 포함된다.
 
 ## 데이터가 대개 해자가 되지 않는 이유
 

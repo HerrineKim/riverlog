@@ -4,12 +4,13 @@ concept: "Multi Agent"
 summary: "여러 AI 에이전트가 조사·작성·검토·실행 역할을 나눠 일하는 방식. 목표 설정 → 분업 → 병렬 수행 → 통합 → 검토로 돌아가며, 에이전트 수보다 역할 설계와 연결(공유 컨텍스트·가드레일)이 품질을 좌우한다. 코드 리뷰에서는 분석과 검증을 나누고, 파일은 호출 전에 넣어 누적 입력을 줄인다. 오케스트레이터-워커 구조의 효과(단일 에이전트 대비 90.2%)와 비용(토큰 약 15배), 실패 유형 세 범주, 테스트·이슈·수정 팀으로 나눈 대규모 사례도 다룬다."
 tags: ["ai", "llm", "agent", "architecture"]
 source: mixed
-date: "2026-12-02"
-sources: ["https://riverkim.kr/331", "https://learn.microsoft.com/en-us/agent-framework/overview/", "https://code.claude.com/docs/en/sub-agents", "https://bytebytego.com/guides/what-is-an-ai-agent", "https://www.anthropic.com/engineering/multi-agent-research-system", "https://arxiv.org/abs/2503.13657", "https://www.aboutamazon.com/news/aws/how-autonomous-ai-agents-built-aws-emulator", "https://tech.kakaopay.com/post/multi-agent-ai-code-reviewer-jorgit/"]
+date: "2026-12-30"
+sources: ["https://riverkim.kr/331", "https://learn.microsoft.com/en-us/agent-framework/overview/", "https://code.claude.com/docs/en/sub-agents", "https://bytebytego.com/guides/what-is-an-ai-agent", "https://www.anthropic.com/engineering/multi-agent-research-system", "https://arxiv.org/abs/2503.13657", "https://www.aboutamazon.com/news/aws/how-autonomous-ai-agents-built-aws-emulator", "https://tech.kakaopay.com/post/multi-agent-ai-code-reviewer-jorgit/", "https://news.hada.io/topic?id=39396", "https://medium.com/google-cloud/5-agent-orchestration-patterns-backed-by-research-54be9f79171d", "https://yozm.wishket.com/magazine/detail/4124/"]
 ---
 
 > riverkim.kr에 쓴 카드뉴스(2026.07)를 다시 정리한 노트다. 코드 리뷰에서 분석과 검증을 나누고 파일을 호출 전에 넣는 구성은 「hyunjun의 bookmarks」에서 고른 카카오페이 기술블로그의 「[Agentic AI, 멀티 에이전트로 신뢰와 비용 효율을 설계하다](https://tech.kakaopay.com/post/multi-agent-ai-code-reviewer-jorgit/)」(2026-11-26)로 보강했다.
 > 에이전트 하나의 정의와 특성은 ByteByteGo의 System Design 101 가이드 「[What is an AI Agent?](https://bytebytego.com/guides/what-is-an-ai-agent)」를 바탕으로 보강했다.
+> 결과 비교와 역할 분담은 [GeekNews 소개글](https://news.hada.io/topic?id=39396)과 [YK가 Google Cloud - Community에 쓴 원문](https://medium.com/google-cloud/5-agent-orchestration-patterns-backed-by-research-54be9f79171d), 기억 공유는 [요즘IT의 MCP 관제 사례](https://yozm.wishket.com/magazine/detail/4124/)를 참고했다.
 
 ## AI 에이전트란
 
@@ -100,6 +101,17 @@ Anthropic의 리서치 기능이 이 구조다. 「[How we built our multi-agent
 | 안 맞는 일 | 모든 에이전트가 같은 맥락을 공유해야 하거나 에이전트 사이 의존성이 많은 일. 코딩 작업 대부분은 리서치보다 병렬화할 수 있는 부분이 적다 |
 
 **토큰을 15배 쓰고도 남을 만큼 가치가 큰 작업**에만 경제성이 맞는다.
+
+### 독립 실행과 결과 선택
+
+다음은 후보 평가와 역할 분담을 코드 작성과 검토에 적용한 예다.
+
+| 목적 | 작업을 나누는 방법 | 결과를 합치는 방법 |
+| --- | --- | --- |
+| 구현안 비교 | 같은 요구사항을 주고 후보를 독립적으로 만든다 | 같은 테스트로 후보를 거른다. 정성 평가가 필요하면 모델 이름을 가리고 같은 기준으로 심사한다 |
+| 검토 범위 확대 | 한 검토자는 권한 검사를, 다른 검토자는 동시 요청에 따른 오류를 살핀다 | 지적마다 재현 조건을 확인하고 원인이 같은 항목을 합친다 |
+
+요즘IT 사례에서 총괄 매니저는 팀 전체에 적용할 규칙을 관리하고, 프로젝트 매니저는 이슈별 작업을 맡는다. 기기별 매니저는 각 기기의 자원과 보안을 점검한다. 여러 기기의 에이전트는 MCP로 연결한 공용 저장소에 작업 상태와 사용자가 내린 결정을 기록한다. 다음 에이전트는 이 기록을 읽고 작업을 이어 간다.
 
 ### 왜 실패하나
 

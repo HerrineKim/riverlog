@@ -3,8 +3,8 @@ title: "시스템 설계의 품질 속성과 트레이드오프"
 concept: "System Design Fundamentals"
 summary: "확장성·가용성·신뢰성·성능이라는 네 가지 품질 속성의 뜻과 달성 수단, 설계에서 늘 부딪치는 다섯 가지 트레이드오프, 시스템 설계를 이루는 빌딩 블록, 목표·범위·규모에서 상위 설계·병목까지의 설계 진행 순서와 지연 시간 숫자로 하는 어림셈, 요구 사항에서 이전 계획까지 설계 논의의 체크리스트, 그리고 CAP·BASE·KISS 같은 약어를 한 곳에 정리했다."
 tags: ["backend", "architecture", "scalability", "software-engineering", "design"]
-source: other
-date: "2026-11-15"
+source: mixed
+date: "2026-12-29"
 sources: ["https://bytebytego.com/guides/who-are-the-fantastic-four-of-system-design", "https://bytebytego.com/guides/system-design-cheat-sheet", "https://bytebytego.com/guides/a-cheat-sheet-for-system-designs", "https://bytebytego.com/guides/system-design-blueprint-the-ultimate-guide", "https://bytebytego.com/guides/top-5-trade-offs-in-system-designs", "https://bytebytego.com/guides/must-know-system-design-building-blocks", "https://bytebytego.com/guides/cap-base-solid-kiss-what-do-these-acronyms-mean", "https://learn.microsoft.com/en-us/azure/well-architected/", "https://learn.microsoft.com/en-us/azure/architecture/guide/design-principles/", "https://github.com/fru1tworld/cs-basic/blob/main/interview/cs/etc.md", "https://docs.aws.amazon.com/wellarchitected/latest/framework/the-pillars-of-the-framework.html", "https://docs.cloud.google.com/architecture/framework", "https://github.com/checkcheckzz/system-design-interview", "https://blog.pramp.com/system-design-interview-process-e91aae2dbe83", "https://blog.pramp.com/how-to-succeed-in-a-system-design-interview-27b35de0df26", "http://www.palantir.com/2011/10/how-to-rock-a-systems-design-interview/", "http://www.hiredintech.com/system-design/the-system-design-process/", "https://aosabook.org/en/v2/distsys.html", "http://everythingisdata.wordpress.com/2009/10/17/numbers-everyone-should-know/", "http://www.slideshare.net/jboner/scalability-availability-stability-patterns", "https://github.com/donnemartin/system-design-primer"]
 ---
 
@@ -162,6 +162,17 @@ SQL·NoSQL, 배치·스트림, 동기·비동기처럼 기술 선택에서 반�
 - 지금 하드웨어는 메모리 순차 읽기·네트워크가 2009년 무렵의 고전적인 수치보다 몇 배 빠르고, SSD의 무작위 읽기는 수십~100µs 수준이라 HDD 탐색보다 두 자릿수 빠르다. 그래도 **메모리 < 같은 DC 왕복 < 디스크 < 대륙 간 왕복**의 순서와 무작위 I/O가 순차 I/O보다 훨씬 비싸다는 결론은 그대로다.
 - OS 수준 비용도 같은 방식으로 어림한다. 시스템 콜은 수십~수백 ns, 컨텍스트 전환은 캐시 오염까지 치면 수 µs~수십 µs, `fork()`는 수십~수백 µs다.
 - 프론트엔드 쪽 수치(네트워크 왕복, 파싱, 프레임 예산)는 [[frontend-latency-numbers|프론트엔드 개발자가 알아야 할 지연 시간 숫자]]에 있다.
+
+### 설계 예시로 보는 걸음 수 보상 서비스
+
+하루에 목표 걸음 수를 채우면 한 번만 보상을 지급한다고 가정한다. **걸음 수 동기화 횟수와 보상 지급 건수는 따로 추정한다.** 한 사용자가 하루에도 여러 번 동기화할 수 있기 때문이다.
+
+| 단계 | 확인할 내용 |
+| --- | --- |
+| 수요 추정 | 하루 활성 사용자 수에 사용자당 하루 평균 동기화 횟수를 곱한다. 초당 평균 요청 수는 이 값을 86,400으로 나눈 값이다 |
+| 클라이언트와 API 연동 | 같은 날의 누적 걸음 수를 두 번 전송해도 서버가 두 값을 더하지 않는지 확인한다 |
+| 배포와 부하 시험 | CI/CD로 시험 환경에 배포한다. 동기화 요청이 몰릴 때 API 지연 시간과 DB 연결 수를 함께 관찰한다 |
+| 장애 복구 | 보상 기록을 저장한 직후 응답이 끊기는 상황을 재현한다. 재시도 뒤에도 해당 사용자의 당일 지급 기록이 한 건인지 확인한다 |
 
 ## 설계 논의 체크리스트
 
