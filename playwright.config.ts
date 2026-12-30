@@ -15,8 +15,7 @@ export default defineConfig({
     env: {
       OPS_PASSWORD: process.env.OPS_PASSWORD ?? "fictional-ops-test-pw-16",
       OPS_SESSION_SECRET: process.env.OPS_SESSION_SECRET ?? "fictional-ops-session-secret-32chars",
-      OPS_LOCAL_STORE_DIR:
-        process.env.OPS_LOCAL_STORE_DIR ?? path.join(process.cwd(), ".tmp", "ops-playwright-store"),
+      OPS_LOCAL_STORE_DIR: path.join(process.cwd(), ".next", "ops-playwright-store"),
     },
   },
 });

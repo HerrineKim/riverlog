@@ -53,7 +53,7 @@ export function OpsSettingsGroups({
   const syncMeta = settings.lastSync ? syncResultMeta(settings.lastSync.result) : null;
 
   return (
-    <div className="space-y-3 rounded-2xl border border-line bg-bg-elev p-4">
+    <div className="space-y-2 border-t border-line py-2">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="text-base font-semibold text-fg-strong">{hostLabel}</h3>
         <span className="font-mono text-xs text-muted">
@@ -61,7 +61,7 @@ export function OpsSettingsGroups({
         </span>
       </div>
 
-      <dl className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-1 text-xs sm:grid-cols-4">
         <div className="rounded-lg bg-bg-sunken px-2.5 py-2">
           <dt className="text-muted">뒤처짐</dt>
           <dd className="mt-0.5 font-mono text-fg-strong tabular-nums">
@@ -141,7 +141,7 @@ export function OpsSettingsGroups({
         />
       </div>
 
-      <div className="space-y-2">
+      <div className="grid grid-cols-2 gap-x-4">
         {filteredGroups.map((group) => {
           const exclusiveSet =
             group.id === "skills"
@@ -155,19 +155,21 @@ export function OpsSettingsGroups({
             <details
               key={group.id}
               open={q.length > 0 && group.filteredItems.length > 0}
-              className="rounded-xl border border-line bg-bg px-3 py-2"
+              className="min-w-0 border-b border-line open:col-span-2"
             >
               <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-medium text-fg-strong">
                 <span>
                   {GROUP_LABELS[group.id]}
                   {exclusiveCount > 0 ? (
-                    <span className="ml-2 text-xs font-normal text-accent">
+                    <span className="block text-xs font-normal text-accent">
                       이 기기에만 {exclusiveCount}개
                     </span>
                   ) : null}
                 </span>
                 <span className="font-mono text-xs text-muted tabular-nums">
-                  {q ? `${group.filteredItems.length} / ${group.items.length}개` : `${group.items.length}개`}
+                  {q
+                    ? `${group.filteredItems.length} / ${group.items.length}개`
+                    : `${group.items.length}개`}
                 </span>
               </summary>
               {group.filteredItems.length === 0 ? (

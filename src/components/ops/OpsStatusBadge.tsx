@@ -44,7 +44,7 @@ export function resultMeta(result: RunResult | null): {
       };
     case null:
       return {
-        symbol: "—",
+        symbol: "",
         label: "기록 없음",
         className: "border-line bg-bg-sunken text-muted",
       };

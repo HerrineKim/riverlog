@@ -1,353 +1,240 @@
 "use client";
-
 import { useState } from "react";
-import type { HostId, RunResult } from "@/lib/ops/contract";
-import type {
-  DiscreteTimelineSlot,
-  HighFreqBucket,
-  HostTimelineLane,
-  TimelineTick,
-} from "@/lib/ops/view-model";
-import { resultMeta, sourceLabel, StatusBadge } from "./OpsStatusBadge";
+import type { RunResult } from "@/lib/ops/contract";
+import type { OpsDashboardModel, TimelineEvent } from "@/lib/ops/view-model";
+import { resultMeta } from "./OpsStatusBadge";
 
-type SelectedDetail =
-  | { kind: "slot"; host: HostId; hostLabel: string; slot: DiscreteTimelineSlot }
-  | { kind: "bucket"; host: HostId; hostLabel: string; bucket: HighFreqBucket };
+type Timeline = OpsDashboardModel["timeline"];
+const fills: Record<RunResult, string> = {
+  failed: "bg-danger",
+  running: "bg-fg-strong",
+  success: "bg-accent",
+  started: "bg-muted",
+  unknown: "bg-fg",
+  skipped: "bg-control/80",
+};
+const order: RunResult[] = ["failed", "running", "started", "unknown", "success", "skipped"];
 
-function bucketStyle(bucket: HighFreqBucket): string {
-  if (bucket.outOfRange) return "border-dashed border-line/70 bg-bg text-muted/60";
-  if (bucket.isFuture && bucket.upcomingCount > 0 && bucket.totalRuns === 0) {
-    return "border-dashed border-accent/60 bg-bg text-accent";
-  }
-  if (bucket.totalRuns === 0) return "border-line bg-bg-sunken/50 text-muted";
-  if (bucket.failedCount > 0) return "border-danger bg-danger/25 text-danger font-semibold";
-  if (bucket.attentionCount > 0) return "border-dashed border-control bg-bg-sunken text-fg";
-  return "border-accent/50 bg-accent-soft text-accent";
-}
-
-function slotMarker(slot: DiscreteTimelineSlot): { char: string; className: string } {
-  if (slot.worstResult === "failed") {
-    return {
-      char: "✕",
-      className: "z-30 size-6 rounded-full border-2 border-danger bg-bg text-danger text-xs font-bold",
-    };
-  }
-  if (slot.worstResult === "running") {
-    return {
-      char: "◎",
-      className: "z-20 size-5 rounded-full border border-accent bg-accent-soft text-fg-strong text-[11px]",
-    };
-  }
-  if (slot.worstResult === "started" || slot.worstResult === "unknown") {
-    return {
-      char: slot.worstResult === "started" ? "◐" : "?",
-      className: "z-20 size-5 rounded-full border border-control bg-bg text-fg text-[11px]",
-    };
-  }
-  if (slot.worstResult === null && slot.hasUpcoming) {
-    return {
-      char: "◇",
-      className: "z-10 size-5 rounded-full border border-dashed border-accent bg-bg text-accent text-[11px]",
-    };
-  }
-  if (slot.onlySkipped) {
-    return {
-      char: "",
-      className: "z-0 size-2 rounded-full bg-muted/45",
-    };
-  }
-  return {
-    char: "",
-    className: "z-10 h-4 w-1.5 rounded-xs bg-accent/75",
-  };
-}
-
-function summarizeResult(result: RunResult | null): string {
-  return resultMeta(result).label;
-}
-
-export function OpsTimeline({
-  rangeLabelKst,
-  nowKst,
-  nowPct,
-  ticks,
-  lanes,
-}: {
-  rangeLabelKst: string;
-  nowKst: string;
-  nowPct: number;
-  ticks: TimelineTick[];
-  lanes: Record<HostId, HostTimelineLane>;
-}) {
-  const [selected, setSelected] = useState<SelectedDetail | null>(null);
-
+function Bar({ events, maximum }: { events: TimelineEvent[]; maximum: number }) {
+  const planned = events.filter((e) => e.kind === "upcoming").length;
+  const height = (count: number) => `${(count * 76) / maximum}%`;
   return (
-    <section aria-labelledby="ops-timeline-heading" className="space-y-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="ops-timeline-heading" className="text-sm font-semibold text-muted">
-          24시간 실행 · 예정 시간축 (KST, 앞뒤 12시간)
-        </h2>
-        <span className="font-mono text-xs text-muted tabular-nums">{rangeLabelKst}</span>
-      </div>
+    <>
+      {events.some((e) => e.result === "failed") && (
+        <span className="text-sm font-bold text-danger">✕</span>
+      )}
+      {order.map((result) => {
+        const count = events.filter((e) => e.result === result).length;
+        return (
+          count > 0 && (
+            <span key={result} style={{ height: height(count) }} className={fills[result]} />
+          )
+        );
+      })}
+      {planned > 0 && (
+        <span style={{ height: height(planned) }} className="border border-muted border-dashed" />
+      )}
+    </>
+  );
+}
 
-      <div className="space-y-4 rounded-2xl border border-line bg-bg-elev p-4">
-        <div className="mx-2 relative h-5 text-[11px] font-mono text-muted tabular-nums">
-          {ticks
-            .filter((tick) => Math.abs(tick.positionPct - nowPct) >= 14)
-            .map((tick) => {
-              const alignClass =
-                tick.positionPct === 0
-                  ? "translate-x-0"
-                  : tick.positionPct === 100
-                    ? "-translate-x-full"
-                    : "-translate-x-1/2";
-              return (
-                <span
-                  key={`${tick.positionPct}-${tick.labelKst}`}
-                  style={{ left: `${tick.positionPct}%` }}
-                  className={`absolute top-0 whitespace-nowrap ${alignClass}`}
-                >
-                  {tick.labelKst}
-                </span>
-              );
-            })}
-          <span
-            style={{ left: `${nowPct}%` }}
-            className="absolute top-0 -translate-x-1/2 whitespace-nowrap font-semibold text-fg-strong"
-          >
-            지금 {nowKst}
-          </span>
-        </div>
-
-        {(["macbook", "mac-mini"] as const).map((hostId) => {
-          const lane = lanes[hostId];
-          return (
-            <div key={hostId} className="space-y-2 border-t border-line pt-3 first:border-t-0 first:pt-0">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <span className="text-sm font-semibold text-fg-strong">{lane.label}</span>
-                {lane.hostStatus === "ok" ? (
-                  <span className="text-xs text-muted tabular-nums">
-                    실행 {lane.discreteRunCount}건 · 예정 {lane.upcomingCount}건 · 자주 도는 작업{" "}
-                    {lane.highFreqJobCount}개
-                  </span>
-                ) : (
-                  <span className="text-xs font-medium text-danger">못 읽음</span>
-                )}
-              </div>
-
-              {lane.hostStatus !== "ok" ? (
-                <div className="flex min-h-12 items-center rounded-lg border border-dashed border-danger/50 bg-bg-sunken/60 px-3 text-xs text-muted">
-                  {lane.hostStatus === "error"
-                    ? "저장소 읽기 실패로 시간축을 못 읽었습니다."
-                    : "아직 수집된 데이터가 없어 시간축을 못 읽었습니다."}
-                </div>
-              ) : (
-                <>
-                  {lane.highFreqJobCount > 0 ? (
-                    <div className="space-y-1">
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted">
-                        <span>자주 도는 작업(하루 4회 초과) 시간대별 묶음</span>
-                        <span>점선: 기록 범위 밖 · ◇: 예정</span>
-                      </div>
-                      <div
-                        className="mx-2 grid gap-0.5"
-                        style={{ gridTemplateColumns: "repeat(24, minmax(0, 1fr))" }}
-                        role="list"
-                        aria-label={`${lane.label} 자주 도는 작업 24시간 묶음`}
-                      >
-                        {lane.highFreqBuckets.map((bucket) => {
-                          const isSelected =
-                            selected?.kind === "bucket" &&
-                            selected.host === hostId &&
-                            selected.bucket.hourIndex === bucket.hourIndex;
-                          const label = bucket.outOfRange
-                            ? `${bucket.labelKst} KST: 최근 기록 14개 범위 밖`
-                            : bucket.totalRuns === 0 && bucket.upcomingCount > 0
-                              ? `${bucket.labelKst} KST: 예정 ${bucket.upcomingCount}건`
-                              : bucket.totalRuns === 0
-                                ? `${bucket.labelKst} KST: 실행 기록 없음`
-                                : `${bucket.labelKst} KST: ${bucket.totalRuns}회 (실패 ${bucket.failedCount}, 주의 ${bucket.attentionCount})`;
-                          return (
-                            <button
-                              key={bucket.hourIndex}
-                              type="button"
-                              aria-label={label}
-                              aria-pressed={isSelected}
-                              onClick={() =>
-                                setSelected(
-                                  isSelected
-                                    ? null
-                                    : { kind: "bucket", host: hostId, hostLabel: lane.label, bucket },
-                                )
-                              }
-                              className={`flex h-7 min-w-0 items-center justify-center rounded-sm border text-[10px] font-mono tabular-nums transition ${bucketStyle(bucket)} ${
-                                isSelected ? "ring-2 ring-accent" : ""
-                              }`}
-                            >
-                              {bucket.outOfRange
-                                ? "·"
-                                : bucket.failedCount > 0
-                                  ? "✕"
-                                  : bucket.totalRuns > 0
-                                    ? bucket.totalRuns
-                                    : bucket.upcomingCount > 0
-                                      ? "◇"
-                                      : ""}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  ) : null}
-
-                  <div className="mx-2 relative h-11 rounded-lg border border-line bg-bg-sunken/70">
-                    {lane.unknownAfterPct !== null && nowPct > lane.unknownAfterPct ? (
-                      <div
-                        style={{
-                          left: `${lane.unknownAfterPct}%`,
-                          width: `${nowPct - lane.unknownAfterPct}%`,
-                        }}
-                        aria-label={`마지막 수집(${lane.collectedAtKst}) 이후 아직 모름 구간`}
-                        className="absolute inset-y-0 border-x border-dashed border-danger/50 bg-danger/10"
-                      >
-                        <span className="hidden px-1 text-[10px] text-danger sm:inline">아직 모름</span>
-                      </div>
-                    ) : null}
-
-                    <div
-                      style={{ left: `${nowPct}%` }}
-                      aria-hidden
-                      className="pointer-events-none absolute inset-y-0 z-10 border-l-2 border-dashed border-fg/55"
-                    />
-
-                    {lane.discreteSlots.length === 0 ? (
-                      <div className="flex h-full items-center px-3 text-xs text-muted">
-                        앞뒤 12시간 내 일반 실행·예정 없음
-                      </div>
-                    ) : (
-                      lane.discreteSlots.map((slot) => {
-                        const marker = slotMarker(slot);
-                        const isSelected =
-                          selected?.kind === "slot" &&
-                          selected.host === hostId &&
-                          selected.slot.slotIndex === slot.slotIndex;
-                        const slotLabel = `${lane.label} ${slot.startKst}~${slot.endKst} KST: ${slot.events.length}건 (${slot.worstResult ? summarizeResult(slot.worstResult) : "예정"})`;
-                        return (
-                          <button
-                            key={slot.slotIndex}
-                            type="button"
-                            aria-label={slotLabel}
-                            aria-pressed={isSelected}
-                            onClick={() =>
-                              setSelected(
-                                isSelected
-                                  ? null
-                                  : { kind: "slot", host: hostId, hostLabel: lane.label, slot },
-                              )
-                            }
-                            style={{ left: `${slot.positionPct}%` }}
-                            className="absolute top-1/2 flex min-h-11 min-w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center focus:outline-none"
-                          >
-                            <span
-                              className={`inline-flex items-center justify-center leading-none ${marker.className} ${
-                                isSelected ? "ring-2 ring-accent" : ""
-                              }`}
-                            >
-                              {marker.char}
-                            </span>
-                          </button>
-                        );
-                      })
-                    )}
-                  </div>
-                </>
+function Chart({ timeline, step }: { timeline: Timeline; step: number }) {
+  const lanes = Object.values(timeline.lanes).map((lane) => ({
+    ...lane,
+    slots: lane.discreteSlots
+      .filter((s) => s.slotIndex % step === 0)
+      .map((s) => {
+        const group = lane.discreteSlots.slice(s.slotIndex, s.slotIndex + step);
+        return {
+          label: s.startKst + " ~ " + group.at(-1)?.endKst,
+          events: group
+            .flatMap((slot) => slot.events)
+            .sort((a, b) => a.positionPct - b.positionPct),
+        };
+      }),
+  }));
+  const maximum = Math.max(1, ...lanes.flatMap((l) => l.slots.map((s) => s.events.length)));
+  const [focus, setFocus] = useState<Record<string, number>>({});
+  const [selected, select] = useState("");
+  return (
+    <div className={step === 3 ? "-mx-1 sm:hidden" : "hidden sm:block"}>
+      {lanes.map((lane) => {
+        const current = lane.slots.find((slot) => selected === lane.host + slot.label);
+        return (
+          <div key={lane.host} className="mt-3">
+            <h3 className="flex flex-wrap items-baseline gap-x-3 text-sm font-semibold">
+              {lane.label}
+              <span className="text-xs font-normal text-muted">
+                {lane.hostStatus !== "ok"
+                  ? "못 읽음"
+                  : `지난 실행 ${lane.discreteRunCount}건 · 예정 ${lane.upcomingCount}건`}
+              </span>
+              {lane.isStale && (
+                <span className="text-xs text-danger">{lane.collectedAtKst} 이후 아직 모름</span>
               )}
-            </div>
-          );
-        })}
-
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-[11px] text-muted">
-          <span>
-            ✕ 실패 · ◎ 실행 중 · ◐ 시작만 확인 · ? 결과 불명 · ━ 성공 · · 건너뜀 · ◇ 예정
-          </span>
-          <span>점이나 시간대 칸을 누르면 상세 목록이 열립니다.</span>
-        </div>
-
-        {selected ? (
-          <div className="rounded-xl border border-accent/50 bg-bg p-3 text-xs">
-            <div className="flex items-center justify-between gap-2 border-b border-line pb-2">
-              <div className="font-semibold text-fg-strong">
-                {selected.kind === "slot"
-                  ? `${selected.hostLabel} · ${selected.slot.startKst} ~ ${selected.slot.endKst} KST (${selected.slot.events.length}건)`
-                  : `${selected.hostLabel} · ${selected.bucket.labelKst} ~ ${selected.bucket.endLabelKst} KST 자주 도는 작업`}
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelected(null)}
-                className="min-h-8 rounded-md border border-control px-2.5 text-xs text-fg hover:border-accent"
-              >
-                닫기
-              </button>
-            </div>
-
-            {selected.kind === "slot" ? (
-              <ul className="mt-2 divide-y divide-line">
-                {selected.slot.events.map((ev, idx) => (
-                  <li
-                    key={`${ev.automationId}-${ev.kind}-${idx}`}
-                    className="flex flex-wrap items-center justify-between gap-2 py-1.5"
-                  >
-                    <div className="min-w-0">
-                      <span className="font-medium text-fg-strong break-words">{ev.automationName}</span>
-                      <span className="ml-2 text-muted">{sourceLabel(ev.source)}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      {ev.kind === "upcoming" ? (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-dashed border-accent px-2 py-0.5 text-[11px] text-accent">
-                          ◇ 예정
+            </h3>
+            {lane.hostStatus === "ok" && (
+              <>
+                <div className="relative flex h-24 border-b border-control">
+                  {lane.unknownAfterPct !== null && (
+                    <div
+                      aria-hidden
+                      className="pointer-events-none absolute inset-y-0 border-l border-dashed border-muted bg-muted/15"
+                      style={{
+                        left: lane.unknownAfterPct + "%",
+                        right: 100 - timeline.nowPct + "%",
+                      }}
+                    />
+                  )}
+                  <div
+                    aria-hidden
+                    className="pointer-events-none absolute inset-y-0 z-10 border-l border-fg"
+                    style={{ left: timeline.nowPct + "%" }}
+                  />
+                  {lane.slots.map((slot, i) => {
+                    const id = lane.host + slot.label;
+                    const label = `${lane.label} ${slot.label}, ${slot.events.length}건${slot.events.some((e) => e.result === "failed") ? ", 실패 포함" : ""}`;
+                    return (
+                      <button
+                        key={id}
+                        data-slot={i}
+                        type="button"
+                        aria-label={label}
+                        title={label}
+                        aria-expanded={selected === id}
+                        tabIndex={i === (focus[lane.host] ?? 12 / step) ? 0 : -1}
+                        onFocus={() => setFocus((prev) => ({ ...prev, [lane.host]: i }))}
+                        onKeyDown={(e) => {
+                          const next =
+                            e.key === "ArrowLeft"
+                              ? e.currentTarget.previousElementSibling
+                              : e.key === "ArrowRight"
+                                ? e.currentTarget.nextElementSibling
+                                : null;
+                          if (next instanceof HTMLButtonElement) {
+                            e.preventDefault();
+                            next.focus();
+                          }
+                        }}
+                        onClick={() => select(selected === id ? "" : id)}
+                        className="relative flex min-w-0 flex-1 cursor-pointer flex-col justify-end px-1 hover:bg-muted/15 focus-visible:z-20 focus-visible:outline-2 focus-visible:outline-accent aria-expanded:bg-accent-soft sm:px-[0.8%]"
+                      >
+                        <Bar events={slot.events} maximum={maximum} />
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="relative mt-1 h-4 text-xs tabular-nums text-muted">
+                  {timeline.ticks.map((t) => (
+                    <span
+                      key={t.positionPct}
+                      data-tick={t.positionPct}
+                      className="absolute w-max whitespace-nowrap"
+                      style={{
+                        left: t.positionPct + "%",
+                        transform: `translateX(-${t.positionPct === 0 ? 0 : t.positionPct === 100 ? 100 : 50}%)`,
+                      }}
+                    >
+                      {t.labelKst}
+                    </span>
+                  ))}
+                </div>
+                {current && (
+                  <div className="mt-2 rounded-lg bg-bg-elev p-3 text-xs" aria-live="polite">
+                    <strong>
+                      {current.label} · {current.events.length}건
+                    </strong>
+                    {current.events.map((event, i) => (
+                      <div key={i} className="mt-1 flex gap-2">
+                        <span className="min-w-0 flex-1 break-all">{event.automationName}</span>
+                        <span className={event.result === "failed" ? "text-danger" : ""}>
+                          {event.result ? resultMeta(event.result).label : "예정"}
                         </span>
-                      ) : (
-                        <StatusBadge result={ev.result} />
-                      )}
-                      <span className="font-mono text-muted tabular-nums">{ev.atKst}</span>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            ) : selected.bucket.outOfRange ? (
-              <p className="mt-2 text-muted">
-                최근 실행 기록은 작업당 최대 14개까지만 저장되므로 이 시간대는 기록 범위 밖입니다.
-              </p>
-            ) : selected.bucket.jobs.length === 0 ? (
-              <p className="mt-2 text-muted">
-                {selected.bucket.upcomingCount > 0
-                  ? `이 시간대에 예정된 자주 도는 작업이 ${selected.bucket.upcomingCount}건 있습니다.`
-                  : "이 시간대에 실행된 자주 도는 작업이 없습니다."}
-              </p>
-            ) : (
-              <ul className="mt-2 divide-y divide-line">
-                {selected.bucket.jobs.map((job) => (
-                  <li
-                    key={job.automationId}
-                    className="flex flex-wrap items-center justify-between gap-2 py-1.5"
-                  >
-                    <div className="min-w-0">
-                      <span className="font-medium text-fg-strong break-words">{job.automationName}</span>
-                      <span className="ml-2 text-muted">{sourceLabel(job.source)}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <StatusBadge result={job.worstResult} />
-                      <span className="font-mono text-muted tabular-nums">
-                        {job.count}회 (실패 {job.failedCount}, 주의 {job.attentionCount})
-                      </span>
-                    </div>
-                  </li>
-                ))}
-              </ul>
+                        <span>{event.atKst.slice(6, 11)}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </>
             )}
           </div>
-        ) : null}
+        );
+      })}
+    </div>
+  );
+}
+
+export function OpsTimeline(timeline: Timeline) {
+  const jobs = Object.values(timeline.lanes)
+    .flatMap((lane) => lane.frequent.map((job) => ({ ...job, host: lane.label })))
+    .sort((a, b) => Number(b.results.includes("failed")) - Number(a.results.includes("failed")));
+  return (
+    <section aria-label="24시간 시간축">
+      <h2 className="text-base font-semibold">
+        24시간 실행 현황{" "}
+        <span className="text-xs font-normal text-muted">현재 {timeline.nowKst} KST</span>
+      </h2>
+      <p className="text-xs text-muted">{timeline.rangeLabelKst}</p>
+      <div className="mt-2 flex flex-wrap gap-x-3 text-xs text-muted">
+        {order.map((r) => (
+          <span key={r}>
+            <span className={`mr-1 inline-block size-2.5 ${fills[r]}`} />
+            {r === "failed" ? "✕ " : ""}
+            {resultMeta(r).label}
+          </span>
+        ))}
+        <span>
+          <span className="mr-1 inline-block size-2.5 border border-dashed border-muted" />
+          예정
+        </span>
       </div>
+      {jobs.length > 0 && (
+        <p className="mt-1 text-xs text-muted">
+          자주 도는 작업 {jobs.length}개는 아래에 따로 표시합니다.
+        </p>
+      )}
+      <Chart timeline={timeline} step={1} />
+      <Chart timeline={timeline} step={3} />
+      {jobs.length > 0 && (
+        <div className="mt-5">
+          <h3 className="text-sm font-semibold">
+            자주 도는 작업{" "}
+            <span className="text-xs font-normal text-muted">최근 14회까지 · 오른쪽이 최신</span>
+          </h3>
+          <ul className="mt-1 divide-y divide-line">
+            {jobs.map((j) => (
+              <li
+                key={j.host + j.id}
+                className="grid grid-cols-[1fr_auto] items-center gap-x-2 py-1 text-xs text-muted md:grid-cols-[2fr_1fr_2fr_1fr_1fr]"
+              >
+                <span className="break-all text-fg">
+                  {j.name} · {j.host}
+                </span>
+                <span>{j.minutes}분마다</span>
+                <span
+                  className="flex gap-0.5"
+                  role="img"
+                  aria-label={j.results.map((r) => resultMeta(r).label).join(", ") || "기록 없음"}
+                >
+                  {j.results.map((r, i) => (
+                    <span
+                      key={i}
+                      title={resultMeta(r).label}
+                      className={`h-4 w-2.5 text-center font-bold text-bg md:w-4 ${fills[r]}`}
+                    >
+                      {r === "failed" ? "✕" : ""}
+                    </span>
+                  ))}
+                </span>
+                <span>{j.spanMinutes ? `최근 ${j.spanMinutes}분` : ""}</span>
+                <span className="max-md:col-span-2">
+                  {j.lastRunKst ? `마지막 ${j.lastRunKst.slice(0, 11)}` : "기록 없음"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   );
 }

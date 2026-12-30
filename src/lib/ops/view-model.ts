@@ -1,19 +1,10 @@
-import type {
-  Automation,
-  AutomationKind,
-  HostId,
-  RunResult,
-  Settings,
-  SourceId,
-} from "./contract";
+import type { Automation, AutomationKind, HostId, RunResult, Settings, SourceId } from "./contract";
 import type { ReadHostResult } from "./store";
 
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
 const STALE_THRESHOLD_MS = 3 * 60 * 60 * 1000;
 const HOUR_MS = 60 * 60 * 1000;
-const HALF_HOUR_MS = 30 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
-const SLOT_COUNT = 48;
 
 export type HostView = {
   host: HostId;
@@ -38,34 +29,19 @@ export type AutomationTableRow = {
   kind: AutomationKind;
   scheduleText: string | null;
   effectiveResult: RunResult | null;
+  latestSkipped: boolean;
   lastRunKst: string | null;
   nextRunKst: string | null;
   nextRunAtMs: number | null;
 };
 
-export type HighFreqBucketJob = {
-  automationId: string;
-  automationName: string;
-  source: SourceId;
-  count: number;
-  failedCount: number;
-  attentionCount: number;
-  worstResult: RunResult | null;
-};
-
-export type HighFreqBucket = {
-  hourIndex: number;
-  labelKst: string;
-  endLabelKst: string;
-  totalRuns: number;
-  failedCount: number;
-  attentionCount: number;
-  successCount: number;
-  upcomingCount: number;
-  worstResult: RunResult | null;
-  isFuture: boolean;
-  outOfRange: boolean;
-  jobs: HighFreqBucketJob[];
+export type FrequentJob = {
+  id: string;
+  name: string;
+  minutes: number;
+  results: RunResult[];
+  lastRunKst: string | null;
+  spanMinutes: number;
 };
 
 export type TimelineEvent = {
@@ -82,10 +58,7 @@ export type DiscreteTimelineSlot = {
   slotIndex: number;
   startKst: string;
   endKst: string;
-  positionPct: number;
-  worstResult: RunResult | null;
   hasUpcoming: boolean;
-  onlySkipped: boolean;
   events: TimelineEvent[];
 };
 
@@ -97,8 +70,7 @@ export type HostTimelineLane = {
   isStale: boolean;
   collectedAtKst: string | null;
   unknownAfterPct: number | null;
-  highFreqJobCount: number;
-  highFreqBuckets: HighFreqBucket[];
+  frequent: FrequentJob[];
   discreteSlots: DiscreteTimelineSlot[];
   discreteRunCount: number;
   upcomingCount: number;
@@ -206,31 +178,24 @@ function sourceLabelKo(source: SourceId): string {
   }
 }
 
-export function effectiveResult(automation: Automation): RunResult | null {
-  return automation.lastRun?.result ?? automation.recentRuns[0]?.result ?? null;
+function history(a: Automation) {
+  const last = a.lastRun;
+  const runs = last
+    ? [last, ...a.recentRuns.filter((r) => Date.parse(r.startedAt) !== Date.parse(last.startedAt))]
+    : [...a.recentRuns];
+  return runs.sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt));
 }
 
-export function isAttentionResult(result: RunResult | null): boolean {
-  return result === "started" || result === "skipped" || result === "unknown";
+function effectiveRun(runs: Automation["recentRuns"]) {
+  return runs.find((r) => r.result !== "skipped") ?? runs[0];
 }
 
-function severityRank(result: RunResult | null): number {
-  switch (result) {
-    case "failed":
-      return 6;
-    case "running":
-      return 5;
-    case "started":
-      return 4;
-    case "unknown":
-      return 3;
-    case "success":
-      return 2;
-    case "skipped":
-      return 1;
-    case null:
-      return 0;
-  }
+export function effectiveResult(a: Automation) {
+  return effectiveRun(history(a))?.result ?? null;
+}
+
+export function isAttentionResult(result: RunResult | null) {
+  return result === "started" || result === "unknown";
 }
 
 function rowSortRank(result: RunResult | null): number {
@@ -240,14 +205,12 @@ function rowSortRank(result: RunResult | null): number {
     case "running":
       return 1;
     case "started":
-      return 2;
     case "unknown":
-      return 3;
+      return 2;
     case "skipped":
-      return 4;
     case "success":
     case null:
-      return 5;
+      return 3;
   }
 }
 
@@ -264,25 +227,12 @@ function timeToPct(ms: number, windowStartMs: number, spanMs: number): number {
   return Math.min(100, Math.max(0, ((ms - windowStartMs) / spanMs) * 100));
 }
 
-function isHighFrequency(automation: Automation, windowStartMs: number, windowEndMs: number): boolean {
-  if (automation.everyMinutes !== null) return true;
-  let countInWindow = 0;
-  for (const run of automation.recentRuns) {
-    const ms = Date.parse(run.startedAt);
-    if (Number.isFinite(ms) && ms >= windowStartMs && ms <= windowEndMs) {
-      countInWindow += 1;
-    }
-  }
-  return countInWindow > 4;
-}
-
 function buildHostLane(
   host: HostId,
   hostView: HostView,
   automations: Automation[],
   collectedAtIso: string | null,
   windowStartMs: number,
-  windowEndMs: number,
   nowMs: number,
 ): HostTimelineLane {
   const collectedMs = collectedAtIso ? Date.parse(collectedAtIso) : Number.NaN;
@@ -291,211 +241,62 @@ function buildHostLane(
       ? timeToPct(collectedMs, windowStartMs, DAY_MS)
       : null;
 
-  const highFreqBuckets: HighFreqBucket[] = Array.from({ length: 24 }, (_, index) => {
-    const startMs = windowStartMs + index * HOUR_MS;
-    return {
-      hourIndex: index,
-      labelKst: formatKstHour(startMs),
-      endLabelKst: formatKstHour(startMs + HOUR_MS),
-      totalRuns: 0,
-      failedCount: 0,
-      attentionCount: 0,
-      successCount: 0,
-      upcomingCount: 0,
-      worstResult: null,
-      isFuture: startMs >= nowMs,
-      outOfRange: false,
-      jobs: [],
-    };
-  });
-
-  const bucketJobMaps = Array.from({ length: 24 }, () => new Map<string, HighFreqBucketJob>());
-  const slotMap = new Map<number, DiscreteTimelineSlot>();
-  let highFreqJobCount = 0;
+  const frequent: FrequentJob[] = [];
+  const discreteSlots: DiscreteTimelineSlot[] = Array.from({ length: 24 }, (_, slotIndex) => ({
+    slotIndex,
+    startKst: formatKstHour(windowStartMs + slotIndex * HOUR_MS),
+    endKst: formatKstHour(windowStartMs + (slotIndex + 1) * HOUR_MS),
+    hasUpcoming: false,
+    events: [],
+  }));
   let discreteRunCount = 0;
   let upcomingCount = 0;
-  let oldestHighFreqBoundaryMs: number | null = null;
-  let hasTruncatedHighFreq = false;
-
-  if (hostView.status !== "ok") {
-    return {
-      host,
-      label: hostLabel(host),
-      hostStatus: hostView.status,
-      errorMessage: hostView.errorMessage,
-      isStale: false,
-      collectedAtKst: null,
-      unknownAfterPct: null,
-      highFreqJobCount: 0,
-      highFreqBuckets,
-      discreteSlots: [],
-      discreteRunCount: 0,
-      upcomingCount: 0,
-    };
-  }
-
-  for (const automation of automations) {
-    if (!automation.enabled) continue;
-    const highFreq = isHighFrequency(automation, windowStartMs, windowEndMs);
-    if (highFreq) {
-      highFreqJobCount += 1;
-      if (automation.recentRuns.length >= 14) {
-        hasTruncatedHighFreq = true;
-        for (const run of automation.recentRuns) {
-          const ms = Date.parse(run.startedAt);
-          if (Number.isFinite(ms)) {
-            if (oldestHighFreqBoundaryMs === null || ms < oldestHighFreqBoundaryMs) {
-              oldestHighFreqBoundaryMs = ms;
-            }
-          }
-        }
-      }
-    }
-
-    const runsToPlot =
-      automation.recentRuns.length > 0
-        ? automation.recentRuns
-        : automation.lastRun
-          ? [automation.lastRun]
-          : [];
-
-    for (const run of runsToPlot) {
-      const ms = Date.parse(run.startedAt);
-      if (!Number.isFinite(ms) || ms < windowStartMs || ms > windowEndMs) continue;
-
-      if (highFreq) {
-        const idx = Math.min(23, Math.max(0, Math.floor((ms - windowStartMs) / HOUR_MS)));
-        const bucket = highFreqBuckets[idx];
-        const jobMap = bucketJobMaps[idx];
-        if (!bucket || !jobMap) continue;
-        bucket.totalRuns += 1;
-        if (run.result === "failed") bucket.failedCount += 1;
-        else if (isAttentionResult(run.result)) bucket.attentionCount += 1;
-        else if (run.result === "success") bucket.successCount += 1;
-        if (severityRank(run.result) > severityRank(bucket.worstResult)) {
-          bucket.worstResult = run.result;
-        }
-        const existingJob = jobMap.get(automation.id) ?? {
-          automationId: automation.id,
-          automationName: automation.name,
-          source: automation.source,
-          count: 0,
-          failedCount: 0,
-          attentionCount: 0,
-          worstResult: null,
-        };
-        existingJob.count += 1;
-        if (run.result === "failed") existingJob.failedCount += 1;
-        else if (isAttentionResult(run.result)) existingJob.attentionCount += 1;
-        if (severityRank(run.result) > severityRank(existingJob.worstResult)) {
-          existingJob.worstResult = run.result;
-        }
-        jobMap.set(automation.id, existingJob);
-      } else {
-        discreteRunCount += 1;
-        const slotIndex = Math.min(SLOT_COUNT - 1, Math.max(0, Math.floor((ms - windowStartMs) / HALF_HOUR_MS)));
-        const slotStartMs = windowStartMs + slotIndex * HALF_HOUR_MS;
-        const positionPct = timeToPct(ms, windowStartMs, DAY_MS);
-        const slot = slotMap.get(slotIndex) ?? {
-          slotIndex,
-          startKst: formatKstTime(slotStartMs),
-          endKst: formatKstTime(slotStartMs + HALF_HOUR_MS),
-          positionPct: timeToPct(slotStartMs + HALF_HOUR_MS / 2, windowStartMs, DAY_MS),
-          worstResult: null,
-          hasUpcoming: false,
-          onlySkipped: true,
-          events: [],
-        };
-        slot.events.push({
-          kind: "run",
-          automationId: automation.id,
-          automationName: automation.name,
-          source: automation.source,
-          result: run.result,
-          atKst: formatKstDateTime(ms),
-          positionPct,
-        });
-        if (run.result !== "skipped") slot.onlySkipped = false;
-        if (severityRank(run.result) > severityRank(slot.worstResult)) {
-          slot.worstResult = run.result;
-        }
-        slotMap.set(slotIndex, slot);
-      }
-    }
-
-    const upcomingList =
-      automation.kind === "once"
-        ? []
-        : automation.upcoming.length > 0
-          ? automation.upcoming
-          : automation.nextRunAt
-            ? [automation.nextRunAt]
-            : [];
-
-    for (const iso of upcomingList) {
-      const ms = Date.parse(iso);
-      if (!Number.isFinite(ms) || ms <= nowMs || ms > windowEndMs) continue;
-      if (highFreq) {
-        const idx = Math.min(23, Math.max(0, Math.floor((ms - windowStartMs) / HOUR_MS)));
-        const bucket = highFreqBuckets[idx];
-        if (bucket) bucket.upcomingCount += 1;
-        continue;
-      }
-      upcomingCount += 1;
-      const slotIndex = Math.min(SLOT_COUNT - 1, Math.max(0, Math.floor((ms - windowStartMs) / HALF_HOUR_MS)));
-      const slotStartMs = windowStartMs + slotIndex * HALF_HOUR_MS;
-      const positionPct = timeToPct(ms, windowStartMs, DAY_MS);
-      const slot = slotMap.get(slotIndex) ?? {
-        slotIndex,
-        startKst: formatKstTime(slotStartMs),
-        endKst: formatKstTime(slotStartMs + HALF_HOUR_MS),
-        positionPct: timeToPct(slotStartMs + HALF_HOUR_MS / 2, windowStartMs, DAY_MS),
-        worstResult: null,
-        hasUpcoming: false,
-        onlySkipped: false,
-        events: [],
-      };
-      slot.hasUpcoming = true;
-      slot.onlySkipped = false;
-      slot.events.push({
-        kind: "upcoming",
-        automationId: automation.id,
-        automationName: automation.name,
-        source: automation.source,
-        result: null,
-        atKst: formatKstDateTime(ms),
-        positionPct,
+  for (const a of automations) {
+    if (!a.enabled) continue;
+    const runs = history(a);
+    if (a.everyMinutes !== null) {
+      const recent = runs.slice(0, 14);
+      const newest = recent[0],
+        oldest = recent.at(-1);
+      frequent.push({
+        id: a.id,
+        name: a.name,
+        minutes: a.everyMinutes,
+        results: recent.map((r) => r.result).reverse(),
+        lastRunKst: newest ? formatKstDateTime(newest.startedAt) : null,
+        spanMinutes:
+          newest && oldest
+            ? Math.round((Date.parse(newest.startedAt) - Date.parse(oldest.startedAt)) / 60000) +
+              a.everyMinutes
+            : 0,
       });
-      slotMap.set(slotIndex, slot);
+      continue;
+    }
+    function append(iso: string, result: RunResult | null) {
+      const ms = Date.parse(iso);
+      const slot = discreteSlots[Math.floor((ms - windowStartMs) / HOUR_MS)];
+      if (!slot) return;
+      if (result === null) {
+        if (ms <= nowMs) return;
+        slot.hasUpcoming = true;
+        upcomingCount++;
+      } else discreteRunCount++;
+      slot.events.push({
+        kind: result === null ? "upcoming" : "run",
+        automationId: a.id,
+        automationName: a.name,
+        source: a.source,
+        result,
+        atKst: formatKstDateTime(ms),
+        positionPct: timeToPct(ms, windowStartMs, DAY_MS),
+      });
+    }
+    for (const run of runs) append(run.startedAt, run.result);
+    if (a.kind !== "once") {
+      const upcoming = a.upcoming.length ? a.upcoming : a.nextRunAt ? [a.nextRunAt] : [];
+      for (const iso of upcoming) append(iso, null);
     }
   }
-
-  for (let idx = 0; idx < highFreqBuckets.length; idx += 1) {
-    const bucket = highFreqBuckets[idx]!;
-    const bucketEndMs = windowStartMs + (idx + 1) * HOUR_MS;
-    if (
-      hasTruncatedHighFreq &&
-      oldestHighFreqBoundaryMs !== null &&
-      bucket.totalRuns === 0 &&
-      !bucket.isFuture &&
-      bucketEndMs <= oldestHighFreqBoundaryMs
-    ) {
-      bucket.outOfRange = true;
-    }
-    bucket.jobs = Array.from(bucketJobMaps[idx]!.values()).sort(
-      (a, b) => severityRank(b.worstResult) - severityRank(a.worstResult) || b.count - a.count,
-    );
-  }
-
-  const discreteSlots = Array.from(slotMap.values())
-    .map((slot) => ({
-      ...slot,
-      events: slot.events.sort(
-        (a, b) => severityRank(b.result) - severityRank(a.result) || a.positionPct - b.positionPct,
-      ),
-    }))
-    .sort((a, b) => a.slotIndex - b.slotIndex);
-
   return {
     host,
     label: hostLabel(host),
@@ -504,8 +305,7 @@ function buildHostLane(
     isStale: hostView.isStale,
     collectedAtKst: hostView.collectedAtKst,
     unknownAfterPct,
-    highFreqJobCount,
-    highFreqBuckets,
+    frequent,
     discreteSlots,
     discreteRunCount,
     upcomingCount,
@@ -533,7 +333,7 @@ function buildHostView(host: HostId, readResult: ReadHostResult, nowMs: number):
       host,
       label: hostLabel(host),
       status: "error",
-      errorMessage: readResult.message,
+      errorMessage: "저장소에서 기기 데이터를 읽지 못했습니다.",
       collectedAtKst: null,
       relativeAge: null,
       isStale: false,
@@ -548,7 +348,9 @@ function buildHostView(host: HostId, readResult: ReadHostResult, nowMs: number):
   const collectedMs = Date.parse(snap.collectedAt);
   const isStale = Number.isFinite(collectedMs) ? nowMs - collectedMs > STALE_THRESHOLD_MS : true;
   const unreadSources = snap.sources.filter((s) => !s.ok).map((s) => s.id);
-  const failedCount = snap.automations.filter((a) => a.enabled && effectiveResult(a) === "failed").length;
+  const failedCount = snap.automations.filter(
+    (a) => a.enabled && effectiveResult(a) === "failed",
+  ).length;
 
   return {
     host,
@@ -566,8 +368,9 @@ function buildHostView(host: HostId, readResult: ReadHostResult, nowMs: number):
 }
 
 function toAutomationRow(host: HostId, a: Automation): AutomationTableRow {
-  const result = effectiveResult(a);
-  const lastRunIso = a.lastRun?.startedAt ?? a.recentRuns[0]?.startedAt ?? null;
+  const runs = history(a);
+  const run = effectiveRun(runs);
+  const lastRunIso = run?.startedAt;
   const nextMs = a.nextRunAt ? Date.parse(a.nextRunAt) : Number.NaN;
   return {
     id: a.id,
@@ -577,7 +380,8 @@ function toAutomationRow(host: HostId, a: Automation): AutomationTableRow {
     owner: a.owner,
     kind: a.kind,
     scheduleText: a.scheduleText,
-    effectiveResult: result,
+    effectiveResult: run?.result ?? null,
+    latestSkipped: runs[0]?.result === "skipped" && run !== runs[0],
     lastRunKst: lastRunIso ? formatKstDateTime(lastRunIso) : null,
     nextRunKst: a.nextRunAt ? formatKstDateTime(a.nextRunAt) : null,
     nextRunAtMs: Number.isFinite(nextMs) ? nextMs : null,
@@ -590,7 +394,9 @@ function collectExclusiveNames(
   groupId: "skills" | "plugins",
 ): string[] {
   const aItems = aSettings.groups.find((g) => g.id === groupId)?.items ?? [];
-  const bSet = new Set((bSettings.groups.find((g) => g.id === groupId)?.items ?? []).map((i) => i.name));
+  const bSet = new Set(
+    (bSettings.groups.find((g) => g.id === groupId)?.items ?? []).map((i) => i.name),
+  );
   return aItems.filter((item) => !bSet.has(item.name)).map((item) => item.name);
 }
 
@@ -616,28 +422,44 @@ export function buildOpsDashboardModel(
     }
   }
 
-  const regularAutomations = allRows.filter((a) => {
-    const snap = a.host === "macbook" ? macbookResult : macMiniResult;
-    const raw = snap.status === "ok" ? snap.record.snapshot.automations.find((x) => x.id === a.id) : undefined;
-    return Boolean(raw?.enabled) && a.kind !== "once";
-  }).sort(compareRows);
+  const regularAutomations = allRows
+    .filter((a) => {
+      const snap = a.host === "macbook" ? macbookResult : macMiniResult;
+      const raw =
+        snap.status === "ok"
+          ? snap.record.snapshot.automations.find((x) => x.id === a.id)
+          : undefined;
+      return Boolean(raw?.enabled) && a.kind !== "once";
+    })
+    .sort(compareRows);
 
-  const onceAutomations = allRows.filter((a) => {
-    const snap = a.host === "macbook" ? macbookResult : macMiniResult;
-    const raw = snap.status === "ok" ? snap.record.snapshot.automations.find((x) => x.id === a.id) : undefined;
-    return Boolean(raw?.enabled) && a.kind === "once";
-  }).sort(compareRows);
+  const onceAutomations = allRows
+    .filter((a) => {
+      const snap = a.host === "macbook" ? macbookResult : macMiniResult;
+      const raw =
+        snap.status === "ok"
+          ? snap.record.snapshot.automations.find((x) => x.id === a.id)
+          : undefined;
+      return Boolean(raw?.enabled) && a.kind === "once";
+    })
+    .sort(compareRows);
 
   const disabledAutomations = allRows.filter((a) => {
     const snap = a.host === "macbook" ? macbookResult : macMiniResult;
-    const raw = snap.status === "ok" ? snap.record.snapshot.automations.find((x) => x.id === a.id) : undefined;
+    const raw =
+      snap.status === "ok"
+        ? snap.record.snapshot.automations.find((x) => x.id === a.id)
+        : undefined;
     return raw ? !raw.enabled : false;
   });
 
   const failedAutomations = allRows
     .filter((a) => {
       const snap = a.host === "macbook" ? macbookResult : macMiniResult;
-      const raw = snap.status === "ok" ? snap.record.snapshot.automations.find((x) => x.id === a.id) : undefined;
+      const raw =
+        snap.status === "ok"
+          ? snap.record.snapshot.automations.find((x) => x.id === a.id)
+          : undefined;
       return Boolean(raw?.enabled) && a.effectiveResult === "failed";
     })
     .sort(compareRows);
@@ -645,7 +467,10 @@ export function buildOpsDashboardModel(
   const attentionAutomations = allRows
     .filter((a) => {
       const snap = a.host === "macbook" ? macbookResult : macMiniResult;
-      const raw = snap.status === "ok" ? snap.record.snapshot.automations.find((x) => x.id === a.id) : undefined;
+      const raw =
+        snap.status === "ok"
+          ? snap.record.snapshot.automations.find((x) => x.id === a.id)
+          : undefined;
       return Boolean(raw?.enabled) && isAttentionResult(a.effectiveResult);
     })
     .sort(compareRows);
@@ -679,8 +504,7 @@ export function buildOpsDashboardModel(
     failureSummary = { kind: "ok", unverifiedReasons: [] };
   }
 
-  const kstCurrentHourMs =
-    Math.floor((nowMs + KST_OFFSET_MS) / HOUR_MS) * HOUR_MS - KST_OFFSET_MS;
+  const kstCurrentHourMs = Math.floor((nowMs + KST_OFFSET_MS) / HOUR_MS) * HOUR_MS - KST_OFFSET_MS;
   const windowStartMs = kstCurrentHourMs - 12 * HOUR_MS;
   const windowEndMs = kstCurrentHourMs + 12 * HOUR_MS;
   const nowPct = timeToPct(nowMs, windowStartMs, DAY_MS);
@@ -697,7 +521,6 @@ export function buildOpsDashboardModel(
       macbookResult.status === "ok" ? macbookResult.record.snapshot.automations : [],
       macbookResult.status === "ok" ? macbookResult.record.snapshot.collectedAt : null,
       windowStartMs,
-      windowEndMs,
       nowMs,
     ),
     "mac-mini": buildHostLane(
@@ -706,7 +529,6 @@ export function buildOpsDashboardModel(
       macMiniResult.status === "ok" ? macMiniResult.record.snapshot.automations : [],
       macMiniResult.status === "ok" ? macMiniResult.record.snapshot.collectedAt : null,
       windowStartMs,
-      windowEndMs,
       nowMs,
     ),
   };
@@ -719,15 +541,27 @@ export function buildOpsDashboardModel(
     settingsDiff =
       mbRev === mmRev
         ? { status: "same", revision: mbRev }
-        : { status: "different", macbookRevision: mbRev, macMiniRevision: mmRev };
+        : {
+            status: "different",
+            macbookRevision: mbRev,
+            macMiniRevision: mmRev,
+          };
     hostExclusiveItems = {
       macbook: {
         skills: collectExclusiveNames(hosts.macbook.settings, hosts["mac-mini"].settings, "skills"),
-        plugins: collectExclusiveNames(hosts.macbook.settings, hosts["mac-mini"].settings, "plugins"),
+        plugins: collectExclusiveNames(
+          hosts.macbook.settings,
+          hosts["mac-mini"].settings,
+          "plugins",
+        ),
       },
       "mac-mini": {
         skills: collectExclusiveNames(hosts["mac-mini"].settings, hosts.macbook.settings, "skills"),
-        plugins: collectExclusiveNames(hosts["mac-mini"].settings, hosts.macbook.settings, "plugins"),
+        plugins: collectExclusiveNames(
+          hosts["mac-mini"].settings,
+          hosts.macbook.settings,
+          "plugins",
+        ),
       },
     };
   } else {

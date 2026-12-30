@@ -4,8 +4,7 @@ import { expect, test } from "@playwright/test";
 import { makeFictionalStoreRecords } from "../../src/lib/ops/fixture";
 
 const widths = [320, 390, 768, 1440];
-const STORE_DIR =
-  process.env.OPS_LOCAL_STORE_DIR ?? path.join(process.cwd(), ".tmp", "ops-playwright-store");
+const STORE_DIR = path.join(process.cwd(), ".next", "ops-playwright-store");
 const TEST_PASSWORD = process.env.OPS_PASSWORD ?? "fictional-ops-test-pw-16";
 
 test.describe.serial("/ops layout and auth boundaries", () => {
@@ -18,7 +17,10 @@ test.describe.serial("/ops layout and auth boundaries", () => {
     await fs.rm(STORE_DIR, { recursive: true, force: true });
   });
 
-  test("unauthenticated HTML and RSC responses leak no fixture names", async ({ page, request }) => {
+  test("unauthenticated HTML and RSC responses leak no fixture names", async ({
+    page,
+    request,
+  }) => {
     const records = makeFictionalStoreRecords();
     await fs.writeFile(path.join(STORE_DIR, "macbook.json"), JSON.stringify(records.macbook));
     await fs.writeFile(path.join(STORE_DIR, "mac-mini.json"), JSON.stringify(records["mac-mini"]));
@@ -50,7 +52,7 @@ test.describe.serial("/ops layout and auth boundaries", () => {
   test("login fits 320, 390, 768, 1440 viewports without horizontal overflow", async ({ page }) => {
     await page.goto("/ops");
     for (const width of widths) {
-      await page.setViewportSize({ width, height: 900 });
+      await page.setViewportSize({ width, height: 844 });
       const { scrollWidth, clientWidth } = await page.evaluate(() => ({
         scrollWidth: document.documentElement.scrollWidth,
         clientWidth: document.documentElement.clientWidth,
@@ -87,13 +89,57 @@ test.describe.serial("/ops layout and auth boundaries", () => {
     await page.getByRole("button", { name: "로그인" }).click();
     await expect(page.getByRole("heading", { name: "기기 자동화 · 설정 현황" })).toBeVisible();
 
+    await page.evaluate(() => localStorage.setItem("theme", "light"));
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
     for (const width of widths) {
-      await page.setViewportSize({ width, height: 900 });
+      await page.setViewportSize({ width, height: 844 });
       const { scrollWidth, clientWidth } = await page.evaluate(() => ({
         scrollWidth: document.documentElement.scrollWidth,
         clientWidth: document.documentElement.clientWidth,
       }));
       expect(scrollWidth, `dashboard width ${width}`).toBeLessThanOrEqual(clientWidth);
+      if (width === 390) {
+        await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+        expect(
+          await page.evaluate(() => document.documentElement.scrollHeight),
+        ).toBeLessThanOrEqual(4000);
+        await expect(page.locator("strong").filter({ hasText: "Mac mini" })).toBeInViewport();
+      }
+      const cells = page.locator("[data-slot]:visible");
+      const count = width < 640 ? 8 : 24;
+      await expect(cells).toHaveCount(count * 2);
+      const ticks = page.locator("[data-tick]:visible");
+      await expect(ticks).toHaveCount(10);
+      expect(
+        await ticks.evaluateAll((nodes) =>
+          nodes.every((node) => node.clientHeight <= node.parentElement!.clientHeight),
+        ),
+      ).toBe(true);
+      const boxes = await cells.evaluateAll((nodes) =>
+        nodes.map((n) => {
+          const { left, right, width, height } = n.getBoundingClientRect();
+          return { left, right, width, height };
+        }),
+      );
+      for (const [index, box] of boxes.entries()) {
+        if (width < 640) expect(box.width).toBeGreaterThanOrEqual(36);
+        expect(box.height).toBeGreaterThanOrEqual(44);
+        if (index % count) expect(box.left).toBeGreaterThanOrEqual(boxes[index - 1]!.right);
+      }
+      await cells.first().focus();
+      await page.keyboard.press("ArrowRight");
+      await expect(cells.nth(1)).toBeFocused();
+      const failed = cells.filter({ hasText: "✕" }).first();
+      await failed.click();
+      await expect(failed).toHaveAttribute("aria-expanded", "true");
+      await expect(
+        page.locator('[aria-live="polite"]:visible').filter({ hasText: "실패" }).first(),
+      ).toBeVisible();
+      await failed.click();
     }
+    await page.getByLabel("결과 상태 거르기").selectOption("skipped");
+    await expect(page.locator("tbody").getByText("건너뜀", { exact: true }).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: /나머지/ })).toHaveCount(0);
   });
 });

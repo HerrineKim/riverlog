@@ -5,7 +5,8 @@ import type { HostId, SourceId } from "@/lib/ops/contract";
 import type { AutomationTableRow } from "@/lib/ops/view-model";
 import { kindLabel, sourceLabel, StatusBadge } from "./OpsStatusBadge";
 
-type StatusFilter = "all" | "failed" | "attention" | "no-record" | "running" | "success";
+type StatusFilter =
+  "skipped" | "all" | "failed" | "attention" | "no-record" | "running" | "success";
 
 export function OpsFilterTable({ rows }: { rows: AutomationTableRow[] }) {
   const [hostFilter, setHostFilter] = useState<"all" | HostId>("all");
@@ -19,16 +20,12 @@ export function OpsFilterTable({ rows }: { rows: AutomationTableRow[] }) {
       if (hostFilter !== "all" && row.host !== hostFilter) return false;
       if (sourceFilter !== "all" && row.source !== sourceFilter) return false;
       const res = row.effectiveResult;
+      if (statusFilter === "skipped" && res !== "skipped") return false;
       if (statusFilter === "failed" && res !== "failed") return false;
       if (statusFilter === "running" && res !== "running") return false;
       if (statusFilter === "success" && res !== "success") return false;
       if (statusFilter === "no-record" && res !== null) return false;
-      if (
-        statusFilter === "attention" &&
-        res !== "started" &&
-        res !== "skipped" &&
-        res !== "unknown"
-      ) {
+      if (statusFilter === "attention" && res !== "started" && res !== "unknown") {
         return false;
       }
       if (q) {
@@ -39,10 +36,20 @@ export function OpsFilterTable({ rows }: { rows: AutomationTableRow[] }) {
     });
   }, [rows, hostFilter, statusFilter, sourceFilter, query]);
 
+  const [expanded, setExpanded] = useState(false);
+  const filtering =
+    hostFilter !== "all" ||
+    sourceFilter !== "all" ||
+    statusFilter !== "all" ||
+    Boolean(query.trim());
+  const priority = filtered.filter(
+    (r) => r.effectiveResult && !["skipped", "success"].includes(r.effectiveResult),
+  );
+  const visible = filtering || expanded ? filtered : priority;
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="기기 거르기">
+    <div className="space-y-2">
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-row sm:flex-wrap sm:items-center">
+        <div className="col-span-2 flex flex-wrap gap-1.5" role="group" aria-label="기기 거르기">
           {(
             [
               ["all", "전체 기기"],
@@ -55,7 +62,7 @@ export function OpsFilterTable({ rows }: { rows: AutomationTableRow[] }) {
               type="button"
               onClick={() => setHostFilter(val)}
               aria-pressed={hostFilter === val}
-              className={`min-h-11 rounded-full border px-3.5 text-xs font-medium transition ${
+              className={`min-h-11 rounded-full border px-2 text-xs font-medium transition ${
                 hostFilter === val
                   ? "border-accent bg-accent-soft text-accent"
                   : "border-control bg-bg-elev text-fg hover:border-accent"
@@ -70,11 +77,12 @@ export function OpsFilterTable({ rows }: { rows: AutomationTableRow[] }) {
           aria-label="결과 상태 거르기"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
-          className="min-h-11 rounded-lg border border-control bg-bg-elev px-3 text-sm text-fg pointer-coarse:text-base"
+          className="min-h-11 min-w-0 rounded-lg border border-control bg-bg-elev px-3 text-sm text-fg pointer-coarse:text-base"
         >
           <option value="all">모든 상태</option>
           <option value="failed">실패만</option>
-          <option value="attention">주의 (시작만 확인·건너뜀·결과 불명)</option>
+          <option value="attention">결과 확인 필요</option>
+          <option value="skipped">건너뜀</option>
           <option value="no-record">기록 없음</option>
           <option value="running">실행 중</option>
           <option value="success">성공</option>
@@ -84,7 +92,7 @@ export function OpsFilterTable({ rows }: { rows: AutomationTableRow[] }) {
           aria-label="출처 거르기"
           value={sourceFilter}
           onChange={(e) => setSourceFilter(e.target.value as "all" | SourceId)}
-          className="min-h-11 rounded-lg border border-control bg-bg-elev px-3 text-sm text-fg pointer-coarse:text-base"
+          className="min-h-11 min-w-0 rounded-lg border border-control bg-bg-elev px-3 text-sm text-fg pointer-coarse:text-base"
         >
           <option value="all">모든 출처</option>
           <option value="orca">Orca</option>
@@ -99,12 +107,13 @@ export function OpsFilterTable({ rows }: { rows: AutomationTableRow[] }) {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="이름·담당·일정 검색"
-          className="min-h-11 min-w-0 flex-1 rounded-lg border border-control bg-bg-elev px-3 text-sm text-fg placeholder:text-muted pointer-coarse:text-base sm:max-w-xs"
+          className="col-span-2 min-h-11 min-w-0 flex-1 rounded-lg border border-control bg-bg-elev px-3 text-sm text-fg placeholder:text-muted pointer-coarse:text-base sm:max-w-xs"
         />
       </div>
 
       <p className="text-xs text-muted">
-        표시 {filtered.length}개 / 전체 {rows.length}개 (실패 · 실행 중 · 주의 · 다음 실행 가까운 순)
+        표시 {visible.length}개 / 전체 {rows.length}개 (실패 · 실행 중 · 결과 확인 필요 · 다음 실행
+        가까운 순)
       </p>
 
       {filtered.length === 0 ? (
@@ -125,7 +134,7 @@ export function OpsFilterTable({ rows }: { rows: AutomationTableRow[] }) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
-                {filtered.map((row) => (
+                {visible.map((row) => (
                   <tr key={`${row.host}:${row.id}`} className="align-top hover:bg-bg-sunken/50">
                     <td className="px-4 py-3 whitespace-nowrap text-xs font-medium text-muted">
                       {row.host === "macbook" ? "MacBook" : "Mac mini"}
@@ -145,7 +154,8 @@ export function OpsFilterTable({ rows }: { rows: AutomationTableRow[] }) {
                       <div className="flex flex-wrap items-center gap-2">
                         <StatusBadge result={row.effectiveResult} />
                         <span className="font-mono text-xs text-muted tabular-nums">
-                          {row.lastRunKst ?? "기록 없음"}
+                          {row.lastRunKst}
+                          {row.latestSkipped && <small className="block">이후 건너뜀</small>}
                         </span>
                       </div>
                     </td>
@@ -158,44 +168,33 @@ export function OpsFilterTable({ rows }: { rows: AutomationTableRow[] }) {
             </table>
           </div>
 
-          <ul className="space-y-2.5 md:hidden">
-            {filtered.map((row) => (
-              <li
-                key={`${row.host}:${row.id}`}
-                className="rounded-xl border border-line bg-bg-elev p-3.5"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="min-w-0 flex-1">
-                    <div className="text-xs text-muted">
-                      {row.host === "macbook" ? "MacBook" : "Mac mini"} · {sourceLabel(row.source)}
-                    </div>
-                    <div className="mt-0.5 font-medium text-fg-strong break-words">{row.name}</div>
-                  </div>
-                  <StatusBadge result={row.effectiveResult} />
+          <ul className="divide-y divide-line md:hidden">
+            {visible.map((row) => (
+              <li key={row.host + row.id} className="py-1.5 text-xs tabular-nums text-muted">
+                <div className="flex items-start justify-between gap-1">
+                  <span className="min-w-0 break-all text-fg">{row.name}</span>
+                  <span className="shrink-0">
+                    {row.lastRunKst?.slice(0, 11)} <StatusBadge result={row.effectiveResult} />
+                  </span>
                 </div>
-                <dl className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
-                  <div>
-                    <dt className="text-muted">일정</dt>
-                    <dd className="text-fg">{row.scheduleText ?? kindLabel(row.kind)}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-muted">마지막 시각</dt>
-                    <dd className="font-mono text-fg tabular-nums">{row.lastRunKst ?? "기록 없음"}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-muted">다음 실행</dt>
-                    <dd className="font-mono text-fg tabular-nums">{row.nextRunKst ?? "-"}</dd>
-                  </div>
-                  {row.owner ? (
-                    <div>
-                      <dt className="text-muted">담당</dt>
-                      <dd className="text-fg break-words">{row.owner}</dd>
-                    </div>
-                  ) : null}
-                </dl>
+                <div className="break-words">
+                  {row.host === "macbook" ? "MacBook" : "Mac mini"} ·{" "}
+                  {row.scheduleText ?? kindLabel(row.kind)} · 다음{" "}
+                  {row.nextRunKst?.slice(0, 11) ?? "미정"} {row.latestSkipped && "· 이후 건너뜀"}
+                </div>
               </li>
             ))}
           </ul>
+          {!filtering && filtered.length > priority.length && (
+            <button
+              type="button"
+              aria-expanded={expanded}
+              className="min-h-11 w-full cursor-pointer rounded-lg border border-control text-sm text-accent"
+              onClick={() => setExpanded(!expanded)}
+            >
+              {expanded ? "접기" : `나머지 ${filtered.length - priority.length}개 보기`}
+            </button>
+          )}
         </>
       )}
     </div>

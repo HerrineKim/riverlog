@@ -5,11 +5,36 @@ import { OpsSettingsGroups } from "./OpsSettingsGroups";
 import { kindLabel, sourceLabel, StatusBadge } from "./OpsStatusBadge";
 import { OpsTimeline } from "./OpsTimeline";
 
+function Failures({ items }: { items: OpsDashboardModel["failedAutomations"] }) {
+  return (
+    <ul className="divide-y divide-line rounded-xl border border-danger/40 bg-bg">
+      {items.map((item) => (
+        <li
+          key={`${item.host}:${item.id}`}
+          className="flex items-center justify-between gap-2 px-2 py-1 text-sm"
+        >
+          <div className="min-w-0">
+            <span className="block truncate text-fg-strong sm:whitespace-normal sm:break-all">
+              {item.name}
+            </span>
+            <span className="text-xs text-muted">
+              {item.host === "macbook" ? "MacBook" : "Mac mini"} · {sourceLabel(item.source)}
+            </span>
+          </div>
+          <span className="shrink-0 text-xs text-muted tabular-nums">
+            {item.lastRunKst?.slice(0, 11)}
+            {item.latestSkipped && <small className="block">이후 건너뜀</small>}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
 export function OpsDashboard({ model }: { model: OpsDashboardModel }) {
   const hostList = [model.hosts.macbook, model.hosts["mac-mini"]];
 
   return (
-    <main className="mx-auto w-full max-w-6xl flex-1 space-y-8 px-4 py-6 sm:px-6">
+    <main className="mx-auto w-full max-w-6xl flex-1 space-y-5 px-3 py-4 sm:px-6">
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
         <div className="min-w-0">
           <h1 className="text-xl font-semibold text-fg-strong">기기 자동화 · 설정 현황</h1>
@@ -44,24 +69,15 @@ export function OpsDashboard({ model }: { model: OpsDashboardModel }) {
                 <span aria-hidden>✕</span>
                 <span>실패한 자동화 {model.failedAutomations.length}건</span>
               </div>
-              <ul className="divide-y divide-line rounded-xl border border-danger/40 bg-bg">
-                {model.failedAutomations.map((item) => (
-                  <li
-                    key={`${item.host}:${item.id}`}
-                    className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 text-sm"
-                  >
-                    <div className="min-w-0">
-                      <span className="font-medium text-fg-strong break-words">{item.name}</span>
-                      <span className="ml-2 text-xs text-muted">
-                        {item.host === "macbook" ? "MacBook" : "Mac mini"} · {sourceLabel(item.source)}
-                      </span>
-                    </div>
-                    <span className="font-mono text-xs text-muted tabular-nums">
-                      {item.lastRunKst ?? "기록 없음"}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              <Failures items={model.failedAutomations.slice(0, 5)} />
+              {model.failedAutomations.length > 5 && (
+                <details>
+                  <summary className="min-h-11 cursor-pointer text-sm leading-11">
+                    실패 {model.failedAutomations.length - 5}건 더 보기
+                  </summary>
+                  <Failures items={model.failedAutomations.slice(5)} />
+                </details>
+              )}
               {model.failureSummary.unverifiedReasons.length > 0 ? (
                 <p className="text-xs text-muted">
                   확인하지 못한 범위: {model.failureSummary.unverifiedReasons.join(" · ")}
@@ -85,54 +101,24 @@ export function OpsDashboard({ model }: { model: OpsDashboardModel }) {
             </div>
           )}
 
-          <div className="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-2">
-            {hostList.map((host) => (
-              <div
-                key={host.host}
-                className="flex flex-col gap-1 rounded-xl border border-line bg-bg px-3.5 py-3 text-sm"
+          <ul className="mt-2 divide-y divide-line border-t border-line">
+            {hostList.map((h) => (
+              <li
+                key={h.host}
+                className="flex flex-wrap items-center justify-between gap-1 py-2 text-xs tabular-nums"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-semibold text-fg-strong">{host.label}</span>
-                  {host.status === "error" ? (
-                    <span className="rounded-full border border-danger/60 px-2.5 py-0.5 text-xs font-medium text-danger">
-                      ✕ 저장소 읽기 실패
-                    </span>
-                  ) : host.status === "missing" ? (
-                    <span className="rounded-full border border-line px-2.5 py-0.5 text-xs font-medium text-muted">
-                      ? 데이터 없음
-                    </span>
-                  ) : host.isStale ? (
-                    <span className="rounded-full border border-danger/60 px-2.5 py-0.5 text-xs font-medium text-danger">
-                      ! 오래된 데이터 (3시간 초과)
-                    </span>
-                  ) : (
-                    <span className="rounded-full border border-accent/40 bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-accent">
-                      ● 최신 ({host.relativeAge})
-                    </span>
-                  )}
-                </div>
-
-                {host.status === "ok" ? (
-                  <div className="space-y-1 text-xs text-muted">
-                    <div className="font-mono tabular-nums">
-                      마지막 갱신: {host.collectedAtKst} · 자동화 {host.automationCount}개
-                    </div>
-                    {host.unreadSources.length > 0 ? (
-                      <div className="font-medium text-fg">
-                        일부 출처 못 읽음: {host.unreadSources.map(sourceLabel).join(", ")}
-                      </div>
-                    ) : null}
-                  </div>
-                ) : host.status === "error" ? (
-                  <p className="text-xs text-danger">{host.errorMessage}</p>
-                ) : (
-                  <p className="text-xs text-muted">
-                    이 기기에서 아직 수집 데이터가 올라오지 않아 못 읽었습니다.
-                  </p>
-                )}
-              </div>
+                <strong>{h.label}</strong>
+                <span>{h.collectedAtKst?.slice(0, 11)}</span>
+                <span className={h.isStale || h.status !== "ok" ? "text-danger" : "text-accent"}>
+                  {h.status !== "ok"
+                    ? "못 읽음"
+                    : h.isStale
+                      ? `오래됨 · ${h.relativeAge}`
+                      : `갱신 ${h.relativeAge}`}
+                </span>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       </section>
 
@@ -150,7 +136,7 @@ export function OpsDashboard({ model }: { model: OpsDashboardModel }) {
             정기 자동화
           </h2>
           <p className="text-xs text-muted">
-            ◐ 시작만 확인(결과 없음) · ⊘ 건너뜀(조건 미충족) · ? 결과 불명 · — 기록 없음
+            ◐ 시작만 확인(결과 없음) · ⊘ 건너뜀(조건 미충족) · ? 결과 불명
           </p>
         </div>
         <OpsFilterTable rows={model.regularAutomations} />
@@ -162,7 +148,7 @@ export function OpsDashboard({ model }: { model: OpsDashboardModel }) {
         </h2>
 
         <div className="space-y-2.5">
-          <details className="rounded-2xl border border-line bg-bg-elev px-4 py-2">
+          <details className="border-b border-line">
             <summary className="flex min-h-11 cursor-pointer items-center justify-between text-sm font-medium text-fg-strong">
               <span>한 번만 도는 대기</span>
               <span className="font-mono text-xs text-muted tabular-nums">
@@ -187,7 +173,8 @@ export function OpsDashboard({ model }: { model: OpsDashboardModel }) {
                       <div className="min-w-0">
                         <div className="font-medium text-fg-strong break-words">{row.name}</div>
                         <div className="text-xs text-muted">
-                          {row.host === "macbook" ? "MacBook" : "Mac mini"} · {sourceLabel(row.source)}
+                          {row.host === "macbook" ? "MacBook" : "Mac mini"} ·{" "}
+                          {sourceLabel(row.source)}
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
@@ -203,7 +190,7 @@ export function OpsDashboard({ model }: { model: OpsDashboardModel }) {
             )}
           </details>
 
-          <details className="rounded-2xl border border-line bg-bg-elev px-4 py-2">
+          <details className="border-b border-line">
             <summary className="flex min-h-11 cursor-pointer items-center justify-between text-sm font-medium text-fg-strong">
               <span>꺼진 자동화</span>
               <span className="font-mono text-xs text-muted tabular-nums">
@@ -222,8 +209,8 @@ export function OpsDashboard({ model }: { model: OpsDashboardModel }) {
                     <div className="min-w-0">
                       <div className="font-medium text-fg-strong break-words">{row.name}</div>
                       <div className="text-xs text-muted">
-                        {row.host === "macbook" ? "MacBook" : "Mac mini"} · {sourceLabel(row.source)} ·{" "}
-                        {row.scheduleText ?? kindLabel(row.kind)}
+                        {row.host === "macbook" ? "MacBook" : "Mac mini"} ·{" "}
+                        {sourceLabel(row.source)} · {row.scheduleText ?? kindLabel(row.kind)}
                       </div>
                     </div>
                     <span className="rounded-full border border-line bg-bg-sunken px-2.5 py-0.5 text-xs text-muted">
@@ -273,8 +260,8 @@ export function OpsDashboard({ model }: { model: OpsDashboardModel }) {
                 <div className="font-semibold text-fg-strong">{host.label}</div>
                 <p className="mt-2 text-xs">
                   {host.status === "error"
-                    ? `설정을 읽지 못했습니다: ${host.errorMessage}`
-                    : "수집된 설정 데이터가 없습니다."}
+                    ? `${host.errorMessage}`
+                    : "기기 설정을 읽지 못했습니다."}
                 </p>
               </div>
             ),
