@@ -21,7 +21,8 @@ export default function TagExplorer({ groups, panels }: { groups: Groups; panels
   const panel = panels[selected] ?? panels[firstTag];
   const [query, setQuery] = useUrlState("q", "");
   // The results and the no-match message both read the deferred value, so clearing the box never echoes “” for a frame
-  const searched = useDeferredValue(query);
+  const deferredQuery = useDeferredValue(query);
+  const searched = query && deferredQuery ? deferredQuery : query;
   const q = searched.trim().toLowerCase().replace(/^#/, "");
   const [tailOpen, setTailOpen] = useState(false);
   const narrow = useMediaQuery("(width < 64rem)");
@@ -36,7 +37,7 @@ export default function TagExplorer({ groups, panels }: { groups: Groups; panels
   useLayoutEffect(() => {
     const button = selectedRef.current;
     const preview = panelRef.current;
-    if (!narrow || q || !button || !preview) return;
+    if (!narrow || !button || !preview) return;
     if (selected !== panel?.tag) {
       preview.hidePopover();
       return;
@@ -48,7 +49,7 @@ export default function TagExplorer({ groups, panels }: { groups: Groups; panels
     openerRef.current = button;
     button.scrollIntoView({ block: "center", behavior: "instant" });
     openPreview(button, preview, closeRef.current);
-  }, [narrow, panel, selected, q]);
+  }, [narrow, panel, selected]);
 
   const pick = (tag: string, button: HTMLButtonElement) => {
     setSelected(tag);

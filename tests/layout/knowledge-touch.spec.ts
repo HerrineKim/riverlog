@@ -213,7 +213,7 @@ for (const width of [320, 390]) {
   });
 }
 
-test("clearing a tag search restores the preview named in the URL", async ({ page }) => {
+test("clearing a shared search keeps the input focused and the tag selected", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/knowledge/tags?tag=react&q=react");
   const search = page.getByRole("searchbox");
@@ -221,5 +221,28 @@ test("clearing a tag search restores the preview named in the URL", async ({ pag
   await expect(page.getByRole("group", { name: "미리 볼 태그 고르기" })).toHaveCount(0);
   await search.clear();
   await expect(page).toHaveURL(/\?tag=react$/);
-  await expect(page.getByRole("complementary", { name: "#react", exact: true })).toBeInViewport();
+  await expect(page.getByRole("button", { name: /^#react\s*\d+$/, pressed: true })).toBeVisible();
+  await expect(search).toBeFocused();
+  await expect(page.locator("aside")).toBeHidden();
+});
+
+test("retyping a tag search does not reopen a dismissed preview or move the page", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/knowledge/tags?tag=react");
+  await page.getByRole("button", { name: "미리보기 닫기" }).tap();
+  const search = page.getByRole("searchbox");
+  await search.tap();
+  await page.keyboard.type("no");
+  const groups = page.getByRole("group", { name: "미리 볼 태그 고르기" });
+  await expect(groups).toHaveCount(0);
+  const position = await page.evaluate(() => scrollY);
+  await page.keyboard.press("Backspace");
+  await page.keyboard.press("Backspace");
+  await expect(groups).toHaveCount(2);
+  await expect.soft(search).toBeFocused();
+  expect.soft(await page.evaluate(() => scrollY)).toBe(position);
+  await expect.soft(page.locator("aside")).toBeHidden();
+  await page.keyboard.type("css");
+  await expect(search).toHaveValue("css");
+  await expect(page).toHaveURL(/tag=react&q=css$/);
 });
