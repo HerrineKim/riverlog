@@ -37,8 +37,7 @@ export default function AboutPage() {
     <>
       <main>
         <section className="relative overflow-hidden border-b border-line/70">
-          {/* The site's one river motif at page scale: the header mark, enlarged and faded behind the intro */}
-          <RiverMark className="pointer-events-none absolute -right-24 -bottom-28 size-[28rem] text-accent opacity-[0.06]" />
+          <RiverMark className="pointer-events-none absolute -top-6 -right-12 size-64 text-accent opacity-[0.09] sm:-top-8 sm:-right-16 sm:size-[26rem]" />
           <div className="relative mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
             <div className="flex items-center gap-4">
               {about.photo && (
@@ -53,11 +52,20 @@ export default function AboutPage() {
                 />
               )}
               <div className="min-w-0">
-                {/* Without a headline, the name is the page's h1 */}
-                <NameTag className="font-semibold text-fg-strong">
-                  {site.nickname} <span className="font-normal text-muted">· {site.author}</span>
+                <NameTag
+                  className={
+                    about.headline
+                      ? "font-semibold text-fg-strong"
+                      : "font-display text-4xl leading-[1.08] font-normal tracking-tight text-fg-strong sm:text-5xl lg:text-6xl"
+                  }
+                >
+                  {site.nickname} <span className="text-muted">· {site.author}</span>
                 </NameTag>
-                {about.role && <p className="text-sm text-muted">{about.role}</p>}
+                {about.role && (
+                  <p className={about.headline ? "text-sm text-muted" : "mt-1.5 text-sm text-muted sm:text-base"}>
+                    {about.role}
+                  </p>
+                )}
               </div>
             </div>
 
@@ -67,16 +75,64 @@ export default function AboutPage() {
               </h1>
             )}
 
-            <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-16">
+            <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_18.5rem] lg:gap-16">
               <div className="max-w-2xl">
-                <Prose markdown={about.body} />
+                <Prose
+                  markdown={about.body}
+                  className="[&_ul]:ml-1.5 [&_ul]:list-none [&_ul]:border-l [&_ul]:border-line [&_ul]:pl-6 [&_ul>li]:relative [&_ul>li]:my-0 [&_ul>li]:pb-5 [&_ul>li]:pl-0 [&_ul>li:last-child]:pb-0 [&_ul>li]:before:absolute [&_ul>li]:before:top-[0.6rem] [&_ul>li]:before:-left-[1.78rem] [&_ul>li]:before:size-2 [&_ul>li]:before:rounded-full [&_ul>li]:before:bg-accent [&_ul>li]:before:ring-2 [&_ul>li]:before:ring-bg [&_ul>li]:before:content-[''] [&_ul>li:nth-child(1)]:before:opacity-100 [&_ul>li:nth-child(2)]:before:opacity-75 [&_ul>li:nth-child(3)]:before:opacity-55 [&_ul>li:nth-child(4)]:before:opacity-40 [&_ul>li:nth-child(n+5)]:before:opacity-25 [&_ul>li>p:first-child]:mt-0 [&_ul>li>p:first-child]:mb-1 [&_ul>li>p:first-child]:font-medium [&_ul>li>p:first-child]:text-fg-strong [&_ul>li>p+p]:my-0 [&_ul>li>p+p]:text-[0.9375rem] [&_ul>li>p+p]:leading-[1.7] [&_ul>li>p+p]:text-muted"
+                />
               </div>
-              <section aria-labelledby="contact-heading" className="lg:pt-1">
-                <h2 id="contact-heading" className="mb-3 text-sm font-semibold text-muted">
-                  연락·구독
-                </h2>
-                <SocialLinks />
-              </section>
+              <div className="lg:pt-1">
+                <nav aria-label="바로가기" className="mb-8">
+                  <h2 className="mb-3 text-sm font-semibold text-muted">둘러보기</h2>
+                  <ul className="divide-y divide-line rounded-xl border border-line bg-bg-elev">
+                    <li>
+                      <IntentLink
+                        href="/blog"
+                        className="group flex min-h-11 items-center justify-between gap-3 px-3.5 py-2.5 text-sm transition hover:text-accent"
+                      >
+                        <span className="font-medium text-fg-strong group-hover:text-accent">최근 글</span>
+                        <span className="text-xs text-muted">블로그 전체 <span aria-hidden>→</span></span>
+                      </IntentLink>
+                    </li>
+                    <li>
+                      <IntentLink
+                        href="/knowledge/dictionary"
+                        className="group flex min-h-11 items-center justify-between gap-3 px-3.5 py-2.5 text-sm transition hover:text-accent"
+                      >
+                        <span className="font-medium text-fg-strong group-hover:text-accent">지식 창고</span>
+                        <span className="text-xs text-muted tabular-nums">
+                          {stats.categories}개 분야 · {stats.notes}개 <span aria-hidden>→</span>
+                        </span>
+                      </IntentLink>
+                    </li>
+                    <li>
+                      <IntentLink
+                        href="/knowledge"
+                        className="group flex min-h-11 items-center justify-between gap-3 px-3.5 py-2.5 text-sm transition hover:text-accent"
+                      >
+                        <span className="font-medium text-fg-strong group-hover:text-accent">3D 마인드맵</span>
+                        <span className="text-xs text-muted">개념 연결 <span aria-hidden>→</span></span>
+                      </IntentLink>
+                    </li>
+                    <li>
+                      <IntentLink
+                        href="/portfolio"
+                        className="group flex min-h-11 items-center justify-between gap-3 px-3.5 py-2.5 text-sm transition hover:text-accent"
+                      >
+                        <span className="font-medium text-fg-strong group-hover:text-accent">포트폴리오</span>
+                        <span className="text-xs text-muted">프로젝트 <span aria-hidden>→</span></span>
+                      </IntentLink>
+                    </li>
+                  </ul>
+                </nav>
+                <section aria-labelledby="contact-heading">
+                  <h2 id="contact-heading" className="mb-3 text-sm font-semibold text-muted">
+                    연락·구독
+                  </h2>
+                  <SocialLinks />
+                </section>
+              </div>
             </div>
           </div>
         </section>
