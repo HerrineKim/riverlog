@@ -2,7 +2,7 @@
 
 import IntentLink from "@/components/IntentLink";
 import UrlStateSync from "@/components/UrlStateSync";
-import { useDeferredValue, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import NoResults from "@/components/NoResults";
 import useMediaQuery from "@/hooks/useMediaQuery";
 import useStickyBarOffset from "@/hooks/useStickyBarOffset";
@@ -18,14 +18,13 @@ export default function TagExplorer({ groups, panels }: { groups: Groups; panels
   const all = [...groups.top, ...groups.mid, ...groups.tail];
   const firstTag = groups.top[0]?.tag ?? "";
   const [selected, setSelected] = useUrlState("tag", "");
-  const panel = panels[selected] ?? panels[firstTag];
+  const wide = useMediaQuery("(min-width: 64rem)");
+  const chosen = Object.hasOwn(panels, selected) ? panels[selected] : undefined;
+  const panel = chosen ?? panels[firstTag];
+  const active = wide ? panel : chosen;
   const [query, setQuery] = useUrlState("q", "");
-  // The results and the no-match message both read the deferred value, so clearing the box never echoes “” for a frame
-  const deferredQuery = useDeferredValue(query);
-  const searched = query && deferredQuery ? deferredQuery : query;
-  const q = searched.trim().toLowerCase().replace(/^#/, "");
+  const q = query.trim().toLowerCase().replace(/^#/, "");
   const [tailOpen, setTailOpen] = useState(false);
-  const narrow = useMediaQuery("(width < 64rem)");
   const openerRef = useRef<HTMLButtonElement>(null);
   const selectedRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -37,8 +36,8 @@ export default function TagExplorer({ groups, panels }: { groups: Groups; panels
   useLayoutEffect(() => {
     const button = selectedRef.current;
     const preview = panelRef.current;
-    if (!narrow || !button || !preview) return;
-    if (selected !== panel?.tag) {
+    if (preview?.popover !== "auto") return;
+    if (!button) {
       preview.hidePopover();
       return;
     }
@@ -49,12 +48,12 @@ export default function TagExplorer({ groups, panels }: { groups: Groups; panels
     openerRef.current = button;
     button.scrollIntoView({ block: "center", behavior: "instant" });
     openPreview(button, preview, closeRef.current);
-  }, [narrow, panel, selected]);
+  }, [selected]);
 
   const pick = (tag: string, button: HTMLButtonElement) => {
     setSelected(tag);
     const preview = panelRef.current;
-    if (!narrow || !preview) return;
+    if (preview?.popover !== "auto") return;
     openerRef.current = button;
     openPreview(button, preview, closeRef.current);
   };
@@ -65,7 +64,7 @@ export default function TagExplorer({ groups, panels }: { groups: Groups; panels
     <div>
       <UrlStateSync />
       <p className="sr-only" aria-live="polite">
-        {panel && !q ? `#${panel.tag} 노트 ${panel.count}개` : ""}
+        {active && !q ? `#${active.tag} 노트 ${active.count}개` : ""}
       </p>
       <div ref={barRef} className="sticky top-14 z-20 -mx-4 flex flex-wrap items-end gap-3 border-b border-line/70 bg-bg px-4 py-3 sm:-mx-6 sm:px-6">
         <label className="min-w-0 flex-1">
@@ -101,7 +100,7 @@ export default function TagExplorer({ groups, panels }: { groups: Groups; panels
               inputRef.current?.focus();
             }}
           >
-            “{searched}”에 해당하는 태그가 없어요.
+            “{query}”에 해당하는 태그가 없어요.
           </NoResults>
         ) : (
           <ul className="below-sticky-bar mt-8 flex flex-wrap gap-2">
@@ -120,7 +119,7 @@ export default function TagExplorer({ groups, panels }: { groups: Groups; panels
             </h2>
             <div role="group" aria-label="미리 볼 태그 고르기" className="mt-3 grid gap-x-6 sm:grid-cols-2">
               {groups.top.map((t) => {
-                const on = t.tag === panel?.tag;
+                const on = t.tag === active?.tag;
                 return (
                   <button
                     key={t.tag}
@@ -147,8 +146,8 @@ export default function TagExplorer({ groups, panels }: { groups: Groups; panels
             <aside
               ref={panelRef}
               aria-labelledby="tag-panel-h"
-              popover={narrow ? "auto" : undefined}
-              className="max-lg:[&:not(:popover-open)]:hidden max-lg:fixed max-lg:inset-x-0 max-lg:top-auto max-lg:bottom-0 max-lg:mx-auto max-lg:max-h-[45dvh] max-lg:w-full max-lg:max-w-xl max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:rounded-t-2xl max-lg:bg-bg-elev max-lg:shadow-2xl lg:col-start-2 lg:row-span-2 lg:row-start-1"
+              popover={wide ? undefined : "auto"}
+              className="max-lg:[&:not(:popover-open)]:hidden max-lg:fixed max-lg:inset-x-0 max-lg:top-auto max-lg:bottom-0 max-lg:mx-auto max-lg:max-h-[45dvh] max-lg:w-full max-lg:max-w-xl max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:rounded-t-2xl max-lg:bg-bg-elev max-lg:shadow-2xl lg:block lg:col-start-2 lg:row-span-2 lg:row-start-1"
             >
               <div className="border border-line bg-bg-elev px-4 pb-6 lg:sticky lg:top-36 lg:rounded-2xl lg:p-6">
                 <div className="flex justify-between gap-3 max-lg:sticky max-lg:top-0 max-lg:items-center max-lg:bg-bg-elev max-lg:py-2 lg:items-baseline">
@@ -206,7 +205,7 @@ export default function TagExplorer({ groups, panels }: { groups: Groups; panels
                 </h2>
                 <div role="group" aria-label="미리 볼 태그 고르기" className="mt-3 flex flex-wrap gap-2">
                   {groups.mid.map((t) => {
-                    const on = t.tag === panel?.tag;
+                    const on = t.tag === active?.tag;
                     return (
                       <button
                         key={t.tag}

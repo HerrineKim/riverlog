@@ -246,3 +246,53 @@ test("retyping a tag search does not reopen a dismissed preview or move the page
   await expect(search).toHaveValue("css");
   await expect(page).toHaveURL(/tag=react&q=css$/);
 });
+
+for (const suffix of ["", "?tag=nonexistent_tag_xyz"]) {
+  test(`mobile tags have no implicit selection at /knowledge/tags${suffix}`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const response = await page.goto("/knowledge/tags" + suffix);
+    expect.soft((await response?.text())?.includes('aria-pressed="true"')).toBe(false);
+    const first = page.getByRole("group").first().getByRole("button").first();
+    await expect(first).toHaveAttribute("aria-pressed", "false");
+    await expect(first).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(page.locator("main p[aria-live]")).toBeEmpty();
+    await expect(page.locator("aside")).toBeHidden();
+    await page.setViewportSize({ width: 1024, height: 844 });
+    await expect(first).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("aside h2")).toHaveText("#frontend");
+  });
+}
+
+test("outside dismissal survives a tablet width change", async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 844 });
+  await page.goto("/knowledge/tags?tag=react");
+  const preview = page.locator("aside");
+  await expect(preview).toBeVisible();
+  const search = page.getByRole("searchbox");
+  await search.tap();
+  await expect(preview).toBeHidden();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.setViewportSize({ width: 1024, height: 844 });
+  await expect(preview).toBeVisible();
+  await page.setViewportSize({ width: 900, height: 844 });
+  await expect(preview).toHaveAttribute("popover", "auto");
+  await expect(preview).toBeHidden();
+  await expect(search).toBeFocused();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
+
+test("landscape map controls clear the selected card", async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto("/knowledge");
+  const first = page.getByRole("button", { name: /^Frontend\s*\d/ });
+  await first.tap();
+  const card = page.getByRole("region", { name: "선택한 노드" });
+  await expect(card).toBeVisible();
+  const zoom = page.getByRole("group", { name: "확대·축소" });
+  const legend = page.locator("ul").filter({ has: first }).first();
+  const box = await card.evaluate(el => el.getBoundingClientRect().toJSON());
+  const bar = await zoom.evaluate(el => el.getBoundingClientRect().toJSON());
+  const row = await legend.evaluate(el => el.getBoundingClientRect().toJSON());
+  expect(box.right).toBeLessThanOrEqual(Math.min(row.left, bar.left));
+  expect(row.bottom).toBeLessThanOrEqual(bar.top);
+});
