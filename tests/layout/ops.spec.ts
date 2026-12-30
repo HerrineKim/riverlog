@@ -157,4 +157,31 @@ test.describe.serial("/ops layout and auth boundaries", () => {
     await expect(page.locator("tbody").getByText("건너뜀", { exact: true }).first()).toBeVisible();
     await expect(page.getByRole("button", { name: /나머지/ })).toHaveCount(0);
   });
+
+  test("search restores duplicate hidden settings", async ({ page }) => {
+    const records = makeFictionalStoreRecords();
+    const settings = records.macbook.snapshot.settings;
+    settings.roles = ["[숨김]", "[숨김]"];
+    settings.groups = [
+      {
+        id: "skills",
+        items: ["하나", "둘", "셋", "넷"].map((summary, index) => ({
+          name: index === 2 ? "alpha" : "[숨김]",
+          summary,
+        })),
+      },
+    ];
+    await fs.mkdir(STORE_DIR, { recursive: true });
+    await fs.writeFile(path.join(STORE_DIR, "macbook.json"), JSON.stringify(records.macbook));
+    await page.goto("/ops");
+    await page.getByLabel("비밀번호").fill(TEST_PASSWORD);
+    await page.getByRole("button", { name: "로그인" }).click();
+    const search = page.getByLabel("MacBook 설정 항목 검색");
+    const rows = page.locator("details li").filter({ hasText: /하나|둘|셋|넷/ });
+    await search.fill("alpha");
+    await expect(rows).toHaveCount(1);
+    await expect(rows).toContainText("셋");
+    await search.clear();
+    await expect(rows).toHaveCount(4);
+  });
 });

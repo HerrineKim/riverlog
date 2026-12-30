@@ -29,6 +29,7 @@ export type AutomationTableRow = {
   kind: AutomationKind;
   scheduleText: string | null;
   effectiveResult: RunResult | null;
+  subsequentResult: RunResult | null;
   latestSkipped: boolean;
   lastRunKst: string | null;
   elapsedKst: string | null;
@@ -188,7 +189,8 @@ function history(a: Automation) {
 }
 
 function effectiveRun(runs: Automation["recentRuns"]) {
-  return runs.find((r) => r.result !== "skipped") ?? runs[0];
+  return runs.find((r) => r.result === "success" || r.result === "failed")
+    ?? runs.find((r) => r.result !== "skipped") ?? runs[0];
 }
 
 export function effectiveResult(a: Automation) {
@@ -329,7 +331,7 @@ function buildHostView(host: HostId, readResult: ReadHostResult, nowMs: number):
       failedCount: 0,
     };
   }
-  if (readResult.status === "error") {
+  if (readResult.status === "error" || readResult.status === "invalid") {
     return {
       host,
       label: hostLabel(host),
@@ -382,6 +384,7 @@ function toAutomationRow(host: HostId, a: Automation, nowMs: number): Automation
     kind: a.kind,
     scheduleText: a.scheduleText,
     effectiveResult: run?.result ?? null,
+    subsequentResult: runs.find(r => r !== run && r.result !== "skipped" && run && Date.parse(r.startedAt) > Date.parse(run.startedAt))?.result ?? null,
     latestSkipped: runs[0]?.result === "skipped" && run !== runs[0],
     lastRunKst: lastRunIso ? formatKstDateTime(lastRunIso) : null,
     elapsedKst: nextMs < nowMs ? formatKstDateTime(nextMs) : null,
@@ -494,6 +497,11 @@ export function buildOpsDashboardModel(
       }
     }
   }
+
+  const unchecked = [...regularAutomations, ...onceAutomations].filter(
+    row => row.subsequentResult || (row.effectiveResult !== "success" && row.effectiveResult !== "failed"),
+  ).length;
+  if (unchecked) unverifiedReasons.push(`결과 미확인 ${unchecked}개`);
 
   let failureSummary: FailureSummary;
   if (hosts.macbook.status !== "ok" && hosts["mac-mini"].status !== "ok") {

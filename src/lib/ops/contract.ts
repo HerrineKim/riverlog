@@ -91,12 +91,12 @@ function hasOnlyKeys(obj: Record<string, unknown>, allowed: readonly string[]): 
   return true;
 }
 
-function isIsoWithTimezone(value: unknown): value is string {
+export function isIsoWithTimezone(value: unknown): value is string {
   return typeof value === "string" && value.length <= 64 && ISO_TZ_RE.test(value) && !Number.isNaN(Date.parse(value));
 }
 
 function isBoundedString(value: unknown, maxLen: number): value is string {
-  return typeof value === "string" && value.length <= maxLen;
+  return typeof value === "string" && [...value].length <= maxLen;
 }
 
 function isNullableBoundedString(value: unknown, maxLen: number): value is string | null {

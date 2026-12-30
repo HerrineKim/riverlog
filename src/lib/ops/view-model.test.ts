@@ -223,6 +223,7 @@ describe("buildOpsDashboardModel", () => {
     expect(oneMissingNoFail.failureSummary.unverifiedReasons.length).toBeGreaterThan(0);
 
     const freshBoth = makeHostSnapshot("mac-mini");
+    for (const snapshot of [freshBoth, okSnap]) snapshot.automations[2]!.enabled = false;
     const allClear = buildOpsDashboardModel(
       {
         status: "ok",
@@ -378,7 +379,8 @@ describe("buildOpsDashboardModel", () => {
     );
 
     expect(model.hosts["mac-mini"].unreadSources).toEqual([]);
-    expect(model.failureSummary.kind).toBe("ok");
+    expect(model.failureSummary.kind).toBe("partial-ok");
+    expect(model.failureSummary.unverifiedReasons).toEqual(["결과 미확인 2개"]);
     const miniUpcomingIds = model.timeline.lanes["mac-mini"].discreteSlots.flatMap((s) =>
       s.events.filter((e) => e.kind === "upcoming").map((e) => e.automationId),
     );
@@ -444,9 +446,42 @@ it("keeps the current instant scheduled and sorts elapsed times after future run
   expect(dashboard(0).regularAutomations[0]?.nextRunAtMs).toBe(Date.parse(at));
   for (const offset of [1, 4 * 3600_000]) {
     const model = dashboard(offset);
-    expect(model.regularAutomations.map((row) => row.id)).toEqual(["macbook-daily", "macbook-freq"]);
+    expect(model.regularAutomations.map((row) => row.id)).toEqual([
+      "macbook-daily",
+      "macbook-freq",
+    ]);
     for (const row of [model.regularAutomations[1], model.onceAutomations[0]]) {
       expect(row).toMatchObject({ elapsedKst: formatKstDateTime(at), nextRunKst: null });
     }
   }
+});
+
+it.each(["running", "unknown", "started"] as const)("retains failure during %s", (result) => {
+  const snapshot = makeHostSnapshot("macbook");
+  const daily = snapshot.automations[0]!;
+  daily.recentRuns[0]!.result = "failed";
+  daily.lastRun = { startedAt: snapshot.collectedAt, finishedAt: null, result };
+  const model = buildOpsDashboardModel(
+    { status: "ok", record: { snapshot, storedAt: snapshot.collectedAt } },
+    { status: "invalid" },
+  );
+  expect(model.failedAutomations[0]).toMatchObject({ id: daily.id, subsequentResult: result });
+  expect(model.hosts["mac-mini"].status).toBe("error");
+});
+
+it("qualifies the summary when enabled results are missing", () => {
+  const read = (host: Snapshot["host"]) => {
+    const snapshot = makeHostSnapshot(host);
+    snapshot.automations = snapshot.automations.slice(0, 1);
+    snapshot.automations[0]!.lastRun = null;
+    snapshot.automations[0]!.recentRuns = [];
+    return { status: "ok" as const, record: { snapshot, storedAt: snapshot.collectedAt } };
+  };
+  expect(
+    buildOpsDashboardModel(
+      read("macbook"),
+      read("mac-mini"),
+      Date.parse("2026-12-30T08:00:00+09:00"),
+    ).failureSummary,
+  ).toEqual({ kind: "partial-ok", unverifiedReasons: ["결과 미확인 2개"] });
 });

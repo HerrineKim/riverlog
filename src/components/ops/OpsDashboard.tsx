@@ -2,7 +2,7 @@ import type { OpsDashboardModel } from "@/lib/ops/view-model";
 import { OpsFilterTable } from "./OpsFilterTable";
 import { OpsLogoutButton } from "./OpsLogoutButton";
 import { OpsSettingsGroups } from "./OpsSettingsGroups";
-import { kindLabel, sourceLabel, StatusBadge } from "./OpsStatusBadge";
+import { kindLabel, resultMeta, sourceLabel, StatusBadge } from "./OpsStatusBadge";
 import { OpsTimeline } from "./OpsTimeline";
 
 function Failures({ items }: { items: OpsDashboardModel["failedAutomations"] }) {
@@ -23,6 +23,7 @@ function Failures({ items }: { items: OpsDashboardModel["failedAutomations"] }) 
           </div>
           <span className="shrink-0 text-xs text-muted tabular-nums">
             {item.lastRunKst?.slice(0, 11)}
+            {item.subsequentResult && <span className="block">이후 {resultMeta(item.subsequentResult).label}</span>}
             {item.latestSkipped && <small className="block">이후 건너뜀</small>}
           </span>
         </li>

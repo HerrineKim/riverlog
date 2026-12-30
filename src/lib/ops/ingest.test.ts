@@ -250,7 +250,7 @@ describe("createFileOpsStore error logging", () => {
     try {
       const store = createFileOpsStore(tmpDir);
       const res = await store.readHost("macbook");
-      expect(res.status).toBe("error");
+      expect(res.status).toBe("invalid");
       expect(spy).toHaveBeenCalledTimes(1);
       const logged = String(spy.mock.calls[0]?.[0] ?? "");
       expect(logged).toContain("host=macbook");
@@ -263,3 +263,45 @@ describe("createFileOpsStore error logging", () => {
     }
   });
 });
+
+it("accepts 160 Unicode code points and rejects 161", async () => {
+  setupTokens();
+  const snapshot = makeSnapshot();
+  for (const length of [160, 161]) {
+    snapshot.settings.groups[0]!.items = [{ name: "sample", summary: "🌊".repeat(length) }];
+    const result = await handleIngest({
+      authHeader: `Bearer ${MACBOOK_TOKEN}`,
+      rawBody: JSON.stringify(snapshot),
+      contentLengthHeader: null,
+      store: createMemoryOpsStore(),
+      nowMs: Date.parse(snapshot.collectedAt),
+    });
+    expect(result.status).toBe(length === 160 ? 204 : 400);
+  }
+});
+
+it.each(["", "{", "null", "{}", '{"storedAt":"bad","snapshot":{}}'])(
+  "repairs invalid storage %j",
+  async (raw) => {
+    setupTokens();
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "ops-invalid-"));
+    try {
+      const store = createFileOpsStore(dir);
+      await fs.writeFile(path.join(dir, "macbook.json"), raw);
+      expect(await store.readHost("macbook")).toEqual({ status: "invalid" });
+      const snapshot = makeSnapshot();
+      expect(
+        await handleIngest({
+          authHeader: `Bearer ${MACBOOK_TOKEN}`,
+          rawBody: JSON.stringify(snapshot),
+          contentLengthHeader: null,
+          store,
+          nowMs: Date.parse(snapshot.collectedAt),
+        }),
+      ).toEqual({ status: 204 });
+      expect(await store.readHost("macbook")).toMatchObject({ status: "ok", record: { snapshot } });
+    } finally {
+      await fs.rm(dir, { recursive: true, force: true });
+    }
+  },
+);

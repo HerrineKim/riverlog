@@ -1,11 +1,28 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import { isRecord } from "@/lib/guards";
+import { isIsoWithTimezone, validateSnapshot } from "./contract";
 import type { HostId, StoredSnapshot } from "./contract";
 
 export type ReadHostResult =
   | { status: "ok"; record: StoredSnapshot }
   | { status: "missing" }
+  | { status: "invalid" }
   | { status: "error"; message: string };
+
+function decodeRecord(host: HostId, raw: string): ReadHostResult {
+  let value: unknown;
+  try {
+    value = JSON.parse(raw);
+  } catch (err) {
+    logStoreError("read", host, err);
+    return { status: "invalid" };
+  }
+  if (!isRecord(value) || !isIsoWithTimezone(value.storedAt)) return { status: "invalid" };
+  const snapshot = validateSnapshot(value.snapshot);
+  if (!snapshot.ok || snapshot.data.host !== host) return { status: "invalid" };
+  return { status: "ok", record: { storedAt: value.storedAt, snapshot: snapshot.data } };
+}
 
 export interface OpsStore {
   readHost(host: HostId): Promise<ReadHostResult>;
@@ -52,8 +69,7 @@ export function createFileOpsStore(dir: string): OpsStore {
       const filePath = path.join(dir, `${host}.json`);
       try {
         const raw = await fs.readFile(filePath, "utf8");
-        const parsed = JSON.parse(raw) as StoredSnapshot;
-        return { status: "ok", record: parsed };
+        return decodeRecord(host, raw);
       } catch (err) {
         if ((err as NodeJS.ErrnoException)?.code === "ENOENT") {
           return { status: "missing" };
@@ -85,8 +101,7 @@ export function createVercelBlobOpsStore(): OpsStore {
           return { status: "missing" };
         }
         const text = await new Response(res.stream).text();
-        const parsed = JSON.parse(text) as StoredSnapshot;
-        return { status: "ok", record: parsed };
+        return decodeRecord(host, text);
       } catch (err) {
         const msg = err instanceof Error ? err.message : "";
         if (msg.includes("BlobNotFoundError") || msg.includes("not found")) {

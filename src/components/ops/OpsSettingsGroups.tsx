@@ -39,13 +39,14 @@ export function OpsSettingsGroups({
     () =>
       settings.groups.map((g) => ({
         ...g,
-        filteredItems: q
-          ? g.items.filter(
-              (item) =>
-                item.name.toLowerCase().includes(q) ||
-                (item.summary?.toLowerCase().includes(q) ?? false),
-            )
-          : g.items,
+        filteredItems: g.items
+          .map((item, index) => ({ ...item, index }))
+          .filter(
+            (item) =>
+              !q ||
+              item.name.toLowerCase().includes(q) ||
+              (item.summary?.toLowerCase().includes(q) ?? false),
+          ),
       })),
     [settings.groups, q],
   );
@@ -99,7 +100,9 @@ export function OpsSettingsGroups({
               <div className="space-y-0.5">
                 <div className="font-mono text-fg-strong tabular-nums">
                   정상 {settings.verify.ok} · 확인 {settings.verify.attention} ·{" "}
-                  <span className={settings.verify.failed > 0 ? "font-semibold text-danger" : undefined}>
+                  <span
+                    className={settings.verify.failed > 0 ? "font-semibold text-danger" : undefined}
+                  >
                     실패 {settings.verify.failed}
                   </span>{" "}
                   · 불명 {settings.verify.unknown}
@@ -121,9 +124,9 @@ export function OpsSettingsGroups({
           <p className="mt-1 text-xs text-muted">등록된 역할 없음</p>
         ) : (
           <ul className="mt-1.5 flex flex-wrap gap-1.5">
-            {settings.roles.map((role) => (
+            {settings.roles.map((role, index) => (
               <li
-                key={role}
+                key={index}
                 className="rounded-full border border-line bg-bg-sunken px-2.5 py-0.5 text-xs text-fg"
               >
                 {role}
@@ -182,7 +185,7 @@ export function OpsSettingsGroups({
                   {group.filteredItems.map((item) => {
                     const isExclusive = exclusiveSet?.has(item.name) ?? false;
                     return (
-                      <li key={item.name} className="flex flex-col gap-0.5 py-0.5">
+                      <li key={item.index} className="flex flex-col gap-0.5 py-0.5">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="font-mono text-fg-strong break-all">{item.name}</span>
                           {isExclusive ? (
