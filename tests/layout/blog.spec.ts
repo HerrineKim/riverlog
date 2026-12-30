@@ -1,7 +1,18 @@
 import { expect, test } from "@playwright/test";
+import { formatDate } from "../../src/lib/format";
+import { dateText, readSection, stringList } from "../../src/lib/vault";
 
-const widths = [320, 390, 768, 1440];
-const BEFORE_HEIGHT_1440 = 20222;
+const posts = readSection("blog").sort((a, b) => dateText(b.data.date).localeCompare(dateText(a.data.date)));
+function postAt(index: number) {
+  const post = posts.at(index);
+  if (!post) throw new Error(`No published blog post at index ${index}`);
+  return post;
+}
+
+const total = `총 ${posts.length}편`;
+const tagCount = (tag: string) => posts.filter(({ data }) => stringList(data.tags).includes(tag)).length;
+const widths = [320, 390, 768, 1024, 1440];
+const baselineHeightPerPost = 20222 / 97;
 
 test.describe("blog index", () => {
   test("groups by year, aligns date column, reduces height, and keeps bold h1", async ({ page }) => {
@@ -36,9 +47,9 @@ test.describe("blog index", () => {
     });
 
     expect(metrics.yearCount).toBeGreaterThanOrEqual(5);
-    expect(metrics.totalLinks).toBe(97);
+    expect(metrics.totalLinks).toBe(posts.length);
     expect(metrics.visibleFirstScreen).toBeGreaterThan(3);
-    expect(metrics.scrollHeight).toBeLessThanOrEqual(Math.floor(BEFORE_HEIGHT_1440 * 0.75));
+    expect(metrics.scrollHeight).toBeLessThanOrEqual(Math.floor(baselineHeightPerPost * posts.length * 0.75));
     expect(metrics.dateLeft).not.toBeNull();
     expect(metrics.titleLeft).not.toBeNull();
     expect(metrics.titleLeft!).toBeGreaterThan(metrics.dateLeft!);
@@ -55,24 +66,70 @@ test.describe("blog index", () => {
   test("filters by tag with ?tag= URL sync, back navigation, live status, and empty state", async ({ page }) => {
     await page.goto("/blog");
     const status = page.getByRole("status");
-    await expect(status).toContainText("97");
+    await expect(status).toHaveText(total);
 
     const filterBtn = page.getByRole("button", { name: /회고/ });
     await filterBtn.click();
     await expect(page).toHaveURL(/\/blog\?tag=/);
-    await expect(status).toContainText("60");
+    await expect(status).toHaveText(`#회고 · ${tagCount("회고")}편`);
 
     await page.goBack();
     await expect(page).toHaveURL(/\/blog$/);
-    await expect(status).toContainText("97");
+    await expect(status).toHaveText(total);
 
     await page.goto("/blog?tag=__nonexistent__");
-    await expect(status).toContainText("0");
+    await expect(status).toHaveText("#__nonexistent__ · 0편");
     const resetBtn = page.getByRole("button", { name: "모든 글 보기" });
     await expect(resetBtn).toBeVisible();
-    await resetBtn.click();
+    await resetBtn.press("Enter");
+    await expect(page.getByRole("button", { name: /^전체/ })).toBeFocused();
     await expect(page).toHaveURL(/\/blog$/);
-    await expect(status).toContainText("97");
+    await expect(status).toHaveText(total);
+  });
+
+  test("header Blog clears the active tag and restores every post", async ({ page }) => {
+    await page.goto("/blog");
+    const tag = page.getByRole("button", { name: /^#회고 / });
+    await tag.click();
+    await expect(tag).toHaveAttribute("aria-pressed", "true");
+    await page.locator("header").getByRole("link", { name: "Blog", exact: true }).click();
+    await expect(page).toHaveURL(/\/blog$/);
+    await expect(page.getByRole("status")).toHaveText(total);
+    await expect(tag).toHaveAttribute("aria-pressed", "false");
+    await expect(page.locator("section[data-year] a")).toHaveCount(posts.length);
+  });
+
+  test("matches tag case on reload and shows exact counts", async ({ page }) => {
+    await page.goto("/blog?tag=ssafy");
+    await page.reload();
+    const count = tagCount("SSAFY");
+    await expect(page.getByRole("status")).toHaveText(`#SSAFY · ${count}편`);
+    await expect(page.locator("section[data-year] a")).toHaveCount(count);
+  });
+
+  test("returns focus when a collapsed tag disappears", async ({ page }) => {
+    const tag = posts.flatMap(({ data }) => stringList(data.tags)).find((name) => tagCount(name) === 1);
+    expect(tag).toBeTruthy();
+    await page.goto(`/blog?tag=${tag}`);
+    await page.getByRole("button", { name: `#${tag} 1`, exact: true }).press("Enter");
+    await expect(page.getByRole("button", { name: /^전체/ })).toBeFocused();
+  });
+
+  test("preserves other parameters and hash when switching tags", async ({ page }) => {
+    await page.goto("/blog?utm=x&tag=SSAFY#a");
+    await page.getByRole("button", { name: /^#회고 / }).click();
+    await expect(page).toHaveURL(`/blog?utm=x&tag=${encodeURIComponent("회고")}#a`);
+    await page.goBack();
+    await expect(page).toHaveURL("/blog?utm=x&tag=SSAFY#a");
+    await page.goForward();
+    await expect(page.getByRole("status")).toHaveText(`#회고 · ${tagCount("회고")}편`);
+  });
+
+  test("shows reading time and post tags", async ({ page }) => {
+    await page.goto("/blog");
+    const link = page.locator("section[data-year] a").first();
+    await expect(link).toContainText(/\d+분 읽기/);
+    for (const tag of stringList(postAt(0).data.tags)) await expect(link).toContainText(`#${tag}`);
   });
 
   test("contains all post links in static HTML without JavaScript", async ({ browser }) => {
@@ -80,7 +137,8 @@ test.describe("blog index", () => {
     const page = await context.newPage();
     await page.goto("/blog");
     const count = await page.locator("main a[href^='/blog/']").count();
-    expect(count).toBe(97);
+    expect(count).toBe(posts.length);
+    await expect(page.locator('nav[aria-label="태그 필터"]')).toBeHidden();
     await context.close();
   });
 
@@ -144,6 +202,13 @@ test.describe("blog post detail", () => {
     await expect(links).toHaveCount(2);
     await expect(links.nth(0)).toContainText("이전");
     await expect(links.nth(1)).toContainText("다음");
+    for (const link of await links.all()) {
+      const href = await link.getAttribute("href");
+      const post = posts.find(({ slug }) => `/blog/${slug}` === href);
+      if (!post) throw new Error(`Unknown post: ${href}`);
+      const date = formatDate(dateText(post.data.date));
+      expect(await link.getAttribute("aria-label")).toContain(date);
+    }
 
     for (const width of widths) {
       await page.setViewportSize({ width, height: 900 });
@@ -166,12 +231,12 @@ test.describe("blog post detail", () => {
   });
 
   test("handles newest and oldest posts naturally in prev/next navigation", async ({ page }) => {
-    await page.goto("/blog/ai-trading-data-platform-hackathon");
+    await page.goto(`/blog/${postAt(0).slug}`);
     const newestLinks = page.getByRole("navigation", { name: "이전·다음 글" }).getByRole("link");
     await expect(newestLinks).toHaveCount(1);
     await expect(newestLinks.first()).toContainText("이전 글");
 
-    await page.goto("/blog/2019-sangbangi-eideureon-a-dren-gyoyuk-seopoteojeu");
+    await page.goto(`/blog/${postAt(-1).slug}`);
     const oldestLinks = page.getByRole("navigation", { name: "이전·다음 글" }).getByRole("link");
     await expect(oldestLinks).toHaveCount(1);
     await expect(oldestLinks.first()).toContainText("다음 글");

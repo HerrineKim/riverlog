@@ -47,3 +47,25 @@ it("updates useUrlState when UrlStateSync observes a searchParams change", async
     vi.unstubAllGlobals();
   }
 });
+
+it.each([undefined, "pushState"] as const)("records history with %s", (mode) => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  function Filter() {
+    const [value, set] = useUrlState("tag", "", mode);
+    return createElement("button", { onClick: () => set("test") }, value);
+  }
+  history.replaceState(null, "", "/blog?utm=x#a");
+  const length = history.length;
+  try {
+    act(() => root.render(createElement(Filter)));
+    act(() => container.querySelector("button")!.click());
+    expect(container.textContent).toBe("test");
+    expect(location.search + location.hash).toBe("?utm=x&tag=test#a");
+    expect(history.length).toBe(length + (mode ? 1 : 0));
+  } finally {
+    act(() => root.unmount());
+    vi.unstubAllGlobals();
+  }
+});

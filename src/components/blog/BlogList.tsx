@@ -1,6 +1,8 @@
 "use client";
 
-import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useRef, useState } from "react";
+import UrlStateSync from "@/components/UrlStateSync";
+import useUrlState from "@/hooks/useUrlState";
 import IntentLink from "@/components/IntentLink";
 import { groupPostsByYear } from "@/lib/blog-list";
 
@@ -10,6 +12,7 @@ export type PostSummary = {
   date: string;
   description: string;
   tags: string[];
+  readingMinutes: number;
 };
 
 export type BlogTag = {
@@ -17,39 +20,20 @@ export type BlogTag = {
   count: number;
 };
 
-const TAG_EVENT = "riverlog:blog-tag";
-
 function shortDate(iso: string): string {
-  return /^\d{4}-\d{2}-\d{2}/.test(iso) ? `${iso.slice(5, 7)}.${iso.slice(8, 10)}` : "—";
-}
-
-function subscribeTag(onStoreChange: () => void) {
-  window.addEventListener("popstate", onStoreChange);
-  window.addEventListener(TAG_EVENT, onStoreChange);
-  return () => {
-    window.removeEventListener("popstate", onStoreChange);
-    window.removeEventListener(TAG_EVENT, onStoreChange);
-  };
-}
-
-function getTagSnapshot(): string | null {
-  return new URLSearchParams(window.location.search).get("tag") || null;
-}
-
-function getServerTagSnapshot(): string | null {
-  return null;
+  return /^\d{4}-\d{2}-\d{2}/.test(iso) ? `${iso.slice(5, 7)}.${iso.slice(8, 10)}` : "";
 }
 
 export default function BlogList({ posts, tags }: { posts: PostSummary[]; tags: BlogTag[] }) {
-  const selectedTag = useSyncExternalStore(subscribeTag, getTagSnapshot, getServerTagSnapshot);
+  const [query, setTag] = useUrlState("tag", "", "pushState");
+  const selectedTag = tags.find(({ tag }) => tag.toLowerCase() === query.toLowerCase())?.tag ?? query;
   const [showAllTags, setShowAllTags] = useState(false);
+  const allButton = useRef<HTMLButtonElement>(null);
 
-  const selectTag = useCallback((tag: string | null) => {
-    const next = tag === selectedTag ? null : tag;
-    const url = next ? `/blog?tag=${encodeURIComponent(next)}` : "/blog";
-    window.history.pushState(null, "", url);
-    window.dispatchEvent(new Event(TAG_EVENT));
-  }, [selectedTag]);
+  function resetFilter() {
+    allButton.current?.focus();
+    if (selectedTag) setTag("");
+  }
 
   const filtered = useMemo(
     () => (selectedTag ? posts.filter((p) => p.tags.includes(selectedTag)) : posts),
@@ -58,7 +42,6 @@ export default function BlogList({ posts, tags }: { posts: PostSummary[]; tags: 
 
   const yearGroups = useMemo(() => groupPostsByYear(filtered), [filtered]);
   const primaryTags = useMemo(() => tags.filter((t) => t.count >= 2), [tags]);
-  const extraCount = tags.length - primaryTags.length;
   const visibleTags = useMemo(() => {
     if (showAllTags) return tags;
     if (selectedTag && !primaryTags.some((t) => t.tag === selectedTag)) {
@@ -68,21 +51,26 @@ export default function BlogList({ posts, tags }: { posts: PostSummary[]; tags: 
     return primaryTags;
   }, [showAllTags, tags, primaryTags, selectedTag]);
 
+  const extraCount = tags.length - visibleTags.length;
+
   return (
     <div>
+      <UrlStateSync />
+      <noscript><style>{`#blog-filters { display: none; }`}</style></noscript>
       {tags.length > 0 && (
-        <nav aria-label="태그 필터" className="mt-8 flex flex-wrap items-center gap-2">
+        <nav id="blog-filters" aria-label="태그 필터" className="mt-8 flex flex-wrap items-center gap-2">
           <button
             type="button"
-            aria-pressed={selectedTag === null}
-            onClick={() => selectTag(null)}
+            ref={allButton}
+            aria-pressed={!selectedTag}
+            onClick={resetFilter}
             className={`min-h-9 min-w-11 rounded-full border px-3.5 text-xs font-medium transition pointer-coarse:min-h-11 ${
-              selectedTag === null
+              !selectedTag
                 ? "border-accent bg-accent-soft text-accent"
                 : "border-line text-muted hover:border-accent hover:text-fg"
             }`}
           >
-            전체 {posts.length}
+            전체
           </button>
           {visibleTags.map(({ tag, count }) => {
             const active = selectedTag === tag;
@@ -91,18 +79,21 @@ export default function BlogList({ posts, tags }: { posts: PostSummary[]; tags: 
                 key={tag}
                 type="button"
                 aria-pressed={active}
-                onClick={() => selectTag(tag)}
+                onClick={() => {
+                  if (active && !showAllTags && count < 2) resetFilter();
+                  else setTag(active ? "" : tag);
+                }}
                 className={`min-h-9 min-w-11 rounded-full border px-3.5 text-xs transition pointer-coarse:min-h-11 ${
                   active
                     ? "border-accent bg-accent-soft font-medium text-accent"
                     : "border-line text-muted hover:border-accent hover:text-fg"
                 }`}
               >
-                #{tag} <span className="tabular-nums opacity-75">{count}</span>
+                #{tag} <span className="tabular-nums">{count}</span>
               </button>
             );
           })}
-          {extraCount > 0 && (
+          {(showAllTags || extraCount > 0) && (
             <button
               type="button"
               aria-expanded={showAllTags}
@@ -134,16 +125,20 @@ export default function BlogList({ posts, tags }: { posts: PostSummary[]; tags: 
                   <li key={p.slug}>
                     <IntentLink
                       href={`/blog/${p.slug}`}
-                      className="group grid gap-y-1 py-3.5 sm:grid-cols-[4.5rem_minmax(0,1fr)] sm:items-baseline sm:gap-x-6"
+                      className="group grid gap-y-1 py-3 sm:grid-cols-[4.5rem_minmax(0,1fr)] sm:items-baseline sm:gap-x-6"
                     >
-                      <time dateTime={p.date} className="text-xs text-muted tabular-nums">
-                        {shortDate(p.date)}
-                      </time>
+                      <div className="flex gap-2 text-xs text-muted tabular-nums sm:flex-col sm:gap-1">
+                        <time dateTime={p.date}>{shortDate(p.date)}</time>
+                        <span>{p.readingMinutes}분 읽기</span>
+                      </div>
                       <div className="min-w-0">
                         <h3 className="text-base font-semibold text-fg-strong transition group-hover:text-accent sm:text-lg">
                           {p.title}
                         </h3>
-                        <p className="mt-1 line-clamp-1 text-sm text-muted sm:line-clamp-2">{p.description}</p>
+                        <p className="mt-1 line-clamp-2 text-sm text-muted">{p.description}</p>
+                        {p.tags.length > 0 && (
+                          <p className="mt-1 text-xs text-muted">{p.tags.map((tag) => `#${tag}`).join(" ")}</p>
+                        )}
                       </div>
                     </IntentLink>
                   </li>
@@ -157,7 +152,7 @@ export default function BlogList({ posts, tags }: { posts: PostSummary[]; tags: 
           <p className="text-muted">선택한 태그에 맞는 글이 없어요.</p>
           <button
             type="button"
-            onClick={() => selectTag(null)}
+            onClick={resetFilter}
             className="mt-4 min-h-11 rounded-lg border border-line px-5 text-sm text-fg transition hover:border-accent hover:text-accent"
           >
             모든 글 보기

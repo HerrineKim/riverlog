@@ -8,12 +8,13 @@ export const metadata: Metadata = pageMeta({ title: "Blog", description: "Riverê
 
 export default function BlogIndex() {
   const allPosts = getAllPosts();
-  const posts = allPosts.map(({ slug, title, date, description, tags }) => ({
+  const posts = allPosts.map(({ slug, title, date, description, tags, readingMinutes }) => ({
     slug,
     title,
     date,
     description,
     tags,
+    readingMinutes,
   }));
   const tags = collectBlogTags(posts);
 

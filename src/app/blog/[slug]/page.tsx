@@ -99,7 +99,7 @@ function BlogPager({ post, dir }: { post: Post; dir: "prev" | "next" }) {
   return (
     <IntentLink
       href={`/blog/${post.slug}`}
-      aria-label={`${dir === "prev" ? "이전 글" : "다음 글"} ${post.title}`}
+      aria-label={`${dir === "prev" ? "이전 글" : "다음 글"} ${dateLabel} ${post.title}`}
       className={`min-w-0 rounded-xl border border-line p-4 transition hover:border-accent ${dir === "next" ? "text-right sm:col-start-2" : ""}`}
     >
       <span className="text-xs text-muted">
@@ -109,7 +109,7 @@ function BlogPager({ post, dir }: { post: Post; dir: "prev" | "next" }) {
           </>
         ) : (
           <>
-            {dateLabel ? `${dateLabel} · ` : ""}다음 글<span aria-hidden> →</span>
+            {dateLabel ? `${dateLabel} · ` : ""}다음 글<span aria-hidden className="ml-1 inline-block rotate-180">←</span>
           </>
         )}
       </span>
