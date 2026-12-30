@@ -400,6 +400,9 @@ it("keeps the newest actual run across both histories and separates skipped jobs
     result: "skipped",
   } as const;
   snapshot.collectedAt = skipped.startedAt;
+  const frequent = snapshot.automations[1]!;
+  frequent.nextRunAt = "2026-12-30T08:20:00+09:00";
+  frequent.upcoming = [frequent.nextRunAt];
   daily.lastRun = skipped;
   daily.recentRuns.push(failed);
   const read = () =>
@@ -423,4 +426,27 @@ it("keeps the newest actual run across both histories and separates skipped jobs
   ]);
   daily.recentRuns = snapshot.automations[1]!.recentRuns;
   expect(read().timeline.lanes.macbook.discreteRunCount).toBe(15);
+});
+
+it("keeps the current instant scheduled and sorts elapsed times after future runs", () => {
+  const snapshot = makeHostSnapshot("macbook");
+  const at = "2026-12-30T08:05:00+09:00";
+  const once = snapshot.automations[2]!;
+  once.nextRunAt = at;
+  once.scheduleText = "늦어도 12/30 08:05";
+  once.upcoming = [at];
+  const dashboard = (offset: number) =>
+    buildOpsDashboardModel(
+      { status: "ok", record: { storedAt: snapshot.collectedAt, snapshot } },
+      { status: "missing" },
+      Date.parse(at) + offset,
+    );
+  expect(dashboard(0).regularAutomations[0]?.nextRunAtMs).toBe(Date.parse(at));
+  for (const offset of [1, 4 * 3600_000]) {
+    const model = dashboard(offset);
+    expect(model.regularAutomations.map((row) => row.id)).toEqual(["macbook-daily", "macbook-freq"]);
+    for (const row of [model.regularAutomations[1], model.onceAutomations[0]]) {
+      expect(row).toMatchObject({ elapsedKst: formatKstDateTime(at), nextRunKst: null });
+    }
+  }
 });

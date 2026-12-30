@@ -31,6 +31,8 @@ function Failures({ items }: { items: OpsDashboardModel["failedAutomations"] }) 
   );
 }
 export function OpsDashboard({ model }: { model: OpsDashboardModel }) {
+  const unreadable = model.failureSummary.kind === "unreadable";
+  const partial = model.failureSummary.unverifiedReasons.length > 0;
   const hostList = [model.hosts.macbook, model.hosts["mac-mini"]];
 
   return (
@@ -67,7 +69,7 @@ export function OpsDashboard({ model }: { model: OpsDashboardModel }) {
             <div className="space-y-2.5">
               <div className="flex items-center gap-2 text-sm font-semibold text-danger">
                 <span aria-hidden>✕</span>
-                <span>실패한 자동화 {model.failedAutomations.length}건</span>
+                <span>{partial && "읽은 범위에서 "}실패한 자동화 {model.failedAutomations.length}건</span>
               </div>
               <Failures items={model.failedAutomations.slice(0, 5)} />
               {model.failedAutomations.length > 5 && (
@@ -123,6 +125,7 @@ export function OpsDashboard({ model }: { model: OpsDashboardModel }) {
       </section>
 
       <OpsTimeline
+        partial={partial}
         rangeLabelKst={model.timeline.rangeLabelKst}
         nowKst={model.timeline.nowKst}
         nowPct={model.timeline.nowPct}
@@ -139,7 +142,11 @@ export function OpsDashboard({ model }: { model: OpsDashboardModel }) {
             ◐ 시작만 확인(결과 없음) · ⊘ 건너뜀(조건 미충족) · ? 결과 불명
           </p>
         </div>
-        <OpsFilterTable rows={model.regularAutomations} />
+        {unreadable ? (
+          <p className="text-sm text-muted">정기 자동화 수를 확인할 수 없습니다.</p>
+        ) : (
+          <OpsFilterTable rows={model.regularAutomations} partial={partial} />
+        )}
       </section>
 
       <section aria-labelledby="ops-secondary-heading" className="space-y-3">
@@ -147,25 +154,68 @@ export function OpsDashboard({ model }: { model: OpsDashboardModel }) {
           한 번만 실행 · 꺼진 자동화
         </h2>
 
-        <div className="space-y-2.5">
-          <details className="border-b border-line">
-            <summary className="flex min-h-11 cursor-pointer items-center justify-between text-sm font-medium text-fg-strong">
-              <span>한 번만 도는 대기</span>
-              <span className="font-mono text-xs text-muted tabular-nums">
-                {model.onceAutomations.length}개
-              </span>
-            </summary>
-            {model.onceAutomations.length === 0 ? (
-              <p className="pb-3 text-xs text-muted">대기 중인 일회성 작업이 없습니다.</p>
-            ) : (
-              <ul className="divide-y divide-line border-t border-line text-sm">
-                {model.onceAutomations.map((row) => {
-                  const deadlineText = row.scheduleText?.includes("늦어도")
-                    ? row.scheduleText
-                    : row.nextRunKst
-                      ? `늦어도 ${row.nextRunKst}`
-                      : (row.scheduleText ?? "일회성");
-                  return (
+        {unreadable ? (
+          <p className="text-sm text-muted">일회성 작업과 꺼진 자동화 수를 확인할 수 없습니다.</p>
+        ) : (
+          <div className="space-y-2.5">
+            <details className="border-b border-line">
+              <summary className="flex min-h-11 cursor-pointer items-center justify-between text-sm font-medium text-fg-strong">
+                <span>일회성 작업</span>
+                <span className="font-mono text-xs text-muted tabular-nums">
+                  {partial && "읽은 범위 "}
+                  {model.onceAutomations.length}개
+                </span>
+              </summary>
+              {model.onceAutomations.length === 0 ? (
+                <p className="pb-3 text-xs text-muted">{partial && "읽은 범위에 "}일회성 작업이 없습니다.</p>
+              ) : (
+                <ul className="divide-y divide-line border-t border-line text-sm">
+                  {model.onceAutomations.map((row) => {
+                    const deadlineText = row.scheduleText?.includes("늦어도")
+                      ? row.scheduleText
+                      : row.nextRunKst
+                        ? `늦어도 ${row.nextRunKst}`
+                        : (row.scheduleText ?? "일회성");
+                    return (
+                      <li
+                        key={`${row.host}:${row.id}`}
+                        className="flex flex-wrap items-center justify-between gap-2 py-2.5"
+                      >
+                        <div className="min-w-0">
+                          <div className="font-medium text-fg-strong break-words">{row.name}</div>
+                          <div className="text-xs text-muted">
+                            {row.host === "macbook" ? "MacBook" : "Mac mini"} ·{" "}
+                            {sourceLabel(row.source)}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <StatusBadge result={row.effectiveResult} />
+                          <span className="font-mono text-xs text-muted tabular-nums">
+                            {row.elapsedKst
+                              ? `마감 ${row.elapsedKst.slice(0, 11)} 지남 · 실행 여부 불명`
+                              : deadlineText}
+                          </span>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </details>
+
+            <details className="border-b border-line">
+              <summary className="flex min-h-11 cursor-pointer items-center justify-between text-sm font-medium text-fg-strong">
+                <span>꺼진 자동화</span>
+                <span className="font-mono text-xs text-muted tabular-nums">
+                  {partial && "읽은 범위 "}
+                  {model.disabledAutomations.length}개
+                </span>
+              </summary>
+              {model.disabledAutomations.length === 0 ? (
+                <p className="pb-3 text-xs text-muted">{partial && "읽은 범위에 "}꺼진 자동화가 없습니다.</p>
+              ) : (
+                <ul className="divide-y divide-line border-t border-line text-sm">
+                  {model.disabledAutomations.map((row) => (
                     <li
                       key={`${row.host}:${row.id}`}
                       className="flex flex-wrap items-center justify-between gap-2 py-2.5"
@@ -174,54 +224,19 @@ export function OpsDashboard({ model }: { model: OpsDashboardModel }) {
                         <div className="font-medium text-fg-strong break-words">{row.name}</div>
                         <div className="text-xs text-muted">
                           {row.host === "macbook" ? "MacBook" : "Mac mini"} ·{" "}
-                          {sourceLabel(row.source)}
+                          {sourceLabel(row.source)} · {row.scheduleText ?? kindLabel(row.kind)}
                         </div>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <StatusBadge result={row.effectiveResult} />
-                        <span className="font-mono text-xs text-muted tabular-nums">
-                          {deadlineText}
-                        </span>
-                      </div>
+                      <span className="rounded-full border border-line bg-bg-sunken px-2.5 py-0.5 text-xs text-muted">
+                        꺼짐
+                      </span>
                     </li>
-                  );
-                })}
-              </ul>
-            )}
-          </details>
-
-          <details className="border-b border-line">
-            <summary className="flex min-h-11 cursor-pointer items-center justify-between text-sm font-medium text-fg-strong">
-              <span>꺼진 자동화</span>
-              <span className="font-mono text-xs text-muted tabular-nums">
-                {model.disabledAutomations.length}개
-              </span>
-            </summary>
-            {model.disabledAutomations.length === 0 ? (
-              <p className="pb-3 text-xs text-muted">꺼진 자동화가 없습니다.</p>
-            ) : (
-              <ul className="divide-y divide-line border-t border-line text-sm">
-                {model.disabledAutomations.map((row) => (
-                  <li
-                    key={`${row.host}:${row.id}`}
-                    className="flex flex-wrap items-center justify-between gap-2 py-2.5"
-                  >
-                    <div className="min-w-0">
-                      <div className="font-medium text-fg-strong break-words">{row.name}</div>
-                      <div className="text-xs text-muted">
-                        {row.host === "macbook" ? "MacBook" : "Mac mini"} ·{" "}
-                        {sourceLabel(row.source)} · {row.scheduleText ?? kindLabel(row.kind)}
-                      </div>
-                    </div>
-                    <span className="rounded-full border border-line bg-bg-sunken px-2.5 py-0.5 text-xs text-muted">
-                      꺼짐
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </details>
-        </div>
+                  ))}
+                </ul>
+              )}
+            </details>
+          </div>
+        )}
       </section>
 
       <section aria-labelledby="ops-settings-heading" className="space-y-3">

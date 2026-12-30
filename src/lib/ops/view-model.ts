@@ -31,6 +31,7 @@ export type AutomationTableRow = {
   effectiveResult: RunResult | null;
   latestSkipped: boolean;
   lastRunKst: string | null;
+  elapsedKst: string | null;
   nextRunKst: string | null;
   nextRunAtMs: number | null;
 };
@@ -367,7 +368,7 @@ function buildHostView(host: HostId, readResult: ReadHostResult, nowMs: number):
   };
 }
 
-function toAutomationRow(host: HostId, a: Automation): AutomationTableRow {
+function toAutomationRow(host: HostId, a: Automation, nowMs: number): AutomationTableRow {
   const runs = history(a);
   const run = effectiveRun(runs);
   const lastRunIso = run?.startedAt;
@@ -383,8 +384,9 @@ function toAutomationRow(host: HostId, a: Automation): AutomationTableRow {
     effectiveResult: run?.result ?? null,
     latestSkipped: runs[0]?.result === "skipped" && run !== runs[0],
     lastRunKst: lastRunIso ? formatKstDateTime(lastRunIso) : null,
-    nextRunKst: a.nextRunAt ? formatKstDateTime(a.nextRunAt) : null,
-    nextRunAtMs: Number.isFinite(nextMs) ? nextMs : null,
+    elapsedKst: nextMs < nowMs ? formatKstDateTime(nextMs) : null,
+    nextRunKst: nextMs >= nowMs ? formatKstDateTime(nextMs) : null,
+    nextRunAtMs: nextMs >= nowMs ? nextMs : null,
   };
 }
 
@@ -413,12 +415,12 @@ export function buildOpsDashboardModel(
   const allRows: AutomationTableRow[] = [];
   if (macbookResult.status === "ok") {
     for (const a of macbookResult.record.snapshot.automations) {
-      allRows.push(toAutomationRow("macbook", a));
+      allRows.push(toAutomationRow("macbook", a, nowMs));
     }
   }
   if (macMiniResult.status === "ok") {
     for (const a of macMiniResult.record.snapshot.automations) {
-      allRows.push(toAutomationRow("mac-mini", a));
+      allRows.push(toAutomationRow("mac-mini", a, nowMs));
     }
   }
 

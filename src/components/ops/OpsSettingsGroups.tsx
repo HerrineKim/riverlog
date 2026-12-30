@@ -98,8 +98,11 @@ export function OpsSettingsGroups({
             {settings.verify ? (
               <div className="space-y-0.5">
                 <div className="font-mono text-fg-strong tabular-nums">
-                  정상 {settings.verify.ok} · 확인 {settings.verify.attention} · 실패{" "}
-                  {settings.verify.failed} · 불명 {settings.verify.unknown}
+                  정상 {settings.verify.ok} · 확인 {settings.verify.attention} ·{" "}
+                  <span className={settings.verify.failed > 0 ? "font-semibold text-danger" : undefined}>
+                    실패 {settings.verify.failed}
+                  </span>{" "}
+                  · 불명 {settings.verify.unknown}
                 </div>
                 <div className="font-mono text-[11px] text-muted tabular-nums">
                   {formatKstDateTime(settings.verify.at)}

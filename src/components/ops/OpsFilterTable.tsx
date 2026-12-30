@@ -8,7 +8,13 @@ import { kindLabel, sourceLabel, StatusBadge } from "./OpsStatusBadge";
 type StatusFilter =
   "skipped" | "all" | "failed" | "attention" | "no-record" | "running" | "success";
 
-export function OpsFilterTable({ rows }: { rows: AutomationTableRow[] }) {
+function scheduledTime(row: AutomationTableRow, compact = false) {
+  if (row.elapsedKst) return `${row.elapsedKst.slice(0, 11)} 지남 · 실행 여부 불명`;
+  if (!row.nextRunKst) return "미정";
+  return compact ? `다음 ${row.nextRunKst.slice(0, 11)}` : row.nextRunKst;
+}
+
+export function OpsFilterTable({ rows, partial }: { rows: AutomationTableRow[]; partial: boolean }) {
   const [hostFilter, setHostFilter] = useState<"all" | HostId>("all");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [sourceFilter, setSourceFilter] = useState<"all" | SourceId>("all");
@@ -112,13 +118,14 @@ export function OpsFilterTable({ rows }: { rows: AutomationTableRow[] }) {
       </div>
 
       <p className="text-xs text-muted">
-        표시 {visible.length}개 / 전체 {rows.length}개 (실패 · 실행 중 · 결과 확인 필요 · 다음 실행
+        {partial && "읽은 범위에서 "}표시 {visible.length}개 / {partial ? "확인" : "전체"}{" "}
+        {rows.length}개 (실패 · 실행 중 · 결과 확인 필요 · 다음 실행
         가까운 순)
       </p>
 
       {filtered.length === 0 ? (
         <p className="rounded-xl border border-line bg-bg-elev px-4 py-6 text-center text-sm text-muted">
-          조건에 맞는 정기 자동화가 없습니다.
+          {partial && "읽은 범위에서 "}조건에 맞는 정기 자동화가 없습니다.
         </p>
       ) : (
         <>
@@ -130,7 +137,7 @@ export function OpsFilterTable({ rows }: { rows: AutomationTableRow[] }) {
                   <th className="px-4 py-3 font-semibold">이름 · 출처</th>
                   <th className="px-4 py-3 font-semibold">일정</th>
                   <th className="px-4 py-3 font-semibold">마지막 결과 · 시각</th>
-                  <th className="px-4 py-3 font-semibold">다음 실행</th>
+                  <th className="px-4 py-3 font-semibold">실행 예정 시각</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
@@ -160,7 +167,7 @@ export function OpsFilterTable({ rows }: { rows: AutomationTableRow[] }) {
                       </div>
                     </td>
                     <td className="px-4 py-3 font-mono text-xs text-muted tabular-nums whitespace-nowrap">
-                      {row.nextRunKst ?? "-"}
+                      {scheduledTime(row)}
                     </td>
                   </tr>
                 ))}
@@ -179,8 +186,8 @@ export function OpsFilterTable({ rows }: { rows: AutomationTableRow[] }) {
                 </div>
                 <div className="break-words">
                   {row.host === "macbook" ? "MacBook" : "Mac mini"} ·{" "}
-                  {row.scheduleText ?? kindLabel(row.kind)} · 다음{" "}
-                  {row.nextRunKst?.slice(0, 11) ?? "미정"} {row.latestSkipped && "· 이후 건너뜀"}
+                  {row.scheduleText ?? kindLabel(row.kind)} · {scheduledTime(row, true)}{" "}
+                  {row.latestSkipped && "· 이후 건너뜀"}
                 </div>
               </li>
             ))}

@@ -10,8 +10,8 @@ const fills: Record<RunResult, string> = {
   running: "bg-fg-strong",
   success: "bg-accent",
   started: "bg-muted",
-  unknown: "bg-fg",
-  skipped: "bg-control/80",
+  unknown: "bg-[repeating-linear-gradient(135deg,var(--fg-strong)_0_2px,var(--bg-elev)_2px_4px)]",
+  skipped: "bg-control/65",
 };
 const order: RunResult[] = ["failed", "running", "started", "unknown", "success", "skipped"];
 
@@ -164,7 +164,7 @@ function Chart({ timeline, step }: { timeline: Timeline; step: number }) {
   );
 }
 
-export function OpsTimeline(timeline: Timeline) {
+export function OpsTimeline(timeline: Timeline & { partial: boolean }) {
   const jobs = Object.values(timeline.lanes)
     .flatMap((lane) => lane.frequent.map((job) => ({ ...job, host: lane.label })))
     .sort((a, b) => Number(b.results.includes("failed")) - Number(a.results.includes("failed")));
@@ -190,7 +190,7 @@ export function OpsTimeline(timeline: Timeline) {
       </div>
       {jobs.length > 0 && (
         <p className="mt-1 text-xs text-muted">
-          자주 도는 작업 {jobs.length}개는 아래에 따로 표시합니다.
+          {timeline.partial && "읽은 범위에서 "}자주 도는 작업 {jobs.length}개는 아래에 따로 표시합니다.
         </p>
       )}
       <Chart timeline={timeline} step={1} />

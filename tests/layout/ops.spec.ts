@@ -75,6 +75,10 @@ test.describe.serial("/ops layout and auth boundaries", () => {
     const bodyText = await page.locator("body").innerText();
     expect(bodyText).toContain("두 기기의 데이터를 모두 읽지 못해 실패 여부를 확인할 수 없습니다.");
     expect(bodyText).not.toContain("실패한 자동화 없음");
+    expect(bodyText).not.toContain("0개");
+    expect(bodyText).not.toContain("조건에 맞는 정기 자동화가 없습니다");
+    expect(bodyText).toContain("정기 자동화 수를 확인할 수 없습니다");
+    expect(bodyText).toContain("일회성 작업과 꺼진 자동화 수를 확인할 수 없습니다");
   });
 
   test("authenticated dashboard with fixture data fits 320, 390, 768, 1440 without overflow", async ({
@@ -89,9 +93,20 @@ test.describe.serial("/ops layout and auth boundaries", () => {
     await page.getByRole("button", { name: "로그인" }).click();
     await expect(page.getByRole("heading", { name: "기기 자동화 · 설정 현황" })).toBeVisible();
 
+    await expect(page.getByText(/읽은 범위에서 표시/)).toBeVisible();
+    await expect(page.locator("summary").filter({ hasText: "읽은 범위" })).toHaveCount(2);
+    await expect(page.getByText("실패 1", { exact: true })).toHaveClass(/text-danger/);
+    await expect(page.getByText("실패 0", { exact: true })).not.toHaveClass(/text-danger/);
+    await expect(page.locator("tbody")).toContainText("지남 · 실행 여부 불명");
+    await expect(page.locator("details").filter({ hasText: "일회성 작업" })).toContainText(
+      /마감 \d{2}\.\d{2} \d{2}:\d{2} 지남 · 실행 여부 불명/,
+    );
+    const unknown = page.getByText("결과 불명", { exact: true }).locator("span");
+    await expect(unknown).toHaveCSS("background-image", /repeating-linear-gradient/);
     await page.evaluate(() => localStorage.setItem("theme", "light"));
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    await expect(unknown).toHaveCSS("background-image", /repeating-linear-gradient/);
     for (const width of widths) {
       await page.setViewportSize({ width, height: 844 });
       const { scrollWidth, clientWidth } = await page.evaluate(() => ({
