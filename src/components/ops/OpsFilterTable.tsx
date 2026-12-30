@@ -2,12 +2,12 @@
 
 import { useMemo, useState } from "react";
 import type { HostId, SourceId } from "@/lib/ops/contract";
-import type { AutomationRow } from "@/lib/ops/view-model";
-import { sourceLabel, StatusBadge } from "./OpsStatusBadge";
+import type { AutomationTableRow } from "@/lib/ops/view-model";
+import { kindLabel, sourceLabel, StatusBadge } from "./OpsStatusBadge";
 
-type StatusFilter = "all" | "failed" | "attention" | "success" | "running";
+type StatusFilter = "all" | "failed" | "attention" | "no-record" | "running" | "success";
 
-export function OpsFilterTable({ rows }: { rows: AutomationRow[] }) {
+export function OpsFilterTable({ rows }: { rows: AutomationTableRow[] }) {
   const [hostFilter, setHostFilter] = useState<"all" | HostId>("all");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [sourceFilter, setSourceFilter] = useState<"all" | SourceId>("all");
@@ -18,10 +18,11 @@ export function OpsFilterTable({ rows }: { rows: AutomationRow[] }) {
     return rows.filter((row) => {
       if (hostFilter !== "all" && row.host !== hostFilter) return false;
       if (sourceFilter !== "all" && row.source !== sourceFilter) return false;
-      const res = row.lastRun?.result ?? null;
+      const res = row.effectiveResult;
       if (statusFilter === "failed" && res !== "failed") return false;
       if (statusFilter === "running" && res !== "running") return false;
       if (statusFilter === "success" && res !== "success") return false;
+      if (statusFilter === "no-record" && res !== null) return false;
       if (
         statusFilter === "attention" &&
         res !== "started" &&
@@ -73,7 +74,8 @@ export function OpsFilterTable({ rows }: { rows: AutomationRow[] }) {
         >
           <option value="all">모든 상태</option>
           <option value="failed">실패만</option>
-          <option value="attention">주의 (started·skipped·unknown)</option>
+          <option value="attention">주의 (시작만 확인·건너뜀·결과 불명)</option>
+          <option value="no-record">기록 없음</option>
           <option value="running">실행 중</option>
           <option value="success">성공</option>
         </select>
@@ -102,7 +104,7 @@ export function OpsFilterTable({ rows }: { rows: AutomationRow[] }) {
       </div>
 
       <p className="text-xs text-muted">
-        표시 {filtered.length}개 / 전체 {rows.length}개
+        표시 {filtered.length}개 / 전체 {rows.length}개 (실패 · 실행 중 · 주의 · 다음 실행 가까운 순)
       </p>
 
       {filtered.length === 0 ? (
@@ -133,15 +135,15 @@ export function OpsFilterTable({ rows }: { rows: AutomationRow[] }) {
                       <div className="mt-0.5 text-xs text-muted">
                         {sourceLabel(row.source)}
                         {row.owner ? ` · ${row.owner}` : ""}
-                        {row.kind !== "recurring" ? ` · ${row.kind}` : ""}
+                        {row.kind !== "recurring" ? ` · ${kindLabel(row.kind)}` : ""}
                       </div>
                     </td>
                     <td className="px-4 py-3 text-xs text-fg whitespace-nowrap">
-                      {row.scheduleText ?? row.kind}
+                      {row.scheduleText ?? kindLabel(row.kind)}
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap items-center gap-2">
-                        <StatusBadge result={row.lastRun?.result ?? null} />
+                        <StatusBadge result={row.effectiveResult} />
                         <span className="font-mono text-xs text-muted tabular-nums">
                           {row.lastRunKst ?? "기록 없음"}
                         </span>
@@ -169,16 +171,16 @@ export function OpsFilterTable({ rows }: { rows: AutomationRow[] }) {
                     </div>
                     <div className="mt-0.5 font-medium text-fg-strong break-words">{row.name}</div>
                   </div>
-                  <StatusBadge result={row.lastRun?.result ?? null} />
+                  <StatusBadge result={row.effectiveResult} />
                 </div>
                 <dl className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
                   <div>
                     <dt className="text-muted">일정</dt>
-                    <dd className="text-fg">{row.scheduleText ?? row.kind}</dd>
+                    <dd className="text-fg">{row.scheduleText ?? kindLabel(row.kind)}</dd>
                   </div>
                   <div>
                     <dt className="text-muted">마지막 시각</dt>
-                    <dd className="font-mono text-fg tabular-nums">{row.lastRunKst ?? "없음"}</dd>
+                    <dd className="font-mono text-fg tabular-nums">{row.lastRunKst ?? "기록 없음"}</dd>
                   </div>
                   <div>
                     <dt className="text-muted">다음 실행</dt>

@@ -172,9 +172,144 @@ describe("buildOpsDashboardModel", () => {
     expect(model.regularAutomations).toHaveLength(4);
     expect(model.onceAutomations).toHaveLength(2);
     expect(model.disabledAutomations).toHaveLength(2);
-    expect(model.timeline.hours).toHaveLength(24);
+    expect(model.timeline.lanes.macbook.highFreqBuckets).toHaveLength(24);
     expect(model.timeline.lanes.macbook.highFreqBuckets.some((b) => b.totalRuns > 0)).toBe(true);
-    expect(model.timeline.lanes.macbook.discreteRuns).toHaveLength(1);
+    expect(model.timeline.lanes.macbook.discreteRunCount).toBe(1);
     expect(model.settingsDiff.status).toBe("different");
+  });
+
+  it("reports unreadable or partial failure summary when hosts are missing, stale, or have unread sources", () => {
+    const okSnap = makeHostSnapshot("macbook");
+    const unreadableBoth = buildOpsDashboardModel(
+      { status: "missing" },
+      { status: "error", message: "Storage read failed" },
+      nowMs,
+    );
+    expect(unreadableBoth.failureSummary.kind).toBe("unreadable");
+
+    const oneMissingNoFail = buildOpsDashboardModel(
+      { status: "ok", record: { storedAt: "2026-12-30T08:00:05+09:00", snapshot: okSnap } },
+      { status: "missing" },
+      nowMs,
+    );
+    expect(oneMissingNoFail.failureSummary.kind).toBe("partial-ok");
+    expect(oneMissingNoFail.failureSummary.unverifiedReasons.length).toBeGreaterThan(0);
+
+    const freshBoth = makeHostSnapshot("mac-mini");
+    const allClear = buildOpsDashboardModel(
+      { status: "ok", record: { storedAt: "2026-12-30T08:00:05+09:00", snapshot: okSnap } },
+      { status: "ok", record: { storedAt: "2026-12-30T08:00:05+09:00", snapshot: freshBoth } },
+      nowMs,
+    );
+    expect(allClear.failureSummary.kind).toBe("ok");
+    expect(allClear.failureSummary.unverifiedReasons).toEqual([]);
+  });
+
+  it("marks missing/error timeline lanes as unreadable and stale lanes with unknownAfterPct", () => {
+    const staleMacbook = makeHostSnapshot("macbook", {
+      collectedAt: "2026-12-30T04:00:00+09:00",
+    });
+    const model = buildOpsDashboardModel(
+      { status: "ok", record: { storedAt: "2026-12-30T04:00:05+09:00", snapshot: staleMacbook } },
+      { status: "missing" },
+      nowMs,
+    );
+    expect(model.timeline.lanes.macbook.hostStatus).toBe("ok");
+    expect(model.timeline.lanes.macbook.isStale).toBe(true);
+    expect(model.timeline.lanes.macbook.unknownAfterPct).not.toBeNull();
+    expect(model.timeline.lanes["mac-mini"].hostStatus).toBe("missing");
+  });
+
+  it("aligns timeline ticks to exact 0-100% coordinates and marks out-of-range high-frequency buckets", () => {
+    const macbook = makeHostSnapshot("macbook");
+    const model = buildOpsDashboardModel(
+      { status: "ok", record: { storedAt: "2026-12-30T08:00:05+09:00", snapshot: macbook } },
+      { status: "missing" },
+      nowMs,
+    );
+    const ticks = model.timeline.ticks;
+    expect(ticks[0]?.positionPct).toBe(0);
+    expect(ticks[ticks.length - 1]?.positionPct).toBe(100);
+    expect(model.timeline.nowPct).toBeGreaterThan(0);
+    expect(model.timeline.nowPct).toBeLessThan(100);
+    expect(model.timeline.lanes.macbook.highFreqBuckets.some((b) => b.outOfRange)).toBe(true);
+  });
+
+  it("unifies effectiveResult and separates null lastRun from unknown", () => {
+    const macbook = makeHostSnapshot("macbook");
+    macbook.automations[0]!.lastRun = null;
+    macbook.automations[0]!.recentRuns = [
+      {
+        startedAt: "2026-12-30T07:00:00+09:00",
+        finishedAt: "2026-12-30T07:01:00+09:00",
+        result: "started",
+      },
+    ];
+    const model = buildOpsDashboardModel(
+      { status: "ok", record: { storedAt: "2026-12-30T08:00:05+09:00", snapshot: macbook } },
+      { status: "missing" },
+      nowMs,
+    );
+    const row = model.regularAutomations.find((r) => r.id === "macbook-daily");
+    expect(row?.effectiveResult).toBe("started");
+  });
+
+  it("includes upcoming runs in timeline slots, sorts rows by severity and nextRun, and finds exclusive skills/plugins", () => {
+    const macbook = makeHostSnapshot("macbook");
+    macbook.automations[0]!.upcoming = ["2026-12-30T11:30:00+09:00"];
+    macbook.automations[0]!.nextRunAt = "2026-12-30T11:30:00+09:00";
+    macbook.automations[1]!.lastRun = {
+      startedAt: "2026-12-30T07:55:00+09:00",
+      finishedAt: "2026-12-30T07:55:02+09:00",
+      result: "failed",
+    };
+    macbook.settings.groups = [
+      { id: "skills", items: [{ name: "shared-skill", summary: null }, { name: "mb-only-skill", summary: null }] },
+      { id: "plugins", items: [{ name: "mb-only-plugin", summary: null }] },
+    ];
+
+    const macMini = makeHostSnapshot("mac-mini");
+    macMini.settings.groups = [
+      { id: "skills", items: [{ name: "shared-skill", summary: null }, { name: "mm-only-skill", summary: null }] },
+      { id: "plugins", items: [] },
+    ];
+
+    const model = buildOpsDashboardModel(
+      { status: "ok", record: { storedAt: "2026-12-30T08:00:05+09:00", snapshot: macbook } },
+      { status: "ok", record: { storedAt: "2026-12-30T08:00:05+09:00", snapshot: macMini } },
+      nowMs,
+    );
+
+    expect(model.timeline.lanes.macbook.upcomingCount).toBeGreaterThan(0);
+    expect(model.timeline.lanes.macbook.discreteSlots.some((s) => s.hasUpcoming)).toBe(true);
+    expect(model.regularAutomations[0]?.effectiveResult).toBe("failed");
+    expect(model.hostExclusiveItems?.macbook.skills).toEqual(["mb-only-skill"]);
+    expect(model.hostExclusiveItems?.["mac-mini"].skills).toEqual(["mm-only-skill"]);
+    expect(model.hostExclusiveItems?.macbook.plugins).toEqual(["mb-only-plugin"]);
+  });
+
+  it("does not treat omitted github-actions source on mac-mini as unread and excludes once jobs from regular timeline upcoming", () => {
+    const macMini = makeHostSnapshot("mac-mini", {
+      sources: [
+        { id: "orca", ok: true },
+        { id: "launchd", ok: true },
+        { id: "claude-scheduled", ok: true },
+      ],
+    });
+    macMini.automations[2]!.upcoming = ["2026-12-30T11:30:00+09:00"];
+    macMini.automations[2]!.nextRunAt = "2026-12-30T11:30:00+09:00";
+
+    const model = buildOpsDashboardModel(
+      { status: "ok", record: { storedAt: "2026-12-30T08:00:05+09:00", snapshot: makeHostSnapshot("macbook") } },
+      { status: "ok", record: { storedAt: "2026-12-30T08:00:05+09:00", snapshot: macMini } },
+      nowMs,
+    );
+
+    expect(model.hosts["mac-mini"].unreadSources).toEqual([]);
+    expect(model.failureSummary.kind).toBe("ok");
+    const miniUpcomingIds = model.timeline.lanes["mac-mini"].discreteSlots.flatMap((s) =>
+      s.events.filter((e) => e.kind === "upcoming").map((e) => e.automationId),
+    );
+    expect(miniUpcomingIds).not.toContain("mac-mini-once");
   });
 });

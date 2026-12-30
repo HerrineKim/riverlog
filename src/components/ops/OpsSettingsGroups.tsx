@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react";
 import type { Settings, SettingsGroupId } from "@/lib/ops/contract";
-import { formatKstDateTime } from "@/lib/ops/view-model";
+import { formatKstDateTime, type HostExclusiveItems } from "@/lib/ops/view-model";
+import { syncResultMeta } from "./OpsStatusBadge";
 
 const GROUP_LABELS: Record<SettingsGroupId, string> = {
   rules: "규칙",
@@ -16,12 +17,23 @@ const GROUP_LABELS: Record<SettingsGroupId, string> = {
 export function OpsSettingsGroups({
   hostLabel,
   settings,
+  exclusiveItems,
 }: {
   hostLabel: string;
   settings: Settings;
+  exclusiveItems: HostExclusiveItems | null;
 }) {
   const [query, setQuery] = useState("");
   const q = query.trim().toLowerCase();
+
+  const exclusiveSkills = useMemo(
+    () => new Set(exclusiveItems?.skills ?? []),
+    [exclusiveItems?.skills],
+  );
+  const exclusivePlugins = useMemo(
+    () => new Set(exclusiveItems?.plugins ?? []),
+    [exclusiveItems?.plugins],
+  );
 
   const filteredGroups = useMemo(
     () =>
@@ -37,6 +49,8 @@ export function OpsSettingsGroups({
       })),
     [settings.groups, q],
   );
+
+  const syncMeta = settings.lastSync ? syncResultMeta(settings.lastSync.result) : null;
 
   return (
     <div className="space-y-3 rounded-2xl border border-line bg-bg-elev p-4">
@@ -62,16 +76,38 @@ export function OpsSettingsGroups({
         </div>
         <div className="rounded-lg bg-bg-sunken px-2.5 py-2">
           <dt className="text-muted">동기화</dt>
-          <dd className="mt-0.5 text-fg-strong">
-            {settings.lastSync ? `${settings.lastSync.result}` : "기록 없음"}
+          <dd className="mt-0.5">
+            {syncMeta && settings.lastSync ? (
+              <div className="space-y-0.5">
+                <div className={`font-medium ${syncMeta.className}`}>
+                  <span aria-hidden>{syncMeta.symbol} </span>
+                  {syncMeta.label}
+                </div>
+                <div className="font-mono text-[11px] text-muted tabular-nums">
+                  {formatKstDateTime(settings.lastSync.at)}
+                </div>
+              </div>
+            ) : (
+              <span className="text-muted">기록 없음</span>
+            )}
           </dd>
         </div>
         <div className="rounded-lg bg-bg-sunken px-2.5 py-2">
           <dt className="text-muted">검증</dt>
-          <dd className="mt-0.5 font-mono text-fg-strong tabular-nums">
-            {settings.verify
-              ? `ok ${settings.verify.ok} · fail ${settings.verify.failed}`
-              : "기록 없음"}
+          <dd className="mt-0.5">
+            {settings.verify ? (
+              <div className="space-y-0.5">
+                <div className="font-mono text-fg-strong tabular-nums">
+                  정상 {settings.verify.ok} · 확인 {settings.verify.attention} · 실패{" "}
+                  {settings.verify.failed} · 불명 {settings.verify.unknown}
+                </div>
+                <div className="font-mono text-[11px] text-muted tabular-nums">
+                  {formatKstDateTime(settings.verify.at)}
+                </div>
+              </div>
+            ) : (
+              <span className="text-muted">기록 없음</span>
+            )}
           </dd>
         </div>
       </dl>
@@ -106,32 +142,59 @@ export function OpsSettingsGroups({
       </div>
 
       <div className="space-y-2">
-        {filteredGroups.map((group) => (
-          <details
-            key={group.id}
-            open={q.length > 0 && group.filteredItems.length > 0}
-            className="rounded-xl border border-line bg-bg px-3 py-2"
-          >
-            <summary className="flex min-h-11 cursor-pointer items-center justify-between text-sm font-medium text-fg-strong">
-              <span>{GROUP_LABELS[group.id]}</span>
-              <span className="font-mono text-xs text-muted tabular-nums">
-                {q ? `${group.filteredItems.length} / ${group.items.length}개` : `${group.items.length}개`}
-              </span>
-            </summary>
-            {group.filteredItems.length === 0 ? (
-              <p className="pb-2 text-xs text-muted">항목이 없습니다.</p>
-            ) : (
-              <ul className="mt-1 max-h-60 space-y-1 overflow-y-auto border-t border-line pt-2 text-xs">
-                {group.filteredItems.map((item) => (
-                  <li key={item.name} className="flex flex-col gap-0.5 py-0.5">
-                    <span className="font-mono text-fg-strong break-all">{item.name}</span>
-                    {item.summary ? <span className="text-muted">{item.summary}</span> : null}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </details>
-        ))}
+        {filteredGroups.map((group) => {
+          const exclusiveSet =
+            group.id === "skills"
+              ? exclusiveSkills
+              : group.id === "plugins"
+                ? exclusivePlugins
+                : null;
+          const exclusiveCount = exclusiveSet ? exclusiveSet.size : 0;
+
+          return (
+            <details
+              key={group.id}
+              open={q.length > 0 && group.filteredItems.length > 0}
+              className="rounded-xl border border-line bg-bg px-3 py-2"
+            >
+              <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-medium text-fg-strong">
+                <span>
+                  {GROUP_LABELS[group.id]}
+                  {exclusiveCount > 0 ? (
+                    <span className="ml-2 text-xs font-normal text-accent">
+                      이 기기에만 {exclusiveCount}개
+                    </span>
+                  ) : null}
+                </span>
+                <span className="font-mono text-xs text-muted tabular-nums">
+                  {q ? `${group.filteredItems.length} / ${group.items.length}개` : `${group.items.length}개`}
+                </span>
+              </summary>
+              {group.filteredItems.length === 0 ? (
+                <p className="pb-2 text-xs text-muted">항목이 없습니다.</p>
+              ) : (
+                <ul className="mt-1 max-h-60 space-y-1 overflow-y-auto border-t border-line pt-2 text-xs">
+                  {group.filteredItems.map((item) => {
+                    const isExclusive = exclusiveSet?.has(item.name) ?? false;
+                    return (
+                      <li key={item.name} className="flex flex-col gap-0.5 py-0.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-mono text-fg-strong break-all">{item.name}</span>
+                          {isExclusive ? (
+                            <span className="rounded-full border border-accent/40 bg-accent-soft px-1.5 py-0.2 text-[10px] text-accent">
+                              {hostLabel}에만 있음
+                            </span>
+                          ) : null}
+                        </div>
+                        {item.summary ? <span className="text-muted">{item.summary}</span> : null}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </details>
+          );
+        })}
       </div>
     </div>
   );

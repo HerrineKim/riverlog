@@ -1,6 +1,7 @@
 import type {
   Automation,
   HostId,
+  Run,
   RunResult,
   SettingsGroup,
   Snapshot,
@@ -10,7 +11,16 @@ import type {
 
 const SOURCES: SourceId[] = ["orca", "launchd", "github-actions", "claude-scheduled"];
 
-function buildFictionalGroups(): SettingsGroup[] {
+function buildFictionalGroups(host: HostId): SettingsGroup[] {
+  const extraSkill =
+    host === "macbook"
+      ? [{ name: "fictional-macbook-only-skill", summary: "맥북 전용 가상 스킬" }]
+      : [{ name: "fictional-mini-only-skill", summary: "Mac mini 전용 가상 스킬" }];
+  const extraPlugin =
+    host === "macbook"
+      ? [{ name: "fictional-macbook-only-plugin", summary: "맥북 전용 가상 플러그인" }]
+      : [];
+
   return [
     {
       id: "rules",
@@ -28,10 +38,13 @@ function buildFictionalGroups(): SettingsGroup[] {
     },
     {
       id: "skills",
-      items: Array.from({ length: 200 }, (_, i) => ({
-        name: `fictional-skill-${String(i + 1).padStart(3, "0")}`,
-        summary: i % 3 === 0 ? `가상 스킬 기능 설명 ${i + 1}` : null,
-      })),
+      items: [
+        ...extraSkill,
+        ...Array.from({ length: 200 }, (_, i) => ({
+          name: `fictional-skill-${String(i + 1).padStart(3, "0")}`,
+          summary: i % 3 === 0 ? `가상 스킬 기능 설명 ${i + 1}` : null,
+        })),
+      ],
     },
     {
       id: "bots",
@@ -42,10 +55,13 @@ function buildFictionalGroups(): SettingsGroup[] {
     },
     {
       id: "plugins",
-      items: Array.from({ length: 4 }, (_, i) => ({
-        name: `fictional-plugin-${i + 1}`,
-        summary: `가상 플러그인 ${i + 1}`,
-      })),
+      items: [
+        ...extraPlugin,
+        ...Array.from({ length: 4 }, (_, i) => ({
+          name: `fictional-plugin-${i + 1}`,
+          summary: `가상 플러그인 ${i + 1}`,
+        })),
+      ],
     },
     {
       id: "commands",
@@ -58,61 +74,82 @@ function buildFictionalGroups(): SettingsGroup[] {
 }
 
 function makeAutomations(host: HostId, baseMs: number): Automation[] {
+  const totalCount = host === "macbook" ? 86 : 50;
+  const onceStart = host === "macbook" ? 42 : 36;
+  const disabledStart = host === "macbook" ? 82 : 46;
   const list: Automation[] = [];
-  for (let i = 0; i < 80; i += 1) {
-    const isHighFreq = i < 6;
-    const isOnce = i >= 68 && i < 74;
-    const isDisabled = i >= 74;
+
+  for (let i = 0; i < totalCount; i += 1) {
+    const isHighFreq = i < 4;
+    const isOnce = i >= onceStart && i < disabledStart;
+    const isDisabled = i >= disabledStart;
     const source = SOURCES[i % SOURCES.length]!;
     const everyMinutes = isHighFreq ? (i % 2 === 0 ? 5 : 15) : null;
 
-    let result: RunResult = "success";
-    if (host === "macbook" && i === 7) result = "failed";
-    else if (host === "mac-mini" && i === 12) result = "failed";
-    else if (i === 15) result = "running";
-    else if (i === 19) result = "started";
-    else if (i === 23) result = "skipped";
-    else if (i === 27) result = "unknown";
+    let result: RunResult | null = "success";
+    if (host === "macbook" && i === 5) result = "failed";
+    else if (host === "mac-mini" && i === 6) result = "failed";
+    else if (i === 7) result = "running";
+    else if (i === 8) result = null;
+    else if (i % 4 === 0) result = "started";
+    else if (i % 4 === 1 || i % 4 === 2) result = "skipped";
+    else if (i === 15) result = "unknown";
 
-    const runMs = baseMs - ((i * 23) % 1320) * 60_000;
-    const recentRuns = isOnce
-      ? []
-      : isHighFreq
-        ? Array.from({ length: 14 }, (_, r) => {
-            const t = baseMs - r * (everyMinutes ?? 5) * 60_000;
-            const rStatus: RunResult = host === "mac-mini" && i === 2 && r === 4 ? "failed" : "success";
-            return {
-              startedAt: new Date(t).toISOString(),
-              finishedAt: new Date(t + 4000).toISOString(),
-              result: rStatus,
-            };
-          })
-        : [
-            {
-              startedAt: new Date(runMs).toISOString(),
-              finishedAt:
-                result === "running" || result === "started" || i === 9
-                  ? null
-                  : new Date(runMs + 18_000).toISOString(),
-              result,
-            },
-          ];
+    const runMs = baseMs - (((i + 1) * 41) % 680) * 60_000;
+    const recentRuns: Run[] =
+      isOnce || result === null
+        ? []
+        : isHighFreq
+          ? Array.from({ length: 14 }, (_, r): Run => {
+              const t = baseMs - r * (everyMinutes ?? 5) * 60_000;
+              const rStatus: RunResult =
+                host === "mac-mini" && i === 2 && r === 4
+                  ? "failed"
+                  : r % 4 === 0
+                    ? "started"
+                    : r % 4 === 1 || r % 4 === 2
+                      ? "skipped"
+                      : "success";
+              return {
+                startedAt: new Date(t).toISOString(),
+                finishedAt: rStatus === "started" ? null : new Date(t + 4000).toISOString(),
+                result: rStatus,
+              };
+            })
+          : [
+              {
+                startedAt: new Date(runMs).toISOString(),
+                finishedAt:
+                  result === "running" || result === "started" || i === 11
+                    ? null
+                    : new Date(runMs + 18_000).toISOString(),
+                result,
+              },
+            ];
+
+    const name =
+      i === 4
+        ? `${host}-가상-긴한글작업-주간-지식노트-연결-무결성-점검-및-요약-보고서-생성-자동화-${String(i + 1).padStart(2, "0")}`
+        : `${host}-sample-job-${String(i + 1).padStart(2, "0")}`;
+
+    const upcomingOffsetMin = ((i + 1) * 23) % 680;
+    const upcomingAt = new Date(baseMs + upcomingOffsetMin * 60_000).toISOString();
 
     list.push({
       id: `${host}-auto-${String(i + 1).padStart(3, "0")}`,
-      name: `${host}-sample-job-${String(i + 1).padStart(2, "0")}`,
+      name,
       source,
       owner: i % 4 === 0 ? `fictional-bot-${(i % 3) + 1}` : null,
       kind: isOnce ? "once" : i % 11 === 0 ? "event" : i % 17 === 0 ? "always-on" : "recurring",
       enabled: !isDisabled,
       scheduleText: isOnce
-        ? "내일 09:00 한 번"
+        ? "늦어도 내일 09:00"
         : isHighFreq
           ? `${everyMinutes}분마다`
           : `매일 ${String((i * 3) % 24).padStart(2, "0")}:${String((i * 7) % 60).padStart(2, "0")}`,
       everyMinutes,
-      nextRunAt: isDisabled ? null : new Date(baseMs + ((i + 1) * 15) * 60_000).toISOString(),
-      upcoming: isDisabled ? [] : [new Date(baseMs + ((i + 1) * 15) * 60_000).toISOString()],
+      nextRunAt: isDisabled ? null : upcomingAt,
+      upcoming: isDisabled ? [] : [upcomingAt],
       lastRun: recentRuns[0] ?? null,
       recentRuns,
     });
@@ -140,7 +177,7 @@ export function makeFictionalStoreRecords(nowMs = Date.now()): Record<HostId, St
       lastSync: null,
       verify: { at: new Date(nowMs - 24 * 60_000).toISOString(), ok: 24, attention: 1, failed: 0, unknown: 0 },
       roles: ["primary-workstation", "local-dev"],
-      groups: buildFictionalGroups(),
+      groups: buildFictionalGroups("macbook"),
     },
   };
 
@@ -162,7 +199,7 @@ export function makeFictionalStoreRecords(nowMs = Date.now()): Record<HostId, St
       lastSync: { at: new Date(nowMs - 5 * 3600_000).toISOString(), result: "partial" },
       verify: { at: new Date(nowMs - 5 * 3600_000).toISOString(), ok: 21, attention: 2, failed: 1, unknown: 1 },
       roles: ["always-on-runner", "scheduled-worker"],
-      groups: buildFictionalGroups(),
+      groups: buildFictionalGroups("mac-mini"),
     },
   };
 

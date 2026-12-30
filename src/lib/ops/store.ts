@@ -17,6 +17,17 @@ const BLOB_PATHS: Record<HostId, string> = {
   "mac-mini": "ops/mac-mini.json",
 };
 
+function logStoreError(op: "read" | "write", host: HostId, err: unknown): void {
+  const code = (err as NodeJS.ErrnoException | null)?.code;
+  const errorKind =
+    typeof code === "string" && code.length > 0
+      ? code
+      : err instanceof Error
+        ? err.name
+        : "UnknownError";
+  console.error(`[ops-store] ${op} failed host=${host} error=${errorKind}`);
+}
+
 export function createMemoryOpsStore(
   initial?: Partial<Record<HostId, StoredSnapshot>>,
 ): OpsStore {
@@ -47,13 +58,19 @@ export function createFileOpsStore(dir: string): OpsStore {
         if ((err as NodeJS.ErrnoException)?.code === "ENOENT") {
           return { status: "missing" };
         }
+        logStoreError("read", host, err);
         return { status: "error", message: "Failed to read local ops store" };
       }
     },
     async writeHost(host, record) {
-      await fs.mkdir(dir, { recursive: true });
-      const filePath = path.join(dir, `${host}.json`);
-      await fs.writeFile(filePath, JSON.stringify(record), "utf8");
+      try {
+        await fs.mkdir(dir, { recursive: true });
+        const filePath = path.join(dir, `${host}.json`);
+        await fs.writeFile(filePath, JSON.stringify(record), "utf8");
+      } catch (err) {
+        logStoreError("write", host, err);
+        throw err;
+      }
     },
   };
 }
@@ -75,17 +92,23 @@ export function createVercelBlobOpsStore(): OpsStore {
         if (msg.includes("BlobNotFoundError") || msg.includes("not found")) {
           return { status: "missing" };
         }
+        logStoreError("read", host, err);
         return { status: "error", message: "Failed to read Vercel Blob ops store" };
       }
     },
     async writeHost(host, record) {
-      const { put } = await import("@vercel/blob");
-      await put(BLOB_PATHS[host], JSON.stringify(record), {
-        access: "private",
-        addRandomSuffix: false,
-        allowOverwrite: true,
-        contentType: "application/json",
-      });
+      try {
+        const { put } = await import("@vercel/blob");
+        await put(BLOB_PATHS[host], JSON.stringify(record), {
+          access: "private",
+          addRandomSuffix: false,
+          allowOverwrite: true,
+          contentType: "application/json",
+        });
+      } catch (err) {
+        logStoreError("write", host, err);
+        throw err;
+      }
     },
   };
 }

@@ -2,7 +2,7 @@ import type { OpsDashboardModel } from "@/lib/ops/view-model";
 import { OpsFilterTable } from "./OpsFilterTable";
 import { OpsLogoutButton } from "./OpsLogoutButton";
 import { OpsSettingsGroups } from "./OpsSettingsGroups";
-import { sourceLabel, StatusBadge } from "./OpsStatusBadge";
+import { kindLabel, sourceLabel, StatusBadge } from "./OpsStatusBadge";
 import { OpsTimeline } from "./OpsTimeline";
 
 export function OpsDashboard({ model }: { model: OpsDashboardModel }) {
@@ -26,12 +26,19 @@ export function OpsDashboard({ model }: { model: OpsDashboardModel }) {
         </h2>
 
         <div className="rounded-2xl border border-line bg-bg-elev p-4">
-          {model.failedAutomations.length === 0 ? (
-            <div className="flex items-center gap-2 text-sm font-medium text-accent">
-              <span aria-hidden>●</span>
-              <span>실패한 자동화 없음</span>
+          {model.failureSummary.kind === "unreadable" ? (
+            <div className="space-y-1.5 text-sm">
+              <div className="flex items-center gap-2 font-semibold text-danger">
+                <span aria-hidden>!</span>
+                <span>두 기기의 데이터를 모두 읽지 못해 실패 여부를 확인할 수 없습니다.</span>
+              </div>
+              <ul className="list-disc pl-5 text-xs text-muted">
+                {model.failureSummary.unverifiedReasons.map((reason) => (
+                  <li key={reason}>{reason}</li>
+                ))}
+              </ul>
             </div>
-          ) : (
+          ) : model.failureSummary.kind === "failed" ? (
             <div className="space-y-2.5">
               <div className="flex items-center gap-2 text-sm font-semibold text-danger">
                 <span aria-hidden>✕</span>
@@ -50,11 +57,31 @@ export function OpsDashboard({ model }: { model: OpsDashboardModel }) {
                       </span>
                     </div>
                     <span className="font-mono text-xs text-muted tabular-nums">
-                      {item.lastRunKst ?? "시각 없음"}
+                      {item.lastRunKst ?? "기록 없음"}
                     </span>
                   </li>
                 ))}
               </ul>
+              {model.failureSummary.unverifiedReasons.length > 0 ? (
+                <p className="text-xs text-muted">
+                  확인하지 못한 범위: {model.failureSummary.unverifiedReasons.join(" · ")}
+                </p>
+              ) : null}
+            </div>
+          ) : model.failureSummary.kind === "partial-ok" ? (
+            <div className="space-y-1.5 text-sm">
+              <div className="flex items-center gap-2 font-medium text-fg-strong">
+                <span aria-hidden>◐</span>
+                <span>확인한 범위에서 실패한 자동화 없음</span>
+              </div>
+              <p className="text-xs text-muted">
+                확인하지 못한 범위: {model.failureSummary.unverifiedReasons.join(" · ")}
+              </p>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2 text-sm font-medium text-accent">
+              <span aria-hidden>●</span>
+              <span>실패한 자동화 없음</span>
             </div>
           )}
 
@@ -111,7 +138,9 @@ export function OpsDashboard({ model }: { model: OpsDashboardModel }) {
 
       <OpsTimeline
         rangeLabelKst={model.timeline.rangeLabelKst}
-        hourLabels={model.timeline.hours}
+        nowKst={model.timeline.nowKst}
+        nowPct={model.timeline.nowPct}
+        ticks={model.timeline.ticks}
         lanes={model.timeline.lanes}
       />
 
@@ -121,7 +150,7 @@ export function OpsDashboard({ model }: { model: OpsDashboardModel }) {
             정기 자동화
           </h2>
           <p className="text-xs text-muted">
-            ◐ started: 시작만 확인, 결과 없음 · ⊘ skipped: 조건 미충족 미실행 · ? unknown: 결과 불명
+            ◐ 시작만 확인(결과 없음) · ⊘ 건너뜀(조건 미충족) · ? 결과 불명 · — 기록 없음
           </p>
         </div>
         <OpsFilterTable rows={model.regularAutomations} />
@@ -135,7 +164,7 @@ export function OpsDashboard({ model }: { model: OpsDashboardModel }) {
         <div className="space-y-2.5">
           <details className="rounded-2xl border border-line bg-bg-elev px-4 py-2">
             <summary className="flex min-h-11 cursor-pointer items-center justify-between text-sm font-medium text-fg-strong">
-              <span>한 번만 도는 대기 (once)</span>
+              <span>한 번만 도는 대기</span>
               <span className="font-mono text-xs text-muted tabular-nums">
                 {model.onceAutomations.length}개
               </span>
@@ -144,26 +173,32 @@ export function OpsDashboard({ model }: { model: OpsDashboardModel }) {
               <p className="pb-3 text-xs text-muted">대기 중인 일회성 작업이 없습니다.</p>
             ) : (
               <ul className="divide-y divide-line border-t border-line text-sm">
-                {model.onceAutomations.map((row) => (
-                  <li
-                    key={`${row.host}:${row.id}`}
-                    className="flex flex-wrap items-center justify-between gap-2 py-2.5"
-                  >
-                    <div className="min-w-0">
-                      <div className="font-medium text-fg-strong break-words">{row.name}</div>
-                      <div className="text-xs text-muted">
-                        {row.host === "macbook" ? "MacBook" : "Mac mini"} · {sourceLabel(row.source)} ·{" "}
-                        {row.scheduleText ?? "일회성"}
+                {model.onceAutomations.map((row) => {
+                  const deadlineText = row.scheduleText?.includes("늦어도")
+                    ? row.scheduleText
+                    : row.nextRunKst
+                      ? `늦어도 ${row.nextRunKst}`
+                      : (row.scheduleText ?? "일회성");
+                  return (
+                    <li
+                      key={`${row.host}:${row.id}`}
+                      className="flex flex-wrap items-center justify-between gap-2 py-2.5"
+                    >
+                      <div className="min-w-0">
+                        <div className="font-medium text-fg-strong break-words">{row.name}</div>
+                        <div className="text-xs text-muted">
+                          {row.host === "macbook" ? "MacBook" : "Mac mini"} · {sourceLabel(row.source)}
+                        </div>
                       </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <StatusBadge result={row.lastRun?.result ?? null} />
-                      <span className="font-mono text-xs text-muted tabular-nums">
-                        {row.nextRunKst ?? "-"}
-                      </span>
-                    </div>
-                  </li>
-                ))}
+                      <div className="flex items-center gap-2">
+                        <StatusBadge result={row.effectiveResult} />
+                        <span className="font-mono text-xs text-muted tabular-nums">
+                          {deadlineText}
+                        </span>
+                      </div>
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </details>
@@ -188,7 +223,7 @@ export function OpsDashboard({ model }: { model: OpsDashboardModel }) {
                       <div className="font-medium text-fg-strong break-words">{row.name}</div>
                       <div className="text-xs text-muted">
                         {row.host === "macbook" ? "MacBook" : "Mac mini"} · {sourceLabel(row.source)} ·{" "}
-                        {row.scheduleText ?? row.kind}
+                        {row.scheduleText ?? kindLabel(row.kind)}
                       </div>
                     </div>
                     <span className="rounded-full border border-line bg-bg-sunken px-2.5 py-0.5 text-xs text-muted">
@@ -228,6 +263,7 @@ export function OpsDashboard({ model }: { model: OpsDashboardModel }) {
                 key={host.host}
                 hostLabel={host.label}
                 settings={host.settings}
+                exclusiveItems={model.hostExclusiveItems?.[host.host] ?? null}
               />
             ) : (
               <div

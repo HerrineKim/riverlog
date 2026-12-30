@@ -1,4 +1,4 @@
-import type { RunResult, SourceId } from "@/lib/ops/contract";
+import type { AutomationKind, RunResult, SourceId, SyncResult } from "@/lib/ops/contract";
 
 export function resultMeta(result: RunResult | null): {
   symbol: string;
@@ -37,10 +37,15 @@ export function resultMeta(result: RunResult | null): {
         className: "border-dotted border-control bg-bg-sunken text-muted",
       };
     case "unknown":
-    case null:
       return {
         symbol: "?",
-        label: "알 수 없음",
+        label: "결과 불명",
+        className: "border-line bg-bg-sunken text-muted",
+      };
+    case null:
+      return {
+        symbol: "—",
+        label: "기록 없음",
         className: "border-line bg-bg-sunken text-muted",
       };
   }
@@ -56,6 +61,34 @@ export function sourceLabel(source: SourceId): string {
       return "GitHub Actions";
     case "claude-scheduled":
       return "Claude 예약";
+  }
+}
+
+export function kindLabel(kind: AutomationKind): string {
+  switch (kind) {
+    case "recurring":
+      return "정기";
+    case "once":
+      return "일회성";
+    case "event":
+      return "이벤트";
+    case "always-on":
+      return "상시 실행";
+  }
+}
+
+export function syncResultMeta(result: SyncResult): {
+  symbol: string;
+  label: string;
+  className: string;
+} {
+  switch (result) {
+    case "success":
+      return { symbol: "●", label: "성공", className: "text-accent" };
+    case "partial":
+      return { symbol: "▲", label: "일부 성공", className: "text-fg-strong" };
+    case "failed":
+      return { symbol: "✕", label: "실패", className: "text-danger" };
   }
 }
 

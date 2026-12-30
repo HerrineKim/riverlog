@@ -1,8 +1,12 @@
 import crypto from "node:crypto";
-import { afterEach, describe, expect, it } from "vitest";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { POST as ingestPost } from "@/app/api/ops/ingest/route";
 import { MAX_INGEST_BYTES, type Snapshot } from "./contract";
 import { handleIngest } from "./ingest";
-import { createMemoryOpsStore } from "./store";
+import { createFileOpsStore, createMemoryOpsStore } from "./store";
 
 const ORIGINAL_ENV = { ...process.env };
 const MACBOOK_TOKEN = "fictional-macbook-token-32bytes";
@@ -145,7 +149,14 @@ describe("handleIngest", () => {
 
     const otherHost = await handleIngest({
       authHeader: `Bearer ${MAC_MINI_TOKEN}`,
-      rawBody: JSON.stringify(makeSnapshot("mac-mini")),
+      rawBody: JSON.stringify({
+        ...makeSnapshot("mac-mini"),
+        sources: [
+          { id: "orca", ok: true },
+          { id: "launchd", ok: true },
+          { id: "claude-scheduled", ok: true },
+        ],
+      }),
       contentLengthHeader: null,
       store,
       nowMs: t0 + 1000,
@@ -180,5 +191,75 @@ describe("handleIngest", () => {
       nowMs: 1_700_000_000_000,
     });
     expect(res.status).toBe(500);
+  });
+});
+
+describe("/api/ops/ingest POST route", () => {
+  it("authenticates before reading request body stream", async () => {
+    setupTokens();
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new Uint8Array([1, 2, 3]));
+        controller.close();
+      },
+    });
+    const getReaderSpy = vi.spyOn(stream, "getReader");
+    const req = new Request("http://localhost/api/ops/ingest", {
+      method: "POST",
+      headers: { authorization: "Bearer invalid-token" },
+      body: stream,
+      duplex: "half",
+    } as RequestInit);
+
+    const res = await ingestPost(req);
+    expect(res.status).toBe(401);
+    expect(getReaderSpy).not.toHaveBeenCalled();
+  });
+
+  it("aborts reading stream when payload exceeds 256KB", async () => {
+    setupTokens();
+    let chunksPulled = 0;
+    const chunk = new Uint8Array(64 * 1024);
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        chunksPulled += 1;
+        controller.enqueue(chunk);
+        if (chunksPulled >= 10) controller.close();
+      },
+    });
+    const req = new Request("http://localhost/api/ops/ingest", {
+      method: "POST",
+      headers: { authorization: `Bearer ${MACBOOK_TOKEN}` },
+      body: stream,
+      duplex: "half",
+    } as RequestInit);
+
+    const res = await ingestPost(req);
+    expect(res.status).toBe(413);
+    expect(chunksPulled).toBeLessThan(10);
+  });
+});
+
+describe("createFileOpsStore error logging", () => {
+  it("logs only error kind and host without secrets or URLs", async () => {
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "ops-store-err-"));
+    const badFilePath = path.join(tmpDir, "macbook.json");
+    await fs.writeFile(badFilePath, "{broken-json", "utf8");
+
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const store = createFileOpsStore(tmpDir);
+      const res = await store.readHost("macbook");
+      expect(res.status).toBe("error");
+      expect(spy).toHaveBeenCalledTimes(1);
+      const logged = String(spy.mock.calls[0]?.[0] ?? "");
+      expect(logged).toContain("host=macbook");
+      expect(logged).toContain("error=SyntaxError");
+      expect(logged).not.toContain("broken-json");
+      expect(logged).not.toContain(tmpDir);
+    } finally {
+      spy.mockRestore();
+      await fs.rm(tmpDir, { recursive: true, force: true });
+    }
   });
 });

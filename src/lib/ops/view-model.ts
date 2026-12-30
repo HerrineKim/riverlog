@@ -1,5 +1,6 @@
 import type {
   Automation,
+  AutomationKind,
   HostId,
   RunResult,
   Settings,
@@ -10,7 +11,9 @@ import type { ReadHostResult } from "./store";
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
 const STALE_THRESHOLD_MS = 3 * 60 * 60 * 1000;
 const HOUR_MS = 60 * 60 * 1000;
+const HALF_HOUR_MS = 30 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
+const SLOT_COUNT = 48;
 
 export type HostView = {
   host: HostId;
@@ -26,42 +29,84 @@ export type HostView = {
   failedCount: number;
 };
 
-export type AutomationRow = Automation & {
+export type AutomationTableRow = {
+  id: string;
   host: HostId;
+  name: string;
+  source: SourceId;
+  owner: string | null;
+  kind: AutomationKind;
+  scheduleText: string | null;
+  effectiveResult: RunResult | null;
   lastRunKst: string | null;
   nextRunKst: string | null;
+  nextRunAtMs: number | null;
+};
+
+export type HighFreqBucketJob = {
+  automationId: string;
+  automationName: string;
+  source: SourceId;
+  count: number;
+  failedCount: number;
+  attentionCount: number;
+  worstResult: RunResult | null;
 };
 
 export type HighFreqBucket = {
   hourIndex: number;
   labelKst: string;
+  endLabelKst: string;
   totalRuns: number;
   failedCount: number;
   attentionCount: number;
   successCount: number;
+  upcomingCount: number;
   worstResult: RunResult | null;
+  isFuture: boolean;
+  outOfRange: boolean;
+  jobs: HighFreqBucketJob[];
 };
 
-export type DiscreteRunPoint = {
+export type TimelineEvent = {
+  kind: "run" | "upcoming";
   automationId: string;
   automationName: string;
   source: SourceId;
-  result: RunResult;
-  startedAtKst: string;
+  result: RunResult | null;
+  atKst: string;
   positionPct: number;
+};
+
+export type DiscreteTimelineSlot = {
+  slotIndex: number;
+  startKst: string;
+  endKst: string;
+  positionPct: number;
+  worstResult: RunResult | null;
+  hasUpcoming: boolean;
+  onlySkipped: boolean;
+  events: TimelineEvent[];
 };
 
 export type HostTimelineLane = {
   host: HostId;
   label: string;
+  hostStatus: "ok" | "missing" | "error";
+  errorMessage: string | null;
+  isStale: boolean;
+  collectedAtKst: string | null;
+  unknownAfterPct: number | null;
   highFreqJobCount: number;
   highFreqBuckets: HighFreqBucket[];
-  discreteRuns: DiscreteRunPoint[];
+  discreteSlots: DiscreteTimelineSlot[];
+  discreteRunCount: number;
+  upcomingCount: number;
 };
 
-export type TimelineHour = {
-  index: number;
+export type TimelineTick = {
   labelKst: string;
+  positionPct: number;
 };
 
 export type SettingsDiff =
@@ -69,20 +114,34 @@ export type SettingsDiff =
   | { status: "different"; macbookRevision: string; macMiniRevision: string }
   | { status: "incomplete"; detail: string };
 
+export type HostExclusiveItems = {
+  skills: string[];
+  plugins: string[];
+};
+
+export type FailureSummary = {
+  kind: "ok" | "partial-ok" | "failed" | "unreadable";
+  unverifiedReasons: string[];
+};
+
 export type OpsDashboardModel = {
   generatedAtKst: string;
   hosts: Record<HostId, HostView>;
-  failedAutomations: AutomationRow[];
-  attentionAutomations: AutomationRow[];
-  regularAutomations: AutomationRow[];
-  onceAutomations: AutomationRow[];
-  disabledAutomations: AutomationRow[];
+  failureSummary: FailureSummary;
+  failedAutomations: AutomationTableRow[];
+  attentionAutomations: AutomationTableRow[];
+  regularAutomations: AutomationTableRow[];
+  onceAutomations: AutomationTableRow[];
+  disabledAutomations: AutomationTableRow[];
   timeline: {
     rangeLabelKst: string;
-    hours: TimelineHour[];
+    nowKst: string;
+    nowPct: number;
+    ticks: TimelineTick[];
     lanes: Record<HostId, HostTimelineLane>;
   };
   settingsDiff: SettingsDiff;
+  hostExclusiveItems: Record<HostId, HostExclusiveItems> | null;
 };
 
 function toKstDate(isoOrMs: string | number): Date | null {
@@ -99,6 +158,12 @@ export function formatKstHour(isoOrMs: string | number): string {
   const d = toKstDate(isoOrMs);
   if (!d) return "-";
   return `${pad2(d.getUTCHours())}:00`;
+}
+
+export function formatKstTime(isoOrMs: string | number): string {
+  const d = toKstDate(isoOrMs);
+  if (!d) return "-";
+  return `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`;
 }
 
 export function formatKstDateTime(isoOrMs: string | number): string {
@@ -128,29 +193,75 @@ function hostLabel(host: HostId): string {
   return host === "macbook" ? "MacBook" : "Mac mini";
 }
 
-function effectiveResult(automation: Automation): RunResult | null {
+function sourceLabelKo(source: SourceId): string {
+  switch (source) {
+    case "orca":
+      return "Orca";
+    case "launchd":
+      return "launchd";
+    case "github-actions":
+      return "GitHub Actions";
+    case "claude-scheduled":
+      return "Claude 예약";
+  }
+}
+
+export function effectiveResult(automation: Automation): RunResult | null {
   return automation.lastRun?.result ?? automation.recentRuns[0]?.result ?? null;
 }
 
-function isAttentionResult(result: RunResult | null): boolean {
+export function isAttentionResult(result: RunResult | null): boolean {
   return result === "started" || result === "skipped" || result === "unknown";
 }
 
-function severityRank(result: RunResult): number {
+function severityRank(result: RunResult | null): number {
   switch (result) {
     case "failed":
-      return 5;
+      return 6;
     case "running":
-      return 4;
+      return 5;
     case "started":
-      return 3;
+      return 4;
     case "unknown":
+      return 3;
+    case "success":
       return 2;
     case "skipped":
       return 1;
-    case "success":
+    case null:
       return 0;
   }
+}
+
+function rowSortRank(result: RunResult | null): number {
+  switch (result) {
+    case "failed":
+      return 0;
+    case "running":
+      return 1;
+    case "started":
+      return 2;
+    case "unknown":
+      return 3;
+    case "skipped":
+      return 4;
+    case "success":
+    case null:
+      return 5;
+  }
+}
+
+function compareRows(a: AutomationTableRow, b: AutomationTableRow): number {
+  const rankDiff = rowSortRank(a.effectiveResult) - rowSortRank(b.effectiveResult);
+  if (rankDiff !== 0) return rankDiff;
+  const aNext = a.nextRunAtMs ?? Number.POSITIVE_INFINITY;
+  const bNext = b.nextRunAtMs ?? Number.POSITIVE_INFINITY;
+  if (aNext !== bNext) return aNext - bNext;
+  return a.name.localeCompare(b.name, "ko");
+}
+
+function timeToPct(ms: number, windowStartMs: number, spanMs: number): number {
+  return Math.min(100, Math.max(0, ((ms - windowStartMs) / spanMs) * 100));
 }
 
 function isHighFrequency(automation: Automation, windowStartMs: number, windowEndMs: number): boolean {
@@ -167,27 +278,79 @@ function isHighFrequency(automation: Automation, windowStartMs: number, windowEn
 
 function buildHostLane(
   host: HostId,
+  hostView: HostView,
   automations: Automation[],
+  collectedAtIso: string | null,
   windowStartMs: number,
   windowEndMs: number,
-  hours: TimelineHour[],
+  nowMs: number,
 ): HostTimelineLane {
-  const highFreqBuckets: HighFreqBucket[] = hours.map((h) => ({
-    hourIndex: h.index,
-    labelKst: h.labelKst,
-    totalRuns: 0,
-    failedCount: 0,
-    attentionCount: 0,
-    successCount: 0,
-    worstResult: null,
-  }));
-  const discreteRuns: DiscreteRunPoint[] = [];
+  const collectedMs = collectedAtIso ? Date.parse(collectedAtIso) : Number.NaN;
+  const unknownAfterPct =
+    hostView.status === "ok" && hostView.isStale && Number.isFinite(collectedMs)
+      ? timeToPct(collectedMs, windowStartMs, DAY_MS)
+      : null;
+
+  const highFreqBuckets: HighFreqBucket[] = Array.from({ length: 24 }, (_, index) => {
+    const startMs = windowStartMs + index * HOUR_MS;
+    return {
+      hourIndex: index,
+      labelKst: formatKstHour(startMs),
+      endLabelKst: formatKstHour(startMs + HOUR_MS),
+      totalRuns: 0,
+      failedCount: 0,
+      attentionCount: 0,
+      successCount: 0,
+      upcomingCount: 0,
+      worstResult: null,
+      isFuture: startMs >= nowMs,
+      outOfRange: false,
+      jobs: [],
+    };
+  });
+
+  const bucketJobMaps = Array.from({ length: 24 }, () => new Map<string, HighFreqBucketJob>());
+  const slotMap = new Map<number, DiscreteTimelineSlot>();
   let highFreqJobCount = 0;
+  let discreteRunCount = 0;
+  let upcomingCount = 0;
+  let oldestHighFreqBoundaryMs: number | null = null;
+  let hasTruncatedHighFreq = false;
+
+  if (hostView.status !== "ok") {
+    return {
+      host,
+      label: hostLabel(host),
+      hostStatus: hostView.status,
+      errorMessage: hostView.errorMessage,
+      isStale: false,
+      collectedAtKst: null,
+      unknownAfterPct: null,
+      highFreqJobCount: 0,
+      highFreqBuckets,
+      discreteSlots: [],
+      discreteRunCount: 0,
+      upcomingCount: 0,
+    };
+  }
 
   for (const automation of automations) {
     if (!automation.enabled) continue;
     const highFreq = isHighFrequency(automation, windowStartMs, windowEndMs);
-    if (highFreq) highFreqJobCount += 1;
+    if (highFreq) {
+      highFreqJobCount += 1;
+      if (automation.recentRuns.length >= 14) {
+        hasTruncatedHighFreq = true;
+        for (const run of automation.recentRuns) {
+          const ms = Date.parse(run.startedAt);
+          if (Number.isFinite(ms)) {
+            if (oldestHighFreqBoundaryMs === null || ms < oldestHighFreqBoundaryMs) {
+              oldestHighFreqBoundaryMs = ms;
+            }
+          }
+        }
+      }
+    }
 
     const runsToPlot =
       automation.recentRuns.length > 0
@@ -203,36 +366,149 @@ function buildHostLane(
       if (highFreq) {
         const idx = Math.min(23, Math.max(0, Math.floor((ms - windowStartMs) / HOUR_MS)));
         const bucket = highFreqBuckets[idx];
-        if (!bucket) continue;
+        const jobMap = bucketJobMaps[idx];
+        if (!bucket || !jobMap) continue;
         bucket.totalRuns += 1;
         if (run.result === "failed") bucket.failedCount += 1;
         else if (isAttentionResult(run.result)) bucket.attentionCount += 1;
         else if (run.result === "success") bucket.successCount += 1;
-        if (!bucket.worstResult || severityRank(run.result) > severityRank(bucket.worstResult)) {
+        if (severityRank(run.result) > severityRank(bucket.worstResult)) {
           bucket.worstResult = run.result;
         }
+        const existingJob = jobMap.get(automation.id) ?? {
+          automationId: automation.id,
+          automationName: automation.name,
+          source: automation.source,
+          count: 0,
+          failedCount: 0,
+          attentionCount: 0,
+          worstResult: null,
+        };
+        existingJob.count += 1;
+        if (run.result === "failed") existingJob.failedCount += 1;
+        else if (isAttentionResult(run.result)) existingJob.attentionCount += 1;
+        if (severityRank(run.result) > severityRank(existingJob.worstResult)) {
+          existingJob.worstResult = run.result;
+        }
+        jobMap.set(automation.id, existingJob);
       } else {
-        const positionPct = Math.min(100, Math.max(0, ((ms - windowStartMs) / DAY_MS) * 100));
-        discreteRuns.push({
+        discreteRunCount += 1;
+        const slotIndex = Math.min(SLOT_COUNT - 1, Math.max(0, Math.floor((ms - windowStartMs) / HALF_HOUR_MS)));
+        const slotStartMs = windowStartMs + slotIndex * HALF_HOUR_MS;
+        const positionPct = timeToPct(ms, windowStartMs, DAY_MS);
+        const slot = slotMap.get(slotIndex) ?? {
+          slotIndex,
+          startKst: formatKstTime(slotStartMs),
+          endKst: formatKstTime(slotStartMs + HALF_HOUR_MS),
+          positionPct: timeToPct(slotStartMs + HALF_HOUR_MS / 2, windowStartMs, DAY_MS),
+          worstResult: null,
+          hasUpcoming: false,
+          onlySkipped: true,
+          events: [],
+        };
+        slot.events.push({
+          kind: "run",
           automationId: automation.id,
           automationName: automation.name,
           source: automation.source,
           result: run.result,
-          startedAtKst: formatKstDateTime(ms),
+          atKst: formatKstDateTime(ms),
           positionPct,
         });
+        if (run.result !== "skipped") slot.onlySkipped = false;
+        if (severityRank(run.result) > severityRank(slot.worstResult)) {
+          slot.worstResult = run.result;
+        }
+        slotMap.set(slotIndex, slot);
       }
+    }
+
+    const upcomingList =
+      automation.kind === "once"
+        ? []
+        : automation.upcoming.length > 0
+          ? automation.upcoming
+          : automation.nextRunAt
+            ? [automation.nextRunAt]
+            : [];
+
+    for (const iso of upcomingList) {
+      const ms = Date.parse(iso);
+      if (!Number.isFinite(ms) || ms <= nowMs || ms > windowEndMs) continue;
+      if (highFreq) {
+        const idx = Math.min(23, Math.max(0, Math.floor((ms - windowStartMs) / HOUR_MS)));
+        const bucket = highFreqBuckets[idx];
+        if (bucket) bucket.upcomingCount += 1;
+        continue;
+      }
+      upcomingCount += 1;
+      const slotIndex = Math.min(SLOT_COUNT - 1, Math.max(0, Math.floor((ms - windowStartMs) / HALF_HOUR_MS)));
+      const slotStartMs = windowStartMs + slotIndex * HALF_HOUR_MS;
+      const positionPct = timeToPct(ms, windowStartMs, DAY_MS);
+      const slot = slotMap.get(slotIndex) ?? {
+        slotIndex,
+        startKst: formatKstTime(slotStartMs),
+        endKst: formatKstTime(slotStartMs + HALF_HOUR_MS),
+        positionPct: timeToPct(slotStartMs + HALF_HOUR_MS / 2, windowStartMs, DAY_MS),
+        worstResult: null,
+        hasUpcoming: false,
+        onlySkipped: false,
+        events: [],
+      };
+      slot.hasUpcoming = true;
+      slot.onlySkipped = false;
+      slot.events.push({
+        kind: "upcoming",
+        automationId: automation.id,
+        automationName: automation.name,
+        source: automation.source,
+        result: null,
+        atKst: formatKstDateTime(ms),
+        positionPct,
+      });
+      slotMap.set(slotIndex, slot);
     }
   }
 
-  discreteRuns.sort((a, b) => a.positionPct - b.positionPct);
+  for (let idx = 0; idx < highFreqBuckets.length; idx += 1) {
+    const bucket = highFreqBuckets[idx]!;
+    const bucketEndMs = windowStartMs + (idx + 1) * HOUR_MS;
+    if (
+      hasTruncatedHighFreq &&
+      oldestHighFreqBoundaryMs !== null &&
+      bucket.totalRuns === 0 &&
+      !bucket.isFuture &&
+      bucketEndMs <= oldestHighFreqBoundaryMs
+    ) {
+      bucket.outOfRange = true;
+    }
+    bucket.jobs = Array.from(bucketJobMaps[idx]!.values()).sort(
+      (a, b) => severityRank(b.worstResult) - severityRank(a.worstResult) || b.count - a.count,
+    );
+  }
+
+  const discreteSlots = Array.from(slotMap.values())
+    .map((slot) => ({
+      ...slot,
+      events: slot.events.sort(
+        (a, b) => severityRank(b.result) - severityRank(a.result) || a.positionPct - b.positionPct,
+      ),
+    }))
+    .sort((a, b) => a.slotIndex - b.slotIndex);
 
   return {
     host,
     label: hostLabel(host),
+    hostStatus: hostView.status,
+    errorMessage: hostView.errorMessage,
+    isStale: hostView.isStale,
+    collectedAtKst: hostView.collectedAtKst,
+    unknownAfterPct,
     highFreqJobCount,
     highFreqBuckets,
-    discreteRuns,
+    discreteSlots,
+    discreteRunCount,
+    upcomingCount,
   };
 }
 
@@ -289,13 +565,33 @@ function buildHostView(host: HostId, readResult: ReadHostResult, nowMs: number):
   };
 }
 
-function toAutomationRow(host: HostId, a: Automation): AutomationRow {
+function toAutomationRow(host: HostId, a: Automation): AutomationTableRow {
+  const result = effectiveResult(a);
+  const lastRunIso = a.lastRun?.startedAt ?? a.recentRuns[0]?.startedAt ?? null;
+  const nextMs = a.nextRunAt ? Date.parse(a.nextRunAt) : Number.NaN;
   return {
-    ...a,
+    id: a.id,
     host,
-    lastRunKst: a.lastRun ? formatKstDateTime(a.lastRun.startedAt) : null,
+    name: a.name,
+    source: a.source,
+    owner: a.owner,
+    kind: a.kind,
+    scheduleText: a.scheduleText,
+    effectiveResult: result,
+    lastRunKst: lastRunIso ? formatKstDateTime(lastRunIso) : null,
     nextRunKst: a.nextRunAt ? formatKstDateTime(a.nextRunAt) : null,
+    nextRunAtMs: Number.isFinite(nextMs) ? nextMs : null,
   };
+}
+
+function collectExclusiveNames(
+  aSettings: Settings,
+  bSettings: Settings,
+  groupId: "skills" | "plugins",
+): string[] {
+  const aItems = aSettings.groups.find((g) => g.id === groupId)?.items ?? [];
+  const bSet = new Set((bSettings.groups.find((g) => g.id === groupId)?.items ?? []).map((i) => i.name));
+  return aItems.filter((item) => !bSet.has(item.name)).map((item) => item.name);
 }
 
 export function buildOpsDashboardModel(
@@ -308,7 +604,7 @@ export function buildOpsDashboardModel(
     "mac-mini": buildHostView("mac-mini", macMiniResult, nowMs),
   };
 
-  const allRows: AutomationRow[] = [];
+  const allRows: AutomationTableRow[] = [];
   if (macbookResult.status === "ok") {
     for (const a of macbookResult.record.snapshot.automations) {
       allRows.push(toAutomationRow("macbook", a));
@@ -320,39 +616,103 @@ export function buildOpsDashboardModel(
     }
   }
 
-  const regularAutomations = allRows.filter((a) => a.enabled && a.kind !== "once");
-  const onceAutomations = allRows.filter((a) => a.enabled && a.kind === "once");
-  const disabledAutomations = allRows.filter((a) => !a.enabled);
-  const failedAutomations = allRows.filter((a) => a.enabled && effectiveResult(a) === "failed");
-  const attentionAutomations = allRows.filter((a) => a.enabled && isAttentionResult(effectiveResult(a)));
+  const regularAutomations = allRows.filter((a) => {
+    const snap = a.host === "macbook" ? macbookResult : macMiniResult;
+    const raw = snap.status === "ok" ? snap.record.snapshot.automations.find((x) => x.id === a.id) : undefined;
+    return Boolean(raw?.enabled) && a.kind !== "once";
+  }).sort(compareRows);
 
-  const kstNowHourMs = Math.floor((nowMs + KST_OFFSET_MS) / HOUR_MS) * HOUR_MS - KST_OFFSET_MS + HOUR_MS;
-  const windowEndMs = kstNowHourMs;
-  const windowStartMs = windowEndMs - DAY_MS;
+  const onceAutomations = allRows.filter((a) => {
+    const snap = a.host === "macbook" ? macbookResult : macMiniResult;
+    const raw = snap.status === "ok" ? snap.record.snapshot.automations.find((x) => x.id === a.id) : undefined;
+    return Boolean(raw?.enabled) && a.kind === "once";
+  }).sort(compareRows);
 
-  const hours: TimelineHour[] = Array.from({ length: 24 }, (_, index) => ({
-    index,
-    labelKst: formatKstHour(windowStartMs + index * HOUR_MS),
+  const disabledAutomations = allRows.filter((a) => {
+    const snap = a.host === "macbook" ? macbookResult : macMiniResult;
+    const raw = snap.status === "ok" ? snap.record.snapshot.automations.find((x) => x.id === a.id) : undefined;
+    return raw ? !raw.enabled : false;
+  });
+
+  const failedAutomations = allRows
+    .filter((a) => {
+      const snap = a.host === "macbook" ? macbookResult : macMiniResult;
+      const raw = snap.status === "ok" ? snap.record.snapshot.automations.find((x) => x.id === a.id) : undefined;
+      return Boolean(raw?.enabled) && a.effectiveResult === "failed";
+    })
+    .sort(compareRows);
+
+  const attentionAutomations = allRows
+    .filter((a) => {
+      const snap = a.host === "macbook" ? macbookResult : macMiniResult;
+      const raw = snap.status === "ok" ? snap.record.snapshot.automations.find((x) => x.id === a.id) : undefined;
+      return Boolean(raw?.enabled) && isAttentionResult(a.effectiveResult);
+    })
+    .sort(compareRows);
+
+  const unverifiedReasons: string[] = [];
+  for (const h of [hosts.macbook, hosts["mac-mini"]]) {
+    if (h.status === "missing") {
+      unverifiedReasons.push(`${h.label} 데이터 없음`);
+    } else if (h.status === "error") {
+      unverifiedReasons.push(`${h.label} 저장소 읽기 실패`);
+    } else {
+      if (h.isStale) {
+        unverifiedReasons.push(`${h.label} 오래된 데이터 (${h.relativeAge ?? "3시간 초과"})`);
+      }
+      if (h.unreadSources.length > 0) {
+        unverifiedReasons.push(
+          `${h.label} 일부 출처 못 읽음 (${h.unreadSources.map(sourceLabelKo).join(", ")})`,
+        );
+      }
+    }
+  }
+
+  let failureSummary: FailureSummary;
+  if (hosts.macbook.status !== "ok" && hosts["mac-mini"].status !== "ok") {
+    failureSummary = { kind: "unreadable", unverifiedReasons };
+  } else if (failedAutomations.length > 0) {
+    failureSummary = { kind: "failed", unverifiedReasons };
+  } else if (unverifiedReasons.length > 0) {
+    failureSummary = { kind: "partial-ok", unverifiedReasons };
+  } else {
+    failureSummary = { kind: "ok", unverifiedReasons: [] };
+  }
+
+  const kstCurrentHourMs =
+    Math.floor((nowMs + KST_OFFSET_MS) / HOUR_MS) * HOUR_MS - KST_OFFSET_MS;
+  const windowStartMs = kstCurrentHourMs - 12 * HOUR_MS;
+  const windowEndMs = kstCurrentHourMs + 12 * HOUR_MS;
+  const nowPct = timeToPct(nowMs, windowStartMs, DAY_MS);
+
+  const ticks: TimelineTick[] = [0, 6, 12, 18, 24].map((offsetHours) => ({
+    labelKst: formatKstHour(windowStartMs + offsetHours * HOUR_MS),
+    positionPct: (offsetHours / 24) * 100,
   }));
 
   const lanes: Record<HostId, HostTimelineLane> = {
     macbook: buildHostLane(
       "macbook",
+      hosts.macbook,
       macbookResult.status === "ok" ? macbookResult.record.snapshot.automations : [],
+      macbookResult.status === "ok" ? macbookResult.record.snapshot.collectedAt : null,
       windowStartMs,
       windowEndMs,
-      hours,
+      nowMs,
     ),
     "mac-mini": buildHostLane(
       "mac-mini",
+      hosts["mac-mini"],
       macMiniResult.status === "ok" ? macMiniResult.record.snapshot.automations : [],
+      macMiniResult.status === "ok" ? macMiniResult.record.snapshot.collectedAt : null,
       windowStartMs,
       windowEndMs,
-      hours,
+      nowMs,
     ),
   };
 
   let settingsDiff: SettingsDiff;
+  let hostExclusiveItems: Record<HostId, HostExclusiveItems> | null = null;
   if (hosts.macbook.settings && hosts["mac-mini"].settings) {
     const mbRev = hosts.macbook.settings.revision;
     const mmRev = hosts["mac-mini"].settings.revision;
@@ -360,6 +720,16 @@ export function buildOpsDashboardModel(
       mbRev === mmRev
         ? { status: "same", revision: mbRev }
         : { status: "different", macbookRevision: mbRev, macMiniRevision: mmRev };
+    hostExclusiveItems = {
+      macbook: {
+        skills: collectExclusiveNames(hosts.macbook.settings, hosts["mac-mini"].settings, "skills"),
+        plugins: collectExclusiveNames(hosts.macbook.settings, hosts["mac-mini"].settings, "plugins"),
+      },
+      "mac-mini": {
+        skills: collectExclusiveNames(hosts["mac-mini"].settings, hosts.macbook.settings, "skills"),
+        plugins: collectExclusiveNames(hosts["mac-mini"].settings, hosts.macbook.settings, "plugins"),
+      },
+    };
   } else {
     settingsDiff = {
       status: "incomplete",
@@ -370,6 +740,7 @@ export function buildOpsDashboardModel(
   return {
     generatedAtKst: formatKstDateTime(nowMs),
     hosts,
+    failureSummary,
     failedAutomations,
     attentionAutomations,
     regularAutomations,
@@ -377,9 +748,12 @@ export function buildOpsDashboardModel(
     disabledAutomations,
     timeline: {
       rangeLabelKst: `${formatKstDateTime(windowStartMs)} ~ ${formatKstDateTime(windowEndMs)}`,
-      hours,
+      nowKst: formatKstTime(nowMs),
+      nowPct,
+      ticks,
       lanes,
     },
     settingsDiff,
+    hostExclusiveItems,
   };
 }
