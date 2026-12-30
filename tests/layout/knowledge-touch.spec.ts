@@ -105,10 +105,12 @@ test("category dots follow the first title line even when it wraps", async ({ pa
   const titles = await page.locator("main > ul > li > a").evaluateAll(links => links.map(link => {
     const dot = link.querySelector("[aria-hidden]")?.getBoundingClientRect();
     const title = link.getBoundingClientRect();
-    const line = parseFloat(getComputedStyle(link).lineHeight);
+    const style = getComputedStyle(link);
+    const line = parseFloat(style.lineHeight);
+    const padding = parseFloat(style.paddingTop);
     return {
-      wraps: title.height >= 2 * line,
-      aligned: dot && Math.abs(dot.top + dot.height / 2 - title.top - line / 2) < 1,
+      wraps: title.height - 2 * padding >= 2 * line,
+      aligned: dot && Math.abs(dot.top + dot.height / 2 - title.top - padding - line / 2) < 1,
     };
   }));
   expect(titles.some(t => t.wraps)).toBe(true);
@@ -129,3 +131,84 @@ test("a shared tag URL opens a dismissible preview on phones", async ({ page }) 
   await page.reload();
   await expect(preview).toBeInViewport();
 });
+
+for (const width of [320, 390]) {
+  test(`trail text lines up with the heading without overlapping targets at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 700 });
+    for (const path of ["tags/react", "dictionary/backend/databases/sql-basics"]) {
+      await page.goto(`/knowledge/${path}`);
+      await page.evaluate(() => document.fonts.ready);
+      const trail = page.getByRole("navigation", { name: "경로" });
+      const layout = await trail.evaluate(nav => {
+        const links = [...nav.querySelectorAll("a")];
+        const first = links[0];
+        const heading = nav.closest("main")?.querySelector("h1");
+        if (!first || !heading) throw new Error("Missing trail or heading");
+        const text = (el: Element) => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          return range.getBoundingClientRect();
+        };
+        const boxes = links.map(link => link.getBoundingClientRect());
+        const gaps = links.slice(1).flatMap((link, i) => {
+          const separator = link.previousElementSibling;
+          const previous = links[i];
+          if (!separator || !previous) throw new Error("Missing separator");
+          const slash = text(separator);
+          const left = text(previous);
+          return [text(link).left - slash.right, ...(left.bottom > slash.top ? [slash.left - left.right] : [])];
+        });
+        return {
+          offset: text(first).left - heading.getBoundingClientRect().left,
+          gaps,
+          separate: boxes.every((box, i) => box.width >= 44 && box.height >= 44 &&
+            boxes.slice(i + 1).every(next => next.left >= box.right || next.top >= box.bottom)),
+        };
+      });
+      expect.soft(Math.abs(layout.offset)).toBeLessThan(1);
+      expect.soft(layout.separate).toBe(true);
+      for (const gap of layout.gaps) expect.soft(Math.abs(gap - 6)).toBeLessThanOrEqual(2);
+    }
+  });
+
+  test(`tag note summaries stay close to titles at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 700 });
+    await page.goto("/knowledge/tags/react");
+    await page.evaluate(() => document.fonts.ready);
+    const gaps = await page.locator("main > ul > li > a + p").evaluateAll(summaries => summaries.map(summary => {
+      const link = summary.previousElementSibling;
+      if (!link) throw new Error("Missing note link");
+      const range = document.createRange();
+      range.selectNodeContents(link);
+      const lines = range.getBoundingClientRect();
+      return summary.getBoundingClientRect().top - lines.bottom;
+    }));
+    expect(gaps.length).toBeGreaterThan(0);
+    expect(Math.max(...gaps)).toBeLessThanOrEqual(10);
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(4);
+  });
+
+  test(`history restores only explicit tag previews at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 700 });
+    await page.goto("/knowledge/tags");
+    const group = page.getByRole("group", { name: "미리 볼 태그 고르기" }).first();
+    await group.getByRole("button").first().tap();
+    const preview = page.locator("aside");
+    await expect(preview).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.getByRole("navigation", { name: "지식 창고 보기" }).getByRole("link", { name: "태그" }).click();
+    await expect(page).toHaveURL(/\/knowledge\/tags$/);
+    await page.evaluate(() => history.pushState(null, "", "?tag=react"));
+    await expect(preview.getByRole("heading", { name: "#react" })).toBeVisible();
+    await page.evaluate(() => history.pushState(null, "", "?tag=backend"));
+    await expect(preview.getByRole("heading", { name: "#backend" })).toBeVisible();
+    await expect(group.getByRole("button", { name: /^#backend\s*\d+/ })).toBeInViewport({ ratio: 1 });
+    await page.goBack();
+    await expect(preview.getByRole("heading", { name: "#react" })).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL(/\/knowledge\/tags$/);
+    await expect(preview).toBeHidden();
+    await page.goForward();
+    await expect(preview.getByRole("heading", { name: "#react" })).toBeVisible();
+  });
+}

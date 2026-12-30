@@ -17,7 +17,7 @@ type Groups = { top: TagSummary[]; mid: TagSummary[]; tail: TagSummary[] };
 export default function TagExplorer({ groups, panels }: { groups: Groups; panels: Record<string, TagPanel> }) {
   const all = [...groups.top, ...groups.mid, ...groups.tail];
   const firstTag = groups.top[0]?.tag ?? "";
-  const [selected, setSelected] = useUrlState("tag", firstTag);
+  const [selected, setSelected] = useUrlState("tag", "");
   const panel = panels[selected] ?? panels[firstTag];
   const [query, setQuery] = useUrlState("q", "");
   // The results and the no-match message both read the deferred value, so clearing the box never echoes “” for a frame
@@ -25,6 +25,7 @@ export default function TagExplorer({ groups, panels }: { groups: Groups; panels
   const q = searched.trim().toLowerCase().replace(/^#/, "");
   const [tailOpen, setTailOpen] = useState(false);
   const narrow = useMediaQuery("(width < 64rem)");
+  const openerRef = useRef<HTMLButtonElement>(null);
   const selectedRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLElement>(null);
@@ -35,16 +36,25 @@ export default function TagExplorer({ groups, panels }: { groups: Groups; panels
   useLayoutEffect(() => {
     const button = selectedRef.current;
     const preview = panelRef.current;
-    if (!narrow || !button || !preview || preview.matches(":popover-open")) return;
-    if (new URLSearchParams(location.search).get("tag") !== panel?.tag) return;
+    if (!narrow || !button || !preview) return;
+    if (selected !== panel?.tag) {
+      preview.hidePopover();
+      return;
+    }
+    if (preview.matches(":popover-open")) {
+      if (openerRef.current === button) return;
+      preview.hidePopover();
+    }
+    openerRef.current = button;
     button.scrollIntoView({ block: "center", behavior: "instant" });
     openPreview(button, preview, closeRef.current);
-  }, [narrow, panel]);
+  }, [narrow, panel, selected]);
 
   const pick = (tag: string, button: HTMLButtonElement) => {
     setSelected(tag);
     const preview = panelRef.current;
     if (!narrow || !preview) return;
+    openerRef.current = button;
     openPreview(button, preview, closeRef.current);
   };
 
