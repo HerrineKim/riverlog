@@ -114,3 +114,18 @@ test("category dots follow the first title line even when it wraps", async ({ pa
   expect(titles.some(t => t.wraps)).toBe(true);
   expect(titles.every(t => t.aligned)).toBe(true);
 });
+
+test("a shared tag URL opens a dismissible preview on phones", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("/knowledge/tags?tag=react");
+  const preview = page.getByRole("complementary", { name: "#react", exact: true });
+  const tag = page.getByRole("button", { name: /^#react\s*\d+$/, pressed: true });
+  await expect(preview).toBeInViewport();
+  await expect(tag).toBeInViewport({ ratio: 1 });
+  await preview.getByRole("button", { name: "미리보기 닫기" }).tap();
+  await expect(preview).toBeHidden();
+  await expect(tag).toBeFocused();
+  await expect(page).toHaveURL(/\?tag=react$/);
+  await page.reload();
+  await expect(preview).toBeInViewport();
+});

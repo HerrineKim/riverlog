@@ -2,7 +2,7 @@
 
 import IntentLink from "@/components/IntentLink";
 import UrlStateSync from "@/components/UrlStateSync";
-import { useDeferredValue, useRef, useState } from "react";
+import { useDeferredValue, useLayoutEffect, useRef, useState } from "react";
 import NoResults from "@/components/NoResults";
 import useMediaQuery from "@/hooks/useMediaQuery";
 import useStickyBarOffset from "@/hooks/useStickyBarOffset";
@@ -25,22 +25,27 @@ export default function TagExplorer({ groups, panels }: { groups: Groups; panels
   const q = searched.trim().toLowerCase().replace(/^#/, "");
   const [tailOpen, setTailOpen] = useState(false);
   const narrow = useMediaQuery("(width < 64rem)");
+  const selectedRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const barRef = useStickyBarOffset<HTMLDivElement>();
   const max = Math.max(1, ...groups.top.map((t) => t.count));
 
+  useLayoutEffect(() => {
+    const button = selectedRef.current;
+    const preview = panelRef.current;
+    if (!narrow || !button || !preview || preview.matches(":popover-open")) return;
+    if (new URLSearchParams(location.search).get("tag") !== panel?.tag) return;
+    button.scrollIntoView({ block: "center", behavior: "instant" });
+    openPreview(button, preview, closeRef.current);
+  }, [narrow, panel]);
+
   const pick = (tag: string, button: HTMLButtonElement) => {
     setSelected(tag);
     const preview = panelRef.current;
     if (!narrow || !preview) return;
-    button.focus({ preventScroll: true });
-    preview.showPopover();
-    preview.scrollTop = 0;
-    closeRef.current?.focus({ preventScroll: true });
-    const overlap = button.getBoundingClientRect().bottom + 12 - preview.getBoundingClientRect().top;
-    if (overlap > 0) window.scrollBy({ top: overlap, behavior: "instant" });
+    openPreview(button, preview, closeRef.current);
   };
 
   const shown = q ? all.filter((t) => t.tag.includes(q)) : [];
@@ -109,6 +114,7 @@ export default function TagExplorer({ groups, panels }: { groups: Groups; panels
                   <button
                     key={t.tag}
                     type="button"
+                    ref={on ? selectedRef : undefined}
                     aria-pressed={on}
                     onClick={(e) => pick(t.tag, e.currentTarget)}
                     className={`grid min-h-11 grid-cols-[minmax(0,8.5rem)_minmax(0,1fr)_2.5rem] items-center gap-3 rounded-lg px-2.5 text-left text-sm transition ${
@@ -194,6 +200,7 @@ export default function TagExplorer({ groups, panels }: { groups: Groups; panels
                       <button
                         key={t.tag}
                         type="button"
+                        ref={on ? selectedRef : undefined}
                         aria-pressed={on}
                         onClick={(e) => pick(t.tag, e.currentTarget)}
                         className={`inline-flex min-h-10 pointer-coarse:min-h-11 items-center gap-1.5 rounded-full border px-3 text-sm transition ${
@@ -251,4 +258,13 @@ function TagChip({ t, small = false }: { t: { tag: string; count: number; href: 
       <span className="text-xs text-muted tabular-nums">{t.count}</span>
     </IntentLink>
   );
+}
+
+function openPreview(button: HTMLButtonElement, preview: HTMLElement, close: HTMLButtonElement | null) {
+  button.focus({ preventScroll: true });
+  preview.showPopover();
+  preview.scrollTop = 0;
+  close?.focus({ preventScroll: true });
+  const overlap = button.getBoundingClientRect().bottom + 12 - preview.getBoundingClientRect().top;
+  if (overlap > 0) window.scrollBy({ top: overlap, behavior: "instant" });
 }
