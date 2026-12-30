@@ -5,8 +5,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import HomeHeroHeader from "./HomeHeroHeader";
 
 vi.mock("next/image", () => ({
-  default: ({ priority: _priority, ...props }: ComponentProps<"img"> & { priority?: boolean }) =>
-    createElement("img", props),
+  default: (props: ComponentProps<"img"> & { priority?: boolean }) => {
+    const imageProps = { ...props };
+    delete imageProps.priority;
+    return createElement("img", imageProps);
+  },
 }));
 
 function renderHeader(props: ComponentProps<typeof HomeHeroHeader>) {

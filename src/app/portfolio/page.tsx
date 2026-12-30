@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import MetricValue from "@/components/portfolio/MetricValue";
 import IntentLink from "@/components/IntentLink";
 import SiteFooter from "@/components/SiteFooter";
 import CareerRiver from "@/components/portfolio/CareerRiver";
@@ -21,7 +22,7 @@ export default function PortfolioIndex() {
       <main>
         <section className="border-b border-line/70">
           <div className="mx-auto max-w-5xl px-4 pt-16 pb-14 sm:px-6 sm:pt-24">
-            <h1 className="max-w-3xl text-4xl leading-[1.15] font-bold tracking-tight text-balance text-fg-strong sm:text-6xl">
+            <h1 className="max-w-3xl text-4xl leading-[1.15] font-bold tracking-tight text-balance text-fg-strong sm:text-5xl">
               에이전시에서 건설 현장까지
             </h1>
             <p className="mt-6 max-w-2xl text-lg leading-relaxed text-muted">
@@ -67,9 +68,11 @@ function WorkSection({ work: w }: { work: Work }) {
           {w.highlights.length > 0 && (
             <dl className="mt-9 grid grid-cols-2 gap-x-8 gap-y-6 sm:grid-cols-4">
               {w.highlights.map((h) => (
-                <div key={h.label} className="flex flex-col-reverse border-l border-accent/40 pl-4">
+                <div key={h.label} className="flex flex-col-reverse justify-end border-l border-accent/40 pl-4">
                   <dt className="mt-1 text-xs leading-snug text-muted">{h.label}</dt>
-                  <dd className="font-display text-3xl leading-none text-fg-strong tabular-nums sm:text-4xl">{h.value}</dd>
+                  <dd className="font-display text-3xl leading-none text-fg-strong tabular-nums sm:text-4xl">
+                    <MetricValue value={h.value} />
+                  </dd>
                 </div>
               ))}
             </dl>
