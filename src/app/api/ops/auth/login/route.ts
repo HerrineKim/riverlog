@@ -23,16 +23,7 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-export async function POST(request: Request) {
-  if (!isSameOriginPost(request.headers)) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403, headers: OPS_HEADERS });
-  }
-
-  if (!isOpsAuthConfigured()) {
-    return NextResponse.json({ error: "Login disabled" }, { status: 503, headers: OPS_HEADERS });
-  }
-
-  const clientIp = getClientIp(request.headers);
+function rateLimitResponse(clientIp: string) {
   const limit = checkLoginRateLimit(clientIp);
   if (!limit.allowed) {
     return NextResponse.json(
@@ -46,6 +37,21 @@ export async function POST(request: Request) {
       },
     );
   }
+  return null;
+}
+
+export async function POST(request: Request) {
+  if (!isSameOriginPost(request.headers)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403, headers: OPS_HEADERS });
+  }
+
+  if (!isOpsAuthConfigured()) {
+    return NextResponse.json({ error: "Login disabled" }, { status: 503, headers: OPS_HEADERS });
+  }
+
+  const clientIp = getClientIp(request.headers);
+  const blocked = rateLimitResponse(clientIp);
+  if (blocked) return blocked;
 
   const maxBytes = 4096;
   if (Number(request.headers.get("content-length")) > maxBytes) {
@@ -74,6 +80,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid request" }, { status: 400, headers: OPS_HEADERS });
   }
 
+  const blockedAfterRead = rateLimitResponse(clientIp);
+  if (blockedAfterRead) return blockedAfterRead;
   if (!verifyOpsPassword(password)) {
     recordLoginFailure(clientIp);
     await sleep(450);

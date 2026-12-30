@@ -10,6 +10,11 @@ export type ReadHostResult =
   | { status: "invalid" }
   | { status: "error"; message: string };
 
+function invalidRecord(host: HostId, kind: string): ReadHostResult {
+  console.error(`[ops-store] read failed host=${host} error=${kind}`);
+  return { status: "invalid" };
+}
+
 function decodeRecord(host: HostId, raw: string): ReadHostResult {
   let value: unknown;
   try {
@@ -18,9 +23,12 @@ function decodeRecord(host: HostId, raw: string): ReadHostResult {
     logStoreError("read", host, err);
     return { status: "invalid" };
   }
-  if (!isRecord(value) || !isIsoWithTimezone(value.storedAt)) return { status: "invalid" };
+  if (!isRecord(value) || !isIsoWithTimezone(value.storedAt)) {
+    return invalidRecord(host, "InvalidRecord");
+  }
   const snapshot = validateSnapshot(value.snapshot);
-  if (!snapshot.ok || snapshot.data.host !== host) return { status: "invalid" };
+  if (!snapshot.ok) return invalidRecord(host, "InvalidSnapshot");
+  if (snapshot.data.host !== host) return invalidRecord(host, "HostMismatch");
   return { status: "ok", record: { storedAt: value.storedAt, snapshot: snapshot.data } };
 }
 

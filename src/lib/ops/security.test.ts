@@ -102,3 +102,24 @@ it("logs the blob error class without trusting message text", async () => {
   expect(await createVercelBlobOpsStore().readHost("macbook")).toMatchObject({ status: "error" });
   expect(log).toHaveBeenCalledWith("[ops-store] read failed host=macbook error=StorageError");
 });
+
+it("limits concurrent login failures to five", async () => {
+  vi.useFakeTimers();
+  const pending = Promise.all(Array.from({ length: 30 }, () => login(request(undefined, "wrong"))));
+  await vi.runAllTimersAsync();
+  const responses = await pending;
+  expect(responses.filter((r) => r.status === 401)).toHaveLength(5);
+  expect(responses.filter((r) => r.status === 429)).toHaveLength(25);
+});
+
+it.each([
+  ["null", "InvalidRecord"],
+  ["{}", "InvalidRecord"],
+  [JSON.stringify({ storedAt: new Date().toISOString(), snapshot: {} }), "InvalidSnapshot"],
+  [JSON.stringify(makeFictionalStoreRecords()["mac-mini"]), "HostMismatch"],
+])("rejects and logs invalid storage #%#", async (raw, kind) => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  blob.get.mockResolvedValueOnce({ stream: new Response(raw).body });
+  expect(await createVercelBlobOpsStore().readHost("macbook")).toEqual({ status: "invalid" });
+  expect(log).toHaveBeenCalledExactlyOnceWith(`[ops-store] read failed host=macbook error=${kind}`);
+});
