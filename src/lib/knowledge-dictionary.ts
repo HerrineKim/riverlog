@@ -54,6 +54,12 @@ export function sortByDate(notes: FlatNote[], key: DateKey, newestFirst: boolean
 
 export const DICTIONARY_URL = "/knowledge/dictionary.json";
 
+export function countMatchingNotes(node: LiteNode, matches: Set<string> | null): number {
+  if (!matches) return node.docCount;
+  const self = node.isDoc && node.depth > 0 && matches.has(node.id) ? 1 : 0;
+  return node.children.reduce((sum, child) => sum + countMatchingNotes(child, matches), self);
+}
+
 export function withDetails(root: LiteNode, data: unknown): LiteNode {
   if (!isRecord(data)) throw new Error("Invalid dictionary");
   function attach(node: LiteNode): LiteNode {
