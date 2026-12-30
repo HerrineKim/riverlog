@@ -4,6 +4,10 @@ import { useCallback, useSyncExternalStore } from "react";
 
 const CHANGE_EVENT = "riverlog:url-state";
 
+export function notifyUrlStateChange() {
+  window.dispatchEvent(new Event(CHANGE_EVENT));
+}
+
 function subscribe(onChange: () => void) {
   window.addEventListener("popstate", onChange);
   window.addEventListener(CHANGE_EVENT, onChange);
@@ -31,7 +35,7 @@ export default function useUrlState(key: string, fallback: string) {
       else params.set(key, next);
       const search = params.toString();
       window.history.replaceState(null, "", `${location.pathname}${search ? `?${search}` : ""}${location.hash}`);
-      window.dispatchEvent(new Event(CHANGE_EVENT));
+      notifyUrlStateChange();
     },
     [key, fallback],
   );
