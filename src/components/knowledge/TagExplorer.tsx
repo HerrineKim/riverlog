@@ -1,6 +1,7 @@
 "use client";
 
 import IntentLink from "@/components/IntentLink";
+import UrlStateSync from "@/components/UrlStateSync";
 import { useDeferredValue, useRef, useState } from "react";
 import NoResults from "@/components/NoResults";
 import useStickyBarOffset from "@/hooks/useStickyBarOffset";
@@ -41,6 +42,7 @@ export default function TagExplorer({ groups, panels }: { groups: Groups; panels
 
   return (
     <div>
+      <UrlStateSync />
       <div ref={barRef} className="sticky top-14 z-20 -mx-4 flex flex-wrap items-end gap-3 border-b border-line/70 bg-bg px-4 py-3 sm:-mx-6 sm:px-6">
         <label className="min-w-0 flex-1">
           <span className="text-sm font-semibold text-muted">태그 검색</span>

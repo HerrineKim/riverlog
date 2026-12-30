@@ -1,6 +1,7 @@
 "use client";
 
 import IntentLink from "@/components/IntentLink";
+import UrlStateSync from "@/components/UrlStateSync";
 import { useEffect, useMemo, useState } from "react";
 import NoResults from "@/components/NoResults";
 import SearchField from "@/components/SearchField";
@@ -8,7 +9,7 @@ import useSearchOnEnter from "@/hooks/useSearchOnEnter";
 import useStickyBarOffset from "@/hooks/useStickyBarOffset";
 import useUrlState from "@/hooks/useUrlState";
 import { formatDate } from "@/lib/format";
-import { type DateKey, type FlatNote, DICTIONARY_URL, withDetails, flattenNotes, groupByInitial, sortByDate } from "@/lib/knowledge-dictionary";
+import { type DateKey, type FlatNote, DICTIONARY_URL, countMatchingNotes, withDetails, flattenNotes, groupByInitial, sortByDate } from "@/lib/knowledge-dictionary";
 import { isRecord } from "@/lib/guards";
 import { makeMatcher } from "@/lib/search";
 import type { LiteNode } from "./types";
@@ -24,9 +25,21 @@ export default function DictionaryBrowser({ tree: outline }: { tree: LiteNode })
   // View, sort and search live in the URL, so "the index, filtered to #react" is a shareable link
   const { query, draft, inputProps, clear, focus } = useSearchOnEnter("q");
   const [modeParam, setMode] = useUrlState("view", "tree");
+  const [openParam, setOpenParam] = useUrlState("open", "");
   const [dateParam, setDateKey] = useUrlState("date", "created");
   const [order, setOrder] = useUrlState("order", "new");
   const mode = oneOf<Mode>(modeParam, ["tree", "index", "date"], "tree");
+  const categoryIds = useMemo(() => new Set(outline.children.map((c) => c.id)), [outline]);
+  const openIds = useMemo(
+    () => new Set(openParam.split(",").filter((id) => categoryIds.has(id))),
+    [openParam, categoryIds],
+  );
+  const toggleCategory = (id: string) => {
+    const next = new Set(openIds);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    setOpenParam([...next].join(","));
+  };
   const dateKey = oneOf<DateKey>(dateParam, ["created", "updated"], "created");
   const newestFirst = order !== "old";
   const barRef = useStickyBarOffset<HTMLDivElement>();
@@ -35,11 +48,14 @@ export default function DictionaryBrowser({ tree: outline }: { tree: LiteNode })
     focus();
   };
 
+  const activeMatcher = useMemo(() => makeMatcher(query), [query]);
+  const isSearching = activeMatcher !== null;
+  const shouldLoadDetails = isSearching || draft.trim().length > 0 || mode !== "tree" || openIds.size > 0;
   const [details, setDetails] = useState(() => cachedDetails);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    if (details) return;
+    if (details || !shouldLoadDetails) return;
     const controller = new AbortController();
     async function load() {
       try {
@@ -49,6 +65,7 @@ export default function DictionaryBrowser({ tree: outline }: { tree: LiteNode })
         if (controller.signal.aborted) return;
         if (!isRecord(data)) throw new Error("Invalid dictionary");
         if (process.env.NODE_ENV !== "development") cachedDetails = data;
+        setFailed(false);
         setDetails(data);
       } catch {
         if (!controller.signal.aborted) setFailed(true);
@@ -56,20 +73,20 @@ export default function DictionaryBrowser({ tree: outline }: { tree: LiteNode })
     }
     void load();
     return () => controller.abort();
-  }, [details, attempt]);
+  }, [details, shouldLoadDetails, attempt]);
 
   const loaded = details !== null;
   const tree = useMemo(() => details ? withDetails(outline, details) : outline, [outline, details]);
   const all = useMemo(() => flattenNotes(tree), [tree]);
   const matches = useMemo(() => {
-    const match = makeMatcher(query);
-    if (!match || !loaded) return null;
+    if (!activeMatcher || !loaded) return null;
     return new Set(
       all
-        .filter(({ node, trail }) => match([node.name, node.excerpt ?? "", trail.join(" ")].join(" "), node.tags ?? []))
+        .filter(({ node, trail }) => activeMatcher([node.name, node.excerpt ?? "", trail.join(" ")].join(" "), node.tags ?? []))
         .map((f) => f.node.id),
     );
-  }, [all, query, loaded]);
+  }, [all, activeMatcher, loaded]);
+  const searchReady = matches !== null;
 
   const visible = (n: LiteNode): boolean =>
     !matches || matches.has(n.id) || n.children.some(visible);
@@ -78,10 +95,11 @@ export default function DictionaryBrowser({ tree: outline }: { tree: LiteNode })
   const index = useMemo(() => groupByInitial(matched), [matched]);
   const byDate = useMemo(() => sortByDate(matched, dateKey, newestFirst), [matched, dateKey, newestFirst]);
 
-  const resultCount = matches ? matches.size : all.length;
+  const resultCount = matched.length;
 
   return (
     <div>
+      <UrlStateSync />
       <div ref={barRef} className="sticky top-14 z-20 -mx-4 flex flex-wrap items-center gap-3 border-b border-line/70 bg-bg px-4 py-3 sm:-mx-6 sm:px-6">
         <SearchField label="노트 검색" placeholder="용어, 주제, #태그로 찾기…" inputProps={inputProps} className="min-w-0 flex-1 basis-full sm:basis-auto" />
         <Segmented
@@ -117,47 +135,90 @@ export default function DictionaryBrowser({ tree: outline }: { tree: LiteNode })
           </>
         )}
         <span className="text-xs text-muted tabular-nums" aria-live="polite">
-          {query && !loaded ? (failed ? "검색할 수 없음" : "검색 대기 중") : `${resultCount}개 항목`}
+          {isSearching && !loaded ? (failed ? "검색할 수 없음" : "검색 대기 중") : `${resultCount}개 항목`}
           {draft.trim() && draft.trim() !== query && <span className="ml-1.5 text-accent">· Enter로 검색</span>}
         </span>
       </div>
 
       {failed ? (
         <p role="alert" className="mt-4 text-sm">
-          노트 요약과 태그를 불러오지 못해 전체 목록을 보여 드려요.{" "}
+          노트 요약과 태그를 불러오지 못했어요.{" "}
           <button type="button" className="text-accent underline" onClick={() => {
             focus();
             setFailed(false);
             setAttempt((n) => n + 1);
-          }}>요약과 태그 다시 불러오기</button>
+          }}>다시 불러오기</button>
         </p>
-      ) : !loaded && (
+      ) : shouldLoadDetails && !loaded && (
         <p role="status" className="mt-4 text-sm text-muted">노트 요약과 태그를 불러오는 중이에요.</p>
       )}
 
-      {resultCount === 0 && (
-        <NoResults className="py-16" searched={!!query} onClear={clearSearch}>
-          “{query}”에 해당하는 노트가 없어요.
+      {searchReady && resultCount === 0 && (
+        <NoResults className="py-16" searched={isSearching} onClear={clearSearch}>
+          “{query.trim()}”에 해당하는 노트가 없어요.
         </NoResults>
       )}
 
       {mode === "tree" ? (
-        <div className="below-sticky-bar mt-8 space-y-14">
-          {tree.children.filter(visible).map((cat) => (
-            <section key={cat.id} id={`cat-${cat.id}`}>
-              <header className="flex items-baseline gap-3 border-b border-line pb-3">
-                <span className="size-2.5 shrink-0 translate-y-[-2px] rounded-full" style={{ background: cat.color, boxShadow: `0 0 12px ${cat.color}` }} />
-                <h2 className="text-2xl font-bold text-fg-strong">
-                  <IntentLink href={cat.href} className="hover:text-accent pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
-                    {cat.name}
+        <div className="below-sticky-bar mt-8 divide-y divide-line/60 border-y border-line/60">
+          {tree.children.filter(visible).map((cat) => {
+            const isOpen = searchReady || openIds.has(cat.id);
+            const catCount = countMatchingNotes(cat, matches);
+            const panelId = `panel-${cat.id}`;
+            return (
+              <section key={cat.id} id={`cat-${cat.id}`}>
+                <div className="flex items-center justify-between gap-2 py-1.5">
+                  <h2 className="min-w-0 flex-1 text-lg font-bold text-fg-strong sm:text-xl">
+                    {searchReady ? (
+                      <span className="flex min-h-11 items-center gap-3">
+                        <span className="size-2.5 shrink-0 rounded-full" style={{ background: cat.color }} aria-hidden />
+                        <span>{cat.name}</span>
+                        <span data-category-count={cat.id} className="shrink-0 text-sm font-normal text-muted tabular-nums">
+                          {catCount}
+                        </span>
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        data-category={cat.id}
+                        aria-expanded={isOpen}
+                        aria-controls={isOpen ? panelId : undefined}
+                        onClick={() => toggleCategory(cat.id)}
+                        className="flex min-h-11 w-full items-center gap-3 text-left"
+                      >
+                        <span className="size-2.5 shrink-0 rounded-full" style={{ background: cat.color }} aria-hidden />
+                        <span>{cat.name}</span>
+                        <span data-category-count={cat.id} className="shrink-0 text-sm font-normal text-muted tabular-nums">
+                          {catCount}
+                        </span>
+                        <svg
+                          viewBox="0 0 16 16"
+                          className={`ml-auto size-4 shrink-0 text-muted transition-transform duration-150 motion-reduce:transition-none ${isOpen ? "rotate-180" : ""}`}
+                          fill="currentColor"
+                          aria-hidden
+                        >
+                          <path d="M3.5 6 8 10.5 12.5 6z" />
+                        </svg>
+                      </button>
+                    )}
+                  </h2>
+                  <IntentLink
+                    href={cat.href}
+                    aria-label={`${cat.name} 분야 페이지로 이동`}
+                    className="inline-flex min-h-11 shrink-0 items-center rounded-lg px-2.5 text-xs font-medium text-muted hover:text-accent"
+                  >
+                    분야 보기
                   </IntentLink>
-                </h2>
-                <span className="text-sm text-muted tabular-nums">{cat.docCount}</span>
-              </header>
-              {cat.excerpt && <p className="mt-3 text-sm text-muted">{cat.excerpt}</p>}
-              <Entries nodes={cat.children} visible={visible} level={0} />
-            </section>
-          ))}
+                </div>
+                {isOpen && (
+                  <div id={panelId} className="pt-2 pb-6 sm:pl-[22px]">
+                    {cat.excerpt && <p className="mb-4 text-sm text-muted">{cat.excerpt}</p>}
+                    <Entries nodes={cat.children} visible={visible} matches={matches} level={0} />
+                  </div>
+                )}
+              </section>
+            );
+          })}
         </div>
       ) : mode === "date" ? (
         <ol className="below-sticky-bar mt-8 divide-y divide-line/60">
@@ -225,11 +286,11 @@ function NoteTitle({ node, trail }: FlatNote) {
   );
 }
 
-function Entries({ nodes, visible, level }: { nodes: LiteNode[]; visible: (n: LiteNode) => boolean; level: number }) {
+function Entries({ nodes, visible, matches, level }: { nodes: LiteNode[]; visible: (n: LiteNode) => boolean; matches: Set<string> | null; level: number }) {
   const docs = nodes.filter((n) => n.children.length === 0 && visible(n));
   const groups = nodes.filter((n) => n.children.length > 0 && visible(n));
   return (
-    <div className={level === 0 ? "mt-5" : "mt-3"}>
+    <div className={level === 0 ? "mt-1" : "mt-3"}>
       {docs.length > 0 && (
         <dl className="grid gap-x-8 sm:grid-cols-2">
           {docs.map((d) => (
@@ -250,10 +311,10 @@ function Entries({ nodes, visible, level }: { nodes: LiteNode[]; visible: (n: Li
             <IntentLink href={g.href} className="hover:text-accent pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
               {g.name}
             </IntentLink>
-            <span className="text-xs font-normal text-muted tabular-nums">{g.docCount}</span>
+            <span className="text-xs font-normal text-muted tabular-nums">{countMatchingNotes(g, matches)}</span>
           </h3>
           {g.excerpt && <p className="mt-1 line-clamp-2 text-sm text-muted">{g.excerpt}</p>}
-          <Entries nodes={g.children} visible={visible} level={level + 1} />
+          <Entries nodes={g.children} visible={visible} matches={matches} level={level + 1} />
         </div>
       ))}
     </div>
