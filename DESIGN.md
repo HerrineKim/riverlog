@@ -36,13 +36,13 @@ UI 작업 전에 읽는 방향 문서. 다이얼과 결정은 소유자(River)�
 
 ## 테마
 
-- 첫 방문은 OS의 라이트·다크 설정을 따르고, 토글로 고른 값은 브라우저에 기억한다.
+- 첫 방문에는 OS 설정과 관계없이 다크 모드로 시작한다. 브라우저는 토글로 고른 테마를 기억한다.
 - 두 테마 모두 같은 대비 기준을 지킨다.
 
 ## 글꼴
 
 - 본문: Pretendard Variable. 한글 본문 가독성이 목적이고, 동적 서브셋이라 페이지에 나온 글자만 받는다.
-- 한글이 들어간 페이지 제목(`h1`)은 Pretendard로 쓰고 `text-4xl sm:text-5xl font-bold tracking-tight`를 적용한다. 한 화면에 지도를 담는 지식 지도(`/knowledge`)는 `text-3xl font-bold tracking-tight`를 쓴다.
+- 한글이 들어간 페이지 제목(`h1`)은 Pretendard로 쓰고 `text-4xl sm:text-5xl font-bold tracking-tight`를 적용한다. 한 화면에 지도를 담는 지식 지도(`/knowledge`)는 `text-3xl font-bold tracking-tight`를 쓴다. 블로그 글 제목은 긴 제목도 읽기 쉽도록 `text-3xl sm:text-[2.6rem]`으로 크기를 줄인다.
 - Instrument Serif(`font-display`)는 로고 `riverlog`, 라틴 문자로만 쓴 제목, 포트폴리오 숫자에 쓴다.
 - 포트폴리오 숫자는 목록에서 `text-3xl sm:text-4xl`, 상세에서 `text-4xl sm:text-5xl`로 쓴다. 숫자와 함께 쓰는 한글은 앞뒤 모두 Pretendard `text-[0.55em] font-medium`으로 숫자와 기준선을 맞춘다. 숫자가 없는 값은 원래 크기를 유지한다.
 - 코드: JetBrains Mono, 코드 블록에만.
