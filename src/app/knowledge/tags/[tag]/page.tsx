@@ -26,7 +26,7 @@ export default async function TagPage({ params }: PageProps<"/knowledge/tags/[ta
 
   return (
     <>
-      <main className="mx-auto w-full max-w-4xl px-4 pt-12 pb-24 sm:px-6">
+      <main className="mx-auto w-full max-w-4xl px-4 pt-12 pb-24 sm:px-6 pointer-coarse:[&_a]:min-w-11 pointer-coarse:[&_nav_a]:justify-center">
         <PathTrail
           steps={[
             { href: KNOWLEDGE_BASE, label: "사전" },
@@ -35,7 +35,7 @@ export default async function TagPage({ params }: PageProps<"/knowledge/tags/[ta
         />
 
         <header className="mt-5 border-b border-line pb-7">
-          <h1 className="text-4xl font-bold text-fg-strong sm:text-5xl">
+          <h1 className="text-4xl font-bold tracking-tight wrap-anywhere text-fg-strong sm:text-5xl">
             <span className="text-accent">#</span>
             {entry.tag}
           </h1>
@@ -66,11 +66,9 @@ export default async function TagPage({ params }: PageProps<"/knowledge/tags/[ta
             const color = categoryColor(n.category);
             return (
               <li key={n.id} className="py-5">
-                <p className="flex items-center gap-1.5 text-xs text-muted">
-                  <span className="size-1.5 shrink-0 rounded-full" style={{ background: color }} />
-                  {trail.map((t) => t.name).join(" › ")}
-                </p>
-                <IntentLink href={n.href} className="mt-1 block text-lg font-semibold text-fg-strong hover:text-accent">
+                {trail.length > 0 && <p className="mb-1 text-xs text-muted">{trail.map((t) => t.name).join(" › ")}</p>}
+                <IntentLink href={n.href} className="flex items-start gap-2 text-lg font-semibold text-fg-strong hover:text-accent pointer-coarse:min-h-11">
+                  <span aria-hidden className="mt-[calc(0.5lh-0.1875rem)] size-1.5 shrink-0 rounded-full" style={{ background: color }} />
                   {n.doc?.title ?? n.name}
                 </IntentLink>
                 {n.doc?.excerpt && <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-muted">{n.doc.excerpt}</p>}
@@ -79,7 +77,7 @@ export default async function TagPage({ params }: PageProps<"/knowledge/tags/[ta
                     {n.doc.tags.map((t) =>
                       t.toLowerCase() === entry.tag ? null : (
                         <li key={t}>
-                          <IntentLink href={tagHref(t)} className="rounded-full px-2 py-0.5 text-xs text-muted transition hover:bg-accent-soft hover:text-accent pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
+                          <IntentLink href={tagHref(t)} className="rounded-full px-2 py-0.5 text-xs text-muted transition hover:bg-accent-soft hover:text-accent pointer-coarse:inline-flex pointer-coarse:justify-center pointer-coarse:min-h-11 pointer-coarse:items-center">
                             #{t}
                           </IntentLink>
                         </li>

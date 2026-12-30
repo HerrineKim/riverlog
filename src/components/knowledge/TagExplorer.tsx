@@ -4,6 +4,7 @@ import IntentLink from "@/components/IntentLink";
 import UrlStateSync from "@/components/UrlStateSync";
 import { useDeferredValue, useRef, useState } from "react";
 import NoResults from "@/components/NoResults";
+import useMediaQuery from "@/hooks/useMediaQuery";
 import useStickyBarOffset from "@/hooks/useStickyBarOffset";
 import useUrlState from "@/hooks/useUrlState";
 import type { TagPanel, TagSummary } from "@/lib/knowledge-tags";
@@ -12,7 +13,6 @@ type Groups = { top: TagSummary[]; mid: TagSummary[]; tail: TagSummary[] };
 
 /**
  * The tag index: the most used tags as bars, the rest as chips, the rare tail folded away.
- * Picking a tag previews its company and newest notes beside the list (below it on small screens).
  */
 export default function TagExplorer({ groups, panels }: { groups: Groups; panels: Record<string, TagPanel> }) {
   const all = [...groups.top, ...groups.mid, ...groups.tail];
@@ -24,18 +24,23 @@ export default function TagExplorer({ groups, panels }: { groups: Groups; panels
   const searched = useDeferredValue(query);
   const q = searched.trim().toLowerCase().replace(/^#/, "");
   const [tailOpen, setTailOpen] = useState(false);
+  const narrow = useMediaQuery("(width < 64rem)");
+  const closeRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const barRef = useStickyBarOffset<HTMLDivElement>();
   const max = Math.max(1, ...groups.top.map((t) => t.count));
 
-  const pick = (tag: string) => {
+  const pick = (tag: string, button: HTMLButtonElement) => {
     setSelected(tag);
-    // The preview sits below the list on small screens; bring it into view there
-    if (!window.matchMedia("(min-width: 64rem)").matches) {
-      const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      panelRef.current?.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });
-    }
+    const preview = panelRef.current;
+    if (!narrow || !preview) return;
+    button.focus({ preventScroll: true });
+    preview.showPopover();
+    preview.scrollTop = 0;
+    closeRef.current?.focus({ preventScroll: true });
+    const overlap = button.getBoundingClientRect().bottom + 12 - preview.getBoundingClientRect().top;
+    if (overlap > 0) window.scrollBy({ top: overlap, behavior: "instant" });
   };
 
   const shown = q ? all.filter((t) => t.tag.includes(q)) : [];
@@ -43,6 +48,9 @@ export default function TagExplorer({ groups, panels }: { groups: Groups; panels
   return (
     <div>
       <UrlStateSync />
+      <p className="sr-only" aria-live="polite">
+        {panel && !q ? `#${panel.tag} 노트 ${panel.count}개` : ""}
+      </p>
       <div ref={barRef} className="sticky top-14 z-20 -mx-4 flex flex-wrap items-end gap-3 border-b border-line/70 bg-bg px-4 py-3 sm:-mx-6 sm:px-6">
         <label className="min-w-0 flex-1">
           <span className="text-sm font-semibold text-muted">태그 검색</span>
@@ -102,7 +110,7 @@ export default function TagExplorer({ groups, panels }: { groups: Groups; panels
                     key={t.tag}
                     type="button"
                     aria-pressed={on}
-                    onClick={() => pick(t.tag)}
+                    onClick={(e) => pick(t.tag, e.currentTarget)}
                     className={`grid min-h-11 grid-cols-[minmax(0,8.5rem)_minmax(0,1fr)_2.5rem] items-center gap-3 rounded-lg px-2.5 text-left text-sm transition ${
                       on ? "bg-accent-soft font-semibold text-fg-strong" : "text-fg hover:bg-bg-elev"
                     }`}
@@ -122,14 +130,24 @@ export default function TagExplorer({ groups, panels }: { groups: Groups; panels
             <aside
               ref={panelRef}
               aria-labelledby="tag-panel-h"
-              className="lg:col-start-2 lg:row-span-2 lg:row-start-1"
+              popover={narrow ? "auto" : undefined}
+              className="max-lg:[&:not(:popover-open)]:hidden max-lg:fixed max-lg:inset-x-0 max-lg:top-auto max-lg:bottom-0 max-lg:mx-auto max-lg:max-h-[45dvh] max-lg:w-full max-lg:max-w-xl max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:rounded-t-2xl max-lg:bg-bg-elev max-lg:shadow-2xl lg:col-start-2 lg:row-span-2 lg:row-start-1"
             >
-              <div className="rounded-2xl border border-line bg-bg-elev p-6 lg:sticky lg:top-36">
-                <div className="flex items-baseline justify-between gap-3">
+              <div className="border border-line bg-bg-elev px-4 pb-6 lg:sticky lg:top-36 lg:rounded-2xl lg:p-6">
+                <div className="flex justify-between gap-3 max-lg:sticky max-lg:top-0 max-lg:items-center max-lg:bg-bg-elev max-lg:py-2 lg:items-baseline">
                   <h2 id="tag-panel-h" className="min-w-0 truncate text-2xl font-bold text-fg-strong">
                     #{panel.tag}
                   </h2>
-                  <span className="font-display text-3xl leading-none text-fg-strong tabular-nums">{panel.count}</span>
+                  <span className="ml-auto font-display text-3xl leading-none text-fg-strong tabular-nums">{panel.count}</span>
+                  <button
+                    ref={closeRef}
+                    type="button"
+                    aria-label="미리보기 닫기"
+                    onClick={() => panelRef.current?.hidePopover()}
+                    className="min-h-11 min-w-11 rounded-lg text-sm text-accent lg:hidden"
+                  >
+                    닫기
+                  </button>
                 </div>
                 {panel.related.length > 0 && (
                   <>
@@ -147,7 +165,7 @@ export default function TagExplorer({ groups, panels }: { groups: Groups; panels
                 <ul className="mt-1">
                   {panel.recent.map((n) => (
                     <li key={n.href}>
-                      <IntentLink href={n.href} className="block rounded-lg px-2 py-2.5 leading-snug font-medium text-fg hover:bg-bg hover:text-accent">
+                      <IntentLink href={n.href} className="block rounded-lg px-2 py-2.5 pointer-coarse:min-h-11 leading-snug font-medium text-fg hover:bg-bg hover:text-accent">
                         {n.title}
                       </IntentLink>
                     </li>
@@ -177,8 +195,8 @@ export default function TagExplorer({ groups, panels }: { groups: Groups; panels
                         key={t.tag}
                         type="button"
                         aria-pressed={on}
-                        onClick={() => pick(t.tag)}
-                        className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-sm transition ${
+                        onClick={(e) => pick(t.tag, e.currentTarget)}
+                        className={`inline-flex min-h-10 pointer-coarse:min-h-11 items-center gap-1.5 rounded-full border px-3 text-sm transition ${
                           on ? "border-accent bg-accent-soft font-semibold text-fg-strong" : "border-line text-fg hover:border-accent"
                         }`}
                       >
@@ -226,7 +244,7 @@ function TagChip({ t, small = false }: { t: { tag: string; count: number; href: 
     <IntentLink
       href={t.href}
       className={`inline-flex items-center gap-1.5 rounded-full border border-line px-3 text-fg transition hover:border-accent hover:text-accent ${
-        small ? "min-h-9 text-xs pointer-coarse:min-h-11" : "min-h-10 text-sm"
+        small ? "min-h-9 text-xs pointer-coarse:min-h-11" : "min-h-10 pointer-coarse:min-h-11 text-sm"
       }`}
     >
       #{t.tag}
