@@ -133,7 +133,8 @@ export function OpsFilterTable({
 
       {visible.length === 0 ? (
         <p className="rounded-xl border border-line bg-bg-elev px-4 py-6 text-center text-sm text-muted">
-          {partial && "읽은 범위에서 "}조건에 맞는 자동화가 없습니다.
+          {partial && "읽은 범위에서 "}
+          {rows.length === 0 ? "정기 자동화가 없습니다." : "조건에 맞는 자동화가 없습니다."}
         </p>
       ) : (
         <>

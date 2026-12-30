@@ -199,6 +199,46 @@ test.describe.serial("/ops layout and auth boundaries", () => {
     await expect(page.getByRole("button", { name: /나머지/ })).toHaveCount(0);
   });
 
+  test("separates unread sources from pending results and shows later runs", async ({ page }) => {
+    const records = makeFictionalStoreRecords();
+    const { snapshot } = records.macbook;
+    const mini = records["mac-mini"];
+    mini.storedAt = records.macbook.storedAt;
+    mini.snapshot.collectedAt = snapshot.collectedAt;
+    mini.snapshot.sources = [{ id: "orca", ok: true }];
+    mini.snapshot.automations = [];
+    const once = snapshot.automations.find((job) => job.kind === "once")!;
+    const disabled = snapshot.automations.find((job) => !job.enabled)!;
+    const startedAt = snapshot.collectedAt;
+    const old = new Date(Date.parse(startedAt) - 60000).toISOString();
+    once.enabled = true;
+    once.nextRunAt = new Date(Date.now() + 3600000).toISOString();
+    once.lastRun = null;
+    once.recentRuns = [];
+    disabled.lastRun = { startedAt, finishedAt: null, result: "running" };
+    disabled.recentRuns = [{ startedAt: old, finishedAt: null, result: "failed" }];
+    snapshot.automations = [once, disabled];
+    const save = () =>
+      fs.writeFile(path.join(STORE_DIR, "macbook.json"), JSON.stringify(records.macbook));
+    await save();
+    await fs.writeFile(path.join(STORE_DIR, "mac-mini.json"), JSON.stringify(mini));
+    await page.goto("/ops", { waitUntil: "networkidle" });
+    await page.getByLabel("비밀번호").fill(TEST_PASSWORD);
+    await page.getByRole("button", { name: "로그인" }).click();
+    await expect(page.getByText("실패한 자동화 없음", { exact: true }).locator("..")).toHaveClass(
+      /text-accent/,
+    );
+    await expect(page.getByText("정기 자동화가 없습니다.", { exact: true })).toBeVisible();
+    await expect(page.locator("details").filter({ hasText: "꺼진 자동화" })).toContainText("이후 실행 중");
+    once.lastRun = { startedAt, finishedAt: null, result: "started" };
+    once.recentRuns = [{ startedAt: old, finishedAt: null, result: "success" }];
+    await save();
+    await page.reload();
+    await expect(page.getByText(/결과 미확인 1개/)).toBeVisible();
+    await expect(page.getByText(/읽은 범위/)).toHaveCount(0);
+    await expect(page.locator("details").filter({ hasText: "일회성 작업" })).toContainText("이후 시작만 확인");
+  });
+
   test("search restores duplicate hidden settings", async ({ page }) => {
     const records = makeFictionalStoreRecords();
     const settings = records.macbook.snapshot.settings;

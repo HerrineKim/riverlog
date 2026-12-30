@@ -35,6 +35,9 @@ function Failures({ items }: { items: OpsDashboardModel["failedAutomations"] }) 
 export function OpsDashboard({ model }: { model: OpsDashboardModel }) {
   const unreadable = model.failureSummary.kind === "unreadable";
   const partial = model.failureSummary.unverifiedReasons.length > 0;
+  const { unchecked, unverifiedReasons } = model.failureSummary;
+  const reasons = [...unverifiedReasons];
+  if (unchecked) reasons.push(`결과 미확인 ${unchecked}개`);
   const hostList = [model.hosts.macbook, model.hosts["mac-mini"]];
 
   return (
@@ -84,9 +87,9 @@ export function OpsDashboard({ model }: { model: OpsDashboardModel }) {
                   <Failures items={model.failedAutomations.slice(5)} />
                 </details>
               )}
-              {model.failureSummary.unverifiedReasons.length > 0 ? (
+              {reasons.length > 0 ? (
                 <p className="text-xs text-muted">
-                  확인하지 못한 범위: {model.failureSummary.unverifiedReasons.join(" · ")}
+                  확인하지 못한 범위: {reasons.join(" · ")}
                 </p>
               ) : null}
             </div>
@@ -97,7 +100,7 @@ export function OpsDashboard({ model }: { model: OpsDashboardModel }) {
                 <span>확인한 범위에서 실패한 자동화 없음</span>
               </div>
               <p className="text-xs text-muted">
-                확인하지 못한 범위: {model.failureSummary.unverifiedReasons.join(" · ")}
+                확인하지 못한 범위: {reasons.join(" · ")}
               </p>
             </div>
           ) : (
@@ -194,8 +197,11 @@ export function OpsDashboard({ model }: { model: OpsDashboardModel }) {
                             {sourceLabel(row.source)}
                           </div>
                         </div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <StatusBadge result={row.effectiveResult} />
+                          {row.subsequentResult && (
+                            <span className="text-xs">이후 {resultMeta(row.subsequentResult).label}</span>
+                          )}
                           <span className="font-mono text-xs text-muted tabular-nums">
                             {row.elapsedKst
                               ? `마감 ${row.elapsedKst.slice(0, 11)} 지남${row.lastRunKst ? "" : " · " + row.scheduleLabel}`
@@ -237,6 +243,9 @@ export function OpsDashboard({ model }: { model: OpsDashboardModel }) {
                       </div>
                       <div className="flex flex-wrap items-center gap-2 text-xs">
                         <StatusBadge result={row.effectiveResult} />
+                        {row.subsequentResult && (
+                          <span className="text-xs">이후 {resultMeta(row.subsequentResult).label}</span>
+                        )}
                         {row.lastRunKst}
                       </div>
                       <span className="rounded-full border border-line bg-bg-sunken px-2.5 py-0.5 text-xs text-muted">

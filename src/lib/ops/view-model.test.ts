@@ -379,8 +379,8 @@ describe("buildOpsDashboardModel", () => {
     );
 
     expect(model.hosts["mac-mini"].unreadSources).toEqual([]);
-    expect(model.failureSummary.kind).toBe("partial-ok");
-    expect(model.failureSummary.unverifiedReasons).toEqual(["결과 미확인 2개"]);
+    expect(model.failureSummary.kind).toBe("ok");
+    expect(model.failureSummary.unverifiedReasons).toEqual([]);
     const miniUpcomingIds = model.timeline.lanes["mac-mini"].discreteSlots.flatMap((s) =>
       s.events.filter((e) => e.kind === "upcoming").map((e) => e.automationId),
     );
@@ -483,7 +483,7 @@ it("qualifies the summary when enabled results are missing", () => {
       read("mac-mini"),
       Date.parse("2026-12-30T08:00:00+09:00"),
     ).failureSummary,
-  ).toEqual({ kind: "partial-ok", unverifiedReasons: ["결과 미확인 2개"] });
+  ).toEqual({ kind: "partial-ok", unverifiedReasons: [], unchecked: 2 });
 });
 
 it("preserves schedule boundaries and actual run times", () => {
@@ -540,4 +540,75 @@ it("uses the earlier storage time when the collector clock is ahead", () => {
     Date.parse(snapshot.collectedAt),
   );
   expect(model.hosts.macbook).toMatchObject({ isStale: true, relativeAge: "4시간 전" });
+});
+
+function dashboardFor(snapshot: Snapshot, now = Date.parse(snapshot.collectedAt)) {
+  const storedAt = snapshot.collectedAt;
+  return buildOpsDashboardModel(
+    { status: "ok", record: { snapshot, storedAt } },
+    { status: "ok", record: { snapshot: makeHostSnapshot("mac-mini", { automations: [] }), storedAt } },
+    now,
+  );
+}
+
+it.each([
+  ["recurring", null, 1],
+  ["once", null, 0],
+  ["event", null, 0],
+  ["always-on", null, 0],
+  ["recurring", "skipped", 0],
+  ["recurring", "running", 0],
+  ["event", "running", 0],
+  ["always-on", "running", 0],
+  ["once", "running", 0],
+  ["event", "unknown", 1],
+  ["always-on", "started", 1],
+] as const)("counts unchecked %s with %s", (kind, result, unchecked) => {
+  const snapshot = makeHostSnapshot("macbook");
+  const job = snapshot.automations[0]!;
+  snapshot.automations = [{ ...job, kind, recentRuns: [],
+    lastRun: result ? { startedAt: snapshot.collectedAt, finishedAt: null, result } : null }];
+  expect(dashboardFor(snapshot).failureSummary).toEqual({
+    kind: unchecked ? "partial-ok" : "ok", unchecked, unverifiedReasons: [],
+  });
+});
+
+it("counts only overdue one-off jobs without records", () => {
+  const snapshot = makeHostSnapshot("macbook");
+  const once = snapshot.automations[2]!;
+  snapshot.automations = [once];
+  once.nextRunAt = snapshot.collectedAt;
+  expect(dashboardFor(snapshot, Date.parse(snapshot.collectedAt) + 1).failureSummary.unchecked).toBe(1);
+  once.nextRunAt = null;
+  expect(dashboardFor(snapshot).failureSummary.unchecked).toBe(0);
+});
+
+it("counts started after success even with a later skip", () => {
+  const snapshot = makeHostSnapshot("macbook");
+  const job = snapshot.automations[0]!;
+  job.recentRuns.unshift({ startedAt: "2026-12-30T07:45:00+09:00", finishedAt: null, result: "started" });
+  job.lastRun = { startedAt: snapshot.collectedAt, finishedAt: null, result: "skipped" };
+  expect(dashboardFor(snapshot).failureSummary).toEqual({
+    kind: "partial-ok", unchecked: 1, unverifiedReasons: [],
+  });
+});
+
+it("sorts running after success before started", () => {
+  const snapshot = makeHostSnapshot("macbook");
+  const [daily, freq] = snapshot.automations;
+  daily!.lastRun = { startedAt: snapshot.collectedAt, finishedAt: null, result: "running" };
+  freq!.lastRun = { startedAt: snapshot.collectedAt, finishedAt: null, result: "started" };
+  freq!.recentRuns = [];
+  expect(dashboardFor(snapshot).regularAutomations.map((r) => r.id)).toEqual([daily!.id, freq!.id]);
+});
+
+it("keeps future schedules upcoming when the collector clock is ahead", () => {
+  const snapshot = makeHostSnapshot("macbook");
+  const job = snapshot.automations[0]!;
+  job.nextRunAt = "2026-12-30T07:56:00+09:00";
+  job.upcoming = [job.nextRunAt];
+  const model = dashboardFor(snapshot, Date.parse(snapshot.collectedAt) - 9 * 60000);
+  expect(model.timeline.lanes.macbook.discreteSlots.flatMap((s) => s.events)).toContainEqual(
+    expect.objectContaining({ scheduleLabel: "다음 실행", automationId: job.id }),
+  );
 });

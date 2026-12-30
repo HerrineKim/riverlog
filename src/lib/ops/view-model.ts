@@ -100,6 +100,7 @@ export type HostExclusiveItems = {
 export type FailureSummary = {
   kind: "ok" | "partial-ok" | "failed" | "unreadable";
   unverifiedReasons: string[];
+  unchecked: number;
 };
 
 export type OpsDashboardModel = {
@@ -208,24 +209,15 @@ export function isAttentionResult(result: RunResult | null) {
   return result === "started" || result === "unknown";
 }
 
-function rowSortRank(result: RunResult | null): number {
-  switch (result) {
-    case "failed":
-      return 0;
-    case "running":
-      return 1;
-    case "started":
-    case "unknown":
-      return 2;
-    case "skipped":
-    case "success":
-    case null:
-      return 3;
-  }
+function rowSortRank(row: AutomationTableRow): number {
+  if (row.effectiveResult === "failed") return 0;
+  const result = row.subsequentResult ?? row.effectiveResult;
+  if (result === "running") return 1;
+  return isAttentionResult(result) ? 2 : 3;
 }
 
 function compareRows(a: AutomationTableRow, b: AutomationTableRow): number {
-  const rankDiff = rowSortRank(a.effectiveResult) - rowSortRank(b.effectiveResult);
+  const rankDiff = rowSortRank(a) - rowSortRank(b);
   if (rankDiff !== 0) return rankDiff;
   const aNext = a.nextRunAtMs ?? Number.POSITIVE_INFINITY;
   const bNext = b.nextRunAtMs ?? Number.POSITIVE_INFINITY;
@@ -238,8 +230,8 @@ function timeToPct(ms: number, windowStartMs: number, spanMs: number): number {
 }
 
 function scheduleLabel(ms: number, collectedMs: number, nowMs: number) {
-  if (ms < collectedMs) return "실행 여부 불명";
-  return ms <= nowMs ? "수집 뒤 예정" : "다음 실행";
+  if (ms > nowMs) return "다음 실행";
+  return ms < collectedMs ? "실행 여부 불명" : "수집 뒤 예정";
 }
 
 function buildHostLane(
@@ -534,23 +526,21 @@ export function buildOpsDashboardModel(
     }
   }
 
-  const unchecked = [...regularAutomations, ...onceAutomations].filter(
-    (row) =>
-      row.subsequentResult ||
-      (row.effectiveResult !== "success" && row.effectiveResult !== "failed"),
-  ).length;
-  if (unchecked) unverifiedReasons.push(`결과 미확인 ${unchecked}개`);
+  const unchecked = [...regularAutomations, ...onceAutomations].filter((row) => {
+    const result = row.subsequentResult ?? row.effectiveResult;
+    if (result !== null) return isAttentionResult(result);
+    return row.kind === "recurring" || (row.kind === "once" && row.elapsedKst !== null);
+  }).length;
 
-  let failureSummary: FailureSummary;
+  let kind: FailureSummary["kind"] = "ok";
   if (hosts.macbook.status !== "ok" && hosts["mac-mini"].status !== "ok") {
-    failureSummary = { kind: "unreadable", unverifiedReasons };
+    kind = "unreadable";
   } else if (failedAutomations.length > 0) {
-    failureSummary = { kind: "failed", unverifiedReasons };
-  } else if (unverifiedReasons.length > 0) {
-    failureSummary = { kind: "partial-ok", unverifiedReasons };
-  } else {
-    failureSummary = { kind: "ok", unverifiedReasons: [] };
+    kind = "failed";
+  } else if (unverifiedReasons.length || unchecked) {
+    kind = "partial-ok";
   }
+  const failureSummary = { kind, unverifiedReasons, unchecked };
 
   const kstCurrentHourMs = Math.floor((nowMs + KST_OFFSET_MS) / HOUR_MS) * HOUR_MS - KST_OFFSET_MS;
   const windowStartMs = kstCurrentHourMs - 12 * HOUR_MS;
