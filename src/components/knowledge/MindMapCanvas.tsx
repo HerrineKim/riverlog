@@ -1,6 +1,7 @@
 "use client";
 
 import IntentLink from "@/components/IntentLink";
+import UrlStateSync from "@/components/UrlStateSync";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import useMediaQuery from "@/hooks/useMediaQuery";
 import useSearchOnEnter from "@/hooks/useSearchOnEnter";
@@ -259,6 +260,7 @@ export default function MindMapCanvas({
       </div>
 
       {!selected && <MapHint theme={theme} brief={low} />}
+      <UrlStateSync />
     </div>
   );
 }

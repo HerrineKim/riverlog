@@ -1,6 +1,7 @@
 "use client";
 
 import IntentLink from "@/components/IntentLink";
+import UrlStateSync from "@/components/UrlStateSync";
 import { useEffect, useMemo, useState } from "react";
 import NoResults from "@/components/NoResults";
 import SearchField from "@/components/SearchField";
@@ -98,6 +99,7 @@ export default function DictionaryBrowser({ tree: outline }: { tree: LiteNode })
 
   return (
     <div>
+      <UrlStateSync />
       <div ref={barRef} className="sticky top-14 z-20 -mx-4 flex flex-wrap items-center gap-3 border-b border-line/70 bg-bg px-4 py-3 sm:-mx-6 sm:px-6">
         <SearchField label="노트 검색" placeholder="용어, 주제, #태그로 찾기…" inputProps={inputProps} className="min-w-0 flex-1 basis-full sm:basis-auto" />
         <Segmented
@@ -209,7 +211,7 @@ export default function DictionaryBrowser({ tree: outline }: { tree: LiteNode })
                   </IntentLink>
                 </div>
                 {isOpen && (
-                  <div id={panelId} className="pt-2 pb-6 sm:pl-5">
+                  <div id={panelId} className="pt-2 pb-6 sm:pl-[22px]">
                     {cat.excerpt && <p className="mb-4 text-sm text-muted">{cat.excerpt}</p>}
                     <Entries nodes={cat.children} visible={visible} matches={matches} level={0} />
                   </div>

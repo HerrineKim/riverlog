@@ -4,31 +4,42 @@ import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 import useUrlState from "./useUrlState";
 
+let mockSearch = "open=backend";
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(mockSearch),
+}));
+
+import UrlStateSync from "@/components/UrlStateSync";
+
 function Probe({ param, fallback }: { param: string; fallback: string }) {
   const [value] = useUrlState(param, fallback);
   return createElement("span", { "data-testid": "val" }, value);
 }
 
-it("updates state when history.pushState or replaceState changes the URL externally", async () => {
+it("updates useUrlState when UrlStateSync observes a searchParams change", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);
   history.replaceState(null, "", "/knowledge/dictionary?open=backend");
   try {
-    await act(async () => root.render(createElement(Probe, { param: "open", fallback: "" })));
+    await act(async () =>
+      root.render(createElement("div", null, createElement(UrlStateSync), createElement(Probe, { param: "open", fallback: "" }))),
+    );
     expect(container.textContent).toBe("backend");
 
-    await act(async () => {
-      window.history.pushState(null, "", "/knowledge/dictionary");
-      await Promise.resolve();
-    });
+    mockSearch = "";
+    history.replaceState(null, "", "/knowledge/dictionary");
+    await act(async () =>
+      root.render(createElement("div", null, createElement(UrlStateSync), createElement(Probe, { param: "open", fallback: "" }))),
+    );
     expect(container.textContent).toBe("");
 
-    await act(async () => {
-      window.history.replaceState(null, "", "/knowledge/dictionary?open=frontend");
-      await Promise.resolve();
-    });
+    mockSearch = "open=frontend";
+    history.replaceState(null, "", "/knowledge/dictionary?open=frontend");
+    await act(async () =>
+      root.render(createElement("div", null, createElement(UrlStateSync), createElement(Probe, { param: "open", fallback: "" }))),
+    );
     expect(container.textContent).toBe("frontend");
   } finally {
     act(() => root.unmount());

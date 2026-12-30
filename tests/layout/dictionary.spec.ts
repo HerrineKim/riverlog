@@ -68,6 +68,16 @@ test.describe("dictionary page", () => {
     expect(Math.abs(afterBox!.x - beforeBox!.x)).toBeLessThanOrEqual(1);
     expect(Math.abs(afterBox!.y - beforeBox!.y)).toBeLessThanOrEqual(1);
 
+    const alignmentDiff = await page.evaluate(() => {
+      const nameEl = document.querySelector('button[data-category="backend"] span:nth-child(2)');
+      const panelEl = document.querySelector("#panel-backend");
+      if (!nameEl || !panelEl) return 999;
+      const panelPaddingLeft = parseFloat(getComputedStyle(panelEl).paddingLeft);
+      const contentLeft = panelEl.getBoundingClientRect().left + panelPaddingLeft;
+      return Math.abs(contentLeft - nameEl.getBoundingClientRect().left);
+    });
+    expect(alignmentDiff).toBeLessThanOrEqual(0.5);
+
     const firstNoteLink = page.locator('#panel-backend a[href^="/knowledge/dictionary/"]').first();
     await expect(firstNoteLink).toBeVisible();
     await firstNoteLink.click();
@@ -76,9 +86,23 @@ test.describe("dictionary page", () => {
     await expect(page).toHaveURL(/open=backend/);
     await expect(page.locator('button[data-category="backend"]')).toHaveAttribute("aria-expanded", "true");
 
+    await page.goto("/knowledge/dictionary?open=backend&q=react");
+    await expect(page.locator("input[type=search]")).toHaveValue("react");
     await page.locator('header a[href="/knowledge/dictionary"]').first().click();
     await expect(page).toHaveURL(/\/knowledge\/dictionary$/);
+    await expect(page.locator("input[type=search]")).toHaveValue("");
     await expect(page.locator('button[data-category="backend"]')).toHaveAttribute("aria-expanded", "false");
+  });
+
+  test("resets q on same-page link navigation in tags and preserves it on back navigation", async ({ page }) => {
+    await page.goto("/knowledge/tags?q=react");
+    await expect(page.locator("input[type=search]")).toHaveValue("react");
+    await page.locator('a[href="/knowledge/tags"]').first().click();
+    await expect(page).toHaveURL(/\/knowledge\/tags$/);
+    await expect(page.locator("input[type=search]")).toHaveValue("");
+    await page.goBack();
+    await expect(page).toHaveURL(/\/knowledge\/tags\?q=react/);
+    await expect(page.locator("input[type=search]")).toHaveValue("react");
   });
 
   test("waits for search results before expanding, matches counts, and hides toggle buttons during search", async ({ page }) => {
