@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import matter from "gray-matter";
 import type { Metadata } from "next";
-import Image from "next/image";
+import HomeHeroHeader from "@/components/HomeHeroHeader";
 import IntentLink from "@/components/IntentLink";
 import Prose from "@/components/Prose";
 import SiteFooter from "@/components/SiteFooter";
@@ -26,12 +26,41 @@ function getAbout() {
   };
 }
 
+const CAREER_TIMELINE_LIST =
+  "[&>ul:first-of-type]:ml-1.5 [&>ul:first-of-type]:list-none [&>ul:first-of-type]:border-l [&>ul:first-of-type]:border-line [&>ul:first-of-type]:pl-6";
+
+const CAREER_TIMELINE_ITEM =
+  "[&>ul:first-of-type>li]:relative [&>ul:first-of-type>li]:my-0 [&>ul:first-of-type>li]:pb-5 [&>ul:first-of-type>li]:pl-0 [&>ul:first-of-type>li:last-child]:pb-0";
+
+const CAREER_TIMELINE_DOT =
+  "[&>ul:first-of-type>li]:before:absolute [&>ul:first-of-type>li]:before:top-[0.6rem] [&>ul:first-of-type>li]:before:-left-[1.78rem] [&>ul:first-of-type>li]:before:size-2 [&>ul:first-of-type>li]:before:rounded-full [&>ul:first-of-type>li]:before:bg-accent [&>ul:first-of-type>li]:before:ring-2 [&>ul:first-of-type>li]:before:ring-bg [&>ul:first-of-type>li]:before:content-[''] [&>ul:first-of-type>li:nth-child(1)]:before:opacity-100 [&>ul:first-of-type>li:nth-child(2)]:before:opacity-75 [&>ul:first-of-type>li:nth-child(3)]:before:opacity-55 [&>ul:first-of-type>li:nth-child(4)]:before:opacity-40 [&>ul:first-of-type>li:nth-child(n+5)]:before:opacity-25";
+
+const CAREER_TIMELINE_TEXT =
+  "[&>ul:first-of-type>li>p:first-child]:mt-0 [&>ul:first-of-type>li>p:first-child]:mb-1 [&>ul:first-of-type>li>p:first-child]:font-medium [&>ul:first-of-type>li>p:first-child]:text-fg-strong [&>ul:first-of-type>li>p+p]:my-0 [&>ul:first-of-type>li>p+p]:text-[0.9375rem] [&>ul:first-of-type>li>p+p]:leading-[1.7] [&>ul:first-of-type>li>p+p]:text-muted";
+
+const CAREER_TIMELINE_CLASS = [
+  CAREER_TIMELINE_LIST,
+  CAREER_TIMELINE_ITEM,
+  CAREER_TIMELINE_DOT,
+  CAREER_TIMELINE_TEXT,
+].join(" ");
+
 export default function AboutPage() {
   const about = getAbout();
   const posts = getAllPosts().slice(0, 3);
   const tree = getKnowledgeTree();
   const stats = knowledgeStats();
-  const NameTag = about.headline ? "p" : "h1";
+  const exploreItems = [
+    { href: "/blog", label: "블로그", meta: "전체 글" },
+    {
+      href: "/knowledge/dictionary",
+      label: "지식 창고",
+      meta: `${stats.categories}개 분야 · ${stats.notes}개 노트`,
+      tabular: true,
+    },
+    { href: "/knowledge", label: "3D 마인드맵", meta: "개념 연결" },
+    { href: "/portfolio", label: "포트폴리오", meta: "프로젝트" },
+  ];
 
   return (
     <>
@@ -39,91 +68,37 @@ export default function AboutPage() {
         <section className="relative overflow-hidden border-b border-line/70">
           <RiverMark className="pointer-events-none absolute -top-6 -right-12 size-64 text-accent opacity-[0.09] sm:-top-8 sm:-right-16 sm:size-[26rem]" />
           <div className="relative mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
-            <div className="flex items-center gap-4">
-              {about.photo && (
-                <Image
-                  src={about.photo}
-                  alt={`${site.nickname}(${site.author}) 프로필 사진`}
-                  width={160}
-                  height={160}
-                  priority
-                  sizes="4rem"
-                  className="size-14 shrink-0 rounded-full border border-line object-cover object-[50%_18%] sm:size-16"
-                />
-              )}
-              <div className="min-w-0">
-                <NameTag
-                  className={
-                    about.headline
-                      ? "font-semibold text-fg-strong"
-                      : "font-display text-4xl leading-[1.08] font-normal tracking-tight text-fg-strong sm:text-5xl lg:text-6xl"
-                  }
-                >
-                  {site.nickname} <span className="text-muted">· {site.author}</span>
-                </NameTag>
-                {about.role && (
-                  <p className={about.headline ? "text-sm text-muted" : "mt-1.5 text-sm text-muted sm:text-base"}>
-                    {about.role}
-                  </p>
-                )}
-              </div>
-            </div>
-
-            {about.headline && (
-              <h1 className="mt-8 max-w-3xl font-display text-4xl leading-[1.08] text-fg-strong sm:text-6xl">
-                {about.headline}
-              </h1>
-            )}
+            <HomeHeroHeader
+              nickname={site.nickname}
+              author={site.author}
+              headline={about.headline}
+              role={about.role}
+              photo={about.photo}
+            />
 
             <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_18.5rem] lg:gap-16">
               <div className="max-w-2xl">
-                <Prose
-                  markdown={about.body}
-                  className="[&_ul]:ml-1.5 [&_ul]:list-none [&_ul]:border-l [&_ul]:border-line [&_ul]:pl-6 [&_ul>li]:relative [&_ul>li]:my-0 [&_ul>li]:pb-5 [&_ul>li]:pl-0 [&_ul>li:last-child]:pb-0 [&_ul>li]:before:absolute [&_ul>li]:before:top-[0.6rem] [&_ul>li]:before:-left-[1.78rem] [&_ul>li]:before:size-2 [&_ul>li]:before:rounded-full [&_ul>li]:before:bg-accent [&_ul>li]:before:ring-2 [&_ul>li]:before:ring-bg [&_ul>li]:before:content-[''] [&_ul>li:nth-child(1)]:before:opacity-100 [&_ul>li:nth-child(2)]:before:opacity-75 [&_ul>li:nth-child(3)]:before:opacity-55 [&_ul>li:nth-child(4)]:before:opacity-40 [&_ul>li:nth-child(n+5)]:before:opacity-25 [&_ul>li>p:first-child]:mt-0 [&_ul>li>p:first-child]:mb-1 [&_ul>li>p:first-child]:font-medium [&_ul>li>p:first-child]:text-fg-strong [&_ul>li>p+p]:my-0 [&_ul>li>p+p]:text-[0.9375rem] [&_ul>li>p+p]:leading-[1.7] [&_ul>li>p+p]:text-muted"
-                />
+                <Prose markdown={about.body} className={CAREER_TIMELINE_CLASS} />
               </div>
               <div className="lg:pt-1">
-                <nav aria-label="바로가기" className="mb-8">
-                  <h2 className="mb-3 text-sm font-semibold text-muted">둘러보기</h2>
-                  <ul className="divide-y divide-line rounded-xl border border-line bg-bg-elev">
-                    <li>
-                      <IntentLink
-                        href="/blog"
-                        className="group flex min-h-11 items-center justify-between gap-3 px-3.5 py-2.5 text-sm transition hover:text-accent"
-                      >
-                        <span className="font-medium text-fg-strong group-hover:text-accent">최근 글</span>
-                        <span className="text-xs text-muted">블로그 전체 <span aria-hidden>→</span></span>
-                      </IntentLink>
-                    </li>
-                    <li>
-                      <IntentLink
-                        href="/knowledge/dictionary"
-                        className="group flex min-h-11 items-center justify-between gap-3 px-3.5 py-2.5 text-sm transition hover:text-accent"
-                      >
-                        <span className="font-medium text-fg-strong group-hover:text-accent">지식 창고</span>
-                        <span className="text-xs text-muted tabular-nums">
-                          {stats.categories}개 분야 · {stats.notes}개 <span aria-hidden>→</span>
-                        </span>
-                      </IntentLink>
-                    </li>
-                    <li>
-                      <IntentLink
-                        href="/knowledge"
-                        className="group flex min-h-11 items-center justify-between gap-3 px-3.5 py-2.5 text-sm transition hover:text-accent"
-                      >
-                        <span className="font-medium text-fg-strong group-hover:text-accent">3D 마인드맵</span>
-                        <span className="text-xs text-muted">개념 연결 <span aria-hidden>→</span></span>
-                      </IntentLink>
-                    </li>
-                    <li>
-                      <IntentLink
-                        href="/portfolio"
-                        className="group flex min-h-11 items-center justify-between gap-3 px-3.5 py-2.5 text-sm transition hover:text-accent"
-                      >
-                        <span className="font-medium text-fg-strong group-hover:text-accent">포트폴리오</span>
-                        <span className="text-xs text-muted">프로젝트 <span aria-hidden>→</span></span>
-                      </IntentLink>
-                    </li>
+                <nav aria-labelledby="explore-heading" className="mb-8 hidden lg:block">
+                  <h2 id="explore-heading" className="mb-3 text-sm font-semibold text-muted">
+                    둘러보기
+                  </h2>
+                  <ul className="divide-y divide-line rounded-2xl border border-line bg-bg-elev">
+                    {exploreItems.map((item) => (
+                      <li key={item.href}>
+                        <IntentLink
+                          href={item.href}
+                          className="group flex min-h-11 items-center justify-between gap-3 px-3.5 py-2.5 text-sm transition hover:text-accent"
+                        >
+                          <span className="font-medium text-fg-strong group-hover:text-accent">{item.label}</span>
+                          <span className={`text-xs text-muted ${item.tabular ? "tabular-nums" : ""}`}>
+                            {item.meta} <span aria-hidden>→</span>
+                          </span>
+                        </IntentLink>
+                      </li>
+                    ))}
                   </ul>
                 </nav>
                 <section aria-labelledby="contact-heading">

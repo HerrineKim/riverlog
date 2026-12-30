@@ -48,15 +48,42 @@ for (const { width, height, minH1Size } of viewports) {
     expect(wmBox!.x).toBeLessThan(width);
     expect(wmBox!.x + wmBox!.width).toBeGreaterThan(0);
 
+    const exploreNav = page.getByRole("navigation", { name: "둘러보기" });
     if (width === 1440) {
-      const blogWayfinder = page.locator('main section:first-of-type a[href="/blog"]').first();
-      const knowledgeWayfinder = page.locator('main section:first-of-type a[href="/knowledge/dictionary"]').first();
+      await expect(exploreNav).toBeVisible();
+      const blogWayfinder = exploreNav.locator('a[href="/blog"]');
+      const knowledgeWayfinder = exploreNav.locator('a[href="/knowledge/dictionary"]');
       await expect(blogWayfinder).toBeVisible();
       await expect(knowledgeWayfinder).toBeVisible();
       const blogBox = await blogWayfinder.boundingBox();
       const knowledgeBox = await knowledgeWayfinder.boundingBox();
       expect(blogBox!.y + blogBox!.height).toBeLessThanOrEqual(height);
       expect(knowledgeBox!.y + knowledgeBox!.height).toBeLessThanOrEqual(height);
+    } else {
+      await expect(exploreNav).toBeHidden();
+    }
+
+    const careerList = page.locator("main section:first-of-type .prose > ul").first();
+    await expect(careerList).toBeVisible();
+    const careerMetrics = await careerList.evaluate((ul) => {
+      const borderLeftWidth = parseFloat(getComputedStyle(ul).borderLeftWidth);
+      const items = [...ul.children].map((li) => {
+        const r = li.getBoundingClientRect();
+        return { left: Math.round(r.left), top: Math.round(r.top) };
+      });
+      return { borderLeftWidth, items };
+    });
+    expect(careerMetrics.borderLeftWidth).toBeGreaterThan(0);
+    expect(careerMetrics.items.length).toBeGreaterThanOrEqual(5);
+    if (width === 390) {
+      const firstLeft = careerMetrics.items[0]!.left;
+      for (let i = 0; i < careerMetrics.items.length; i += 1) {
+        const item = careerMetrics.items[i]!;
+        expect(item.left).toBe(firstLeft);
+        if (i > 0) {
+          expect(item.top).toBeGreaterThan(careerMetrics.items[i - 1]!.top);
+        }
+      }
     }
 
     const contactSection = page.getByRole("region", { name: "연락·구독" });
@@ -70,7 +97,7 @@ for (const { width, height, minH1Size } of viewports) {
 }
 
 test("home has no horizontal overflow across responsive widths and keeps 44px touch targets", async ({ browser }) => {
-  for (const width of [320, 390, 768, 1440]) {
+  for (const width of [320, 390, 768, 1024, 1440]) {
     const context = await browser.newContext({
       viewport: { width, height: 900 },
       isMobile: width < 640,
@@ -80,21 +107,32 @@ test("home has no horizontal overflow across responsive widths and keeps 44px to
     await page.goto("/");
     await page.evaluate(() => document.fonts.ready);
 
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
-    expect(overflow, `overflow at ${width}px`).toBe(false);
+    const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    }));
+    expect(scrollWidth, `overflow at ${width}px: ${scrollWidth} > ${clientWidth}`).toBeLessThanOrEqual(clientWidth);
 
-    if (width === 390) {
-      const smallWayfinderTargets = await page.evaluate(() => {
-        const nav = document.querySelector('main nav[aria-label="바로가기"]');
-        if (!nav) return [];
-        return [...nav.querySelectorAll("a")]
-          .filter((a) => {
-            const r = a.getBoundingClientRect();
-            return r.width < 44 || r.height < 44;
-          })
-          .map((a) => a.textContent?.trim());
-      });
-      expect(smallWayfinderTargets).toEqual([]);
+    const exploreNav = page.getByRole("navigation", { name: "둘러보기" });
+    if (width >= 1024) {
+      await expect(exploreNav).toBeVisible();
+      const linkMetrics = await exploreNav.locator("a").evaluateAll((links) =>
+        links.map((a) => {
+          const r = a.getBoundingClientRect();
+          return {
+            text: a.textContent?.trim(),
+            width: r.width,
+            height: r.height,
+          };
+        }),
+      );
+      expect(linkMetrics.length).toBeGreaterThan(0);
+      for (const link of linkMetrics) {
+        expect(link.width, `${link.text} width at ${width}px`).toBeGreaterThanOrEqual(44);
+        expect(link.height, `${link.text} height at ${width}px`).toBeGreaterThanOrEqual(44);
+      }
+    } else {
+      await expect(exploreNav).toBeHidden();
     }
 
     await context.close();
