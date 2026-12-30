@@ -427,10 +427,10 @@ it("keeps the newest actual run across both histories and separates skipped jobs
     "skipped",
   ]);
   daily.recentRuns = snapshot.automations[1]!.recentRuns;
-  expect(read().timeline.lanes.macbook.discreteRunCount).toBe(15);
+  expect(read().timeline.lanes.macbook).toMatchObject({ discreteRunCount: 14, skippedCount: 1 });
 });
 
-it("keeps the current instant scheduled and sorts elapsed times after future runs", () => {
+it("treats the current instant as elapsed and sorts elapsed times after future runs", () => {
   const snapshot = makeHostSnapshot("macbook");
   const at = "2026-12-30T08:05:00+09:00";
   const once = snapshot.automations[2]!;
@@ -443,8 +443,8 @@ it("keeps the current instant scheduled and sorts elapsed times after future run
       { status: "missing" },
       Date.parse(at) + offset,
     );
-  expect(dashboard(0).regularAutomations[0]?.nextRunAtMs).toBe(Date.parse(at));
-  for (const offset of [1, 4 * 3600_000]) {
+  expect(dashboard(-1).regularAutomations[0]?.nextRunAtMs).toBe(Date.parse(at));
+  for (const offset of [0, 1, 4 * 3600_000]) {
     const model = dashboard(offset);
     expect(model.regularAutomations.map((row) => row.id)).toEqual([
       "macbook-daily",
@@ -515,4 +515,29 @@ it("preserves schedule boundaries and actual run times", () => {
   expect(row()?.scheduleLabel).toBe("실행 여부 불명");
   daily!.nextRunAt = "2026-12-30T09:01:00+09:00";
   expect(row()?.scheduleLabel).toBe("다음 실행");
+});
+
+it("matches revision prefixes and excludes hidden names", () => {
+  const read = (host: Snapshot["host"]) => {
+    const snapshot = makeHostSnapshot(host);
+    snapshot.settings.revision = host === "macbook" ? "abc1234" : "abc12345";
+    if (host === "macbook")
+      snapshot.settings.groups
+        .find((g) => g.id === "skills")!
+        .items.push({ name: "[숨김]", summary: null });
+    return { status: "ok" as const, record: { snapshot, storedAt: snapshot.collectedAt } };
+  };
+  const model = buildOpsDashboardModel(read("macbook"), read("mac-mini"));
+  expect(model.settingsDiff.status).toBe("same");
+  expect(model.hostExclusiveItems?.macbook.skills).not.toContain("[숨김]");
+});
+
+it("uses the earlier storage time when the collector clock is ahead", () => {
+  const snapshot = makeHostSnapshot("macbook");
+  const model = buildOpsDashboardModel(
+    { status: "ok", record: { storedAt: "2026-12-30T04:00:00+09:00", snapshot } },
+    { status: "missing" },
+    Date.parse(snapshot.collectedAt),
+  );
+  expect(model.hosts.macbook).toMatchObject({ isStale: true, relativeAge: "4시간 전" });
 });

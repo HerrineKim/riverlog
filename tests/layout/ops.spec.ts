@@ -89,7 +89,13 @@ test.describe.serial("/ops layout and auth boundaries", () => {
     const records = makeFictionalStoreRecords();
     const snapshot = records.macbook.snapshot;
     const old = new Date(Date.parse(snapshot.collectedAt) - 60000).toISOString();
-    snapshot.automations[5]!.nextRunAt = old;
+    const failed = snapshot.automations[5]!;
+    failed.nextRunAt = old;
+    failed.owner = "fictional-owner";
+    failed.name = "긴이름".repeat(40);
+    const always = snapshot.automations[7]!;
+    always.kind = "always-on";
+    always.nextRunAt = null;
     const once = snapshot.automations.find((a) => a.kind === "once")!;
     once.name = "completed-once";
     once.nextRunAt = old;
@@ -163,6 +169,13 @@ test.describe.serial("/ops layout and auth boundaries", () => {
         expect(box.height).toBeGreaterThanOrEqual(44);
         if (index % count) expect(box.left).toBeGreaterThanOrEqual(boxes[index - 1]!.right);
       }
+      await expect(
+        page.locator('section[aria-label="24시간 시간축"] [aria-live="polite"]'),
+      ).toHaveCount(6);
+      const failureName = page.getByText(snapshot.automations[5]!.name, { exact: true }).first();
+      await expect(failureName).toBeVisible();
+      expect(await failureName.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+      await expect(page.getByText(/fictional-owner/).first()).toBeVisible();
       await cells.first().focus();
       await page.keyboard.press("ArrowRight");
       await expect(cells.nth(1)).toBeFocused();
@@ -174,6 +187,13 @@ test.describe.serial("/ops layout and auth boundaries", () => {
       ).toBeVisible();
       await failed.click();
     }
+    await expect(page.locator("thead th[scope=col]")).toHaveCount(5);
+    await page.getByLabel("자동화 이름 검색").fill("no-matching-sample");
+    await expect(page.getByRole("status").filter({ hasText: "표시 0개" })).toBeVisible();
+    await expect(page.getByText(/조건에 맞는 자동화가 없습니다/)).toBeVisible();
+    await expect(page.locator("thead")).toHaveCount(0);
+    await page.getByLabel("자동화 이름 검색").clear();
+    await expect(page.locator("tbody")).toContainText("상시");
     await page.getByLabel("결과 상태 거르기").selectOption("skipped");
     await expect(page.locator("tbody").getByText("건너뜀", { exact: true }).first()).toBeVisible();
     await expect(page.getByRole("button", { name: /나머지/ })).toHaveCount(0);
@@ -193,15 +213,21 @@ test.describe.serial("/ops layout and auth boundaries", () => {
       },
     ];
     await fs.mkdir(STORE_DIR, { recursive: true });
+    await fs.writeFile(path.join(STORE_DIR, "mac-mini.json"), JSON.stringify(records["mac-mini"]));
     await fs.writeFile(path.join(STORE_DIR, "macbook.json"), JSON.stringify(records.macbook));
     await page.goto("/ops", { waitUntil: "networkidle" });
     await page.getByLabel("비밀번호").fill(TEST_PASSWORD);
     await page.getByRole("button", { name: "로그인" }).click();
     const search = page.getByLabel("MacBook 설정 항목 검색");
     const rows = page.locator("details li").filter({ hasText: /하나|둘|셋|넷/ });
+    await expect(page.getByText("이름 숨김 3개")).toBeVisible();
     await search.fill("alpha");
     await expect(rows).toHaveCount(1);
     await expect(rows).toContainText("셋");
+    await expect(page.getByText("MacBook에만 있음", { exact: true }).first()).toHaveCSS(
+      "font-size",
+      "12px",
+    );
     await search.clear();
     await expect(rows).toHaveCount(4);
   });

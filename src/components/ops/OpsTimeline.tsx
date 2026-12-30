@@ -11,7 +11,7 @@ const fills: Record<RunResult, string> = {
   success: "bg-accent",
   started: "bg-muted",
   unknown: "bg-[repeating-linear-gradient(135deg,var(--fg-strong)_0_2px,var(--bg-elev)_2px_4px)]",
-  skipped: "bg-control/65",
+  skipped: "bg-control",
 };
 const order: RunResult[] = ["failed", "running", "started", "unknown", "success", "skipped"];
 
@@ -75,7 +75,7 @@ function Chart({ timeline, step }: { timeline: Timeline; step: number }) {
               <span className="text-xs font-normal text-muted">
                 {lane.hostStatus !== "ok"
                   ? "못 읽음"
-                  : `지난 실행 ${lane.discreteRunCount}건 · 예정 ${lane.upcomingCount}건`}
+                  : `지난 실행 ${lane.discreteRunCount}건 · 건너뜀 ${lane.skippedCount}건 · 예정 ${lane.upcomingCount}건`}
               </span>
               {lane.unknownAfterPct !== null && (
                 <span className="text-xs text-muted">{lane.collectedAtKst} 이후 아직 모름</span>
@@ -147,22 +147,27 @@ function Chart({ timeline, step }: { timeline: Timeline; step: number }) {
                     </span>
                   ))}
                 </div>
-                {current && (
-                  <div className="mt-2 rounded-lg bg-bg-elev p-3 text-xs" aria-live="polite">
-                    <strong>
-                      {current.label} · {current.events.length}건
-                    </strong>
-                    {current.events.map((event, i) => (
-                      <div key={i} className="mt-1 flex gap-2">
-                        <span className="min-w-0 flex-1 break-all">{event.automationName}</span>
-                        <span className={event.result === "failed" ? "text-danger" : ""}>
-                          {event.result ? resultMeta(event.result).label : event.scheduleLabel}
-                        </span>
-                        <span>{event.atKst.slice(6, 11)}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
+                <div aria-live="polite">
+                  {current && (
+                    <div className="mt-2 rounded-lg bg-bg-elev p-3 text-xs">
+                      <strong>
+                        {current.label} · {current.events.length}건
+                      </strong>
+                      {current.events.map((event, i) => (
+                        <div key={i} className="mt-1 flex gap-2">
+                          <span className="min-w-0 flex-1 break-all">
+                            {event.automationName}
+                            {event.owner && ` · ${event.owner}`}
+                          </span>
+                          <span className={event.result === "failed" ? "text-danger" : ""}>
+                            {event.result ? resultMeta(event.result).label : event.scheduleLabel}
+                          </span>
+                          <span>{event.atKst.slice(6, 11)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </>
             )}
           </div>

@@ -14,11 +14,10 @@ function Failures({ items }: { items: OpsDashboardModel["failedAutomations"] }) 
           className="flex items-center justify-between gap-2 px-2 py-1 text-sm"
         >
           <div className="min-w-0">
-            <span className="block truncate text-fg-strong sm:whitespace-normal sm:break-all">
-              {item.name}
-            </span>
-            <span className="text-xs text-muted">
+            <span className="block break-all text-fg-strong">{item.name}</span>
+            <span className="break-all text-xs text-muted">
               {item.host === "macbook" ? "MacBook" : "Mac mini"} · {sourceLabel(item.source)}
+              {item.owner && ` · ${item.owner}`}
             </span>
           </div>
           <span className="shrink-0 text-xs text-muted tabular-nums">
@@ -26,7 +25,7 @@ function Failures({ items }: { items: OpsDashboardModel["failedAutomations"] }) 
             {item.subsequentResult && (
               <span className="block">이후 {resultMeta(item.subsequentResult).label}</span>
             )}
-            {item.latestSkipped && <small className="block">이후 건너뜀</small>}
+            {item.latestSkipped && <small className="block text-xs">이후 건너뜀</small>}
           </span>
         </li>
       ))}
@@ -277,6 +276,8 @@ export function OpsDashboard({ model }: { model: OpsDashboardModel }) {
               <OpsSettingsGroups
                 key={host.host}
                 hostLabel={host.label}
+                collectedAt={host.collectedAtKst}
+                stale={host.isStale}
                 settings={host.settings}
                 exclusiveItems={model.hostExclusiveItems?.[host.host] ?? null}
               />

@@ -16,10 +16,14 @@ const GROUP_LABELS: Record<SettingsGroupId, string> = {
 
 export function OpsSettingsGroups({
   hostLabel,
+  collectedAt,
+  stale,
   settings,
   exclusiveItems,
 }: {
   hostLabel: string;
+  collectedAt: string | null;
+  stale: boolean;
   settings: Settings;
   exclusiveItems: HostExclusiveItems | null;
 }) {
@@ -56,7 +60,12 @@ export function OpsSettingsGroups({
   return (
     <div className="space-y-2 border-t border-line py-2">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="text-base font-semibold text-fg-strong">{hostLabel}</h3>
+        <h3 className="text-base font-semibold text-fg-strong">
+          {hostLabel}{" "}
+          <span className="text-xs font-normal text-muted">
+            {stale && "오래됨 · "}수집 {collectedAt}
+          </span>
+        </h3>
         <span className="font-mono text-xs text-muted">
           {settings.revision} · {formatKstDateTime(settings.revisionAt)}
         </span>
@@ -84,7 +93,7 @@ export function OpsSettingsGroups({
                   <span aria-hidden>{syncMeta.symbol} </span>
                   {syncMeta.label}
                 </div>
-                <div className="font-mono text-[11px] text-muted tabular-nums">
+                <div className="font-mono text-xs text-muted tabular-nums">
                   {formatKstDateTime(settings.lastSync.at)}
                 </div>
               </div>
@@ -107,7 +116,7 @@ export function OpsSettingsGroups({
                   </span>{" "}
                   · 불명 {settings.verify.unknown}
                 </div>
-                <div className="font-mono text-[11px] text-muted tabular-nums">
+                <div className="font-mono text-xs text-muted tabular-nums">
                   {formatKstDateTime(settings.verify.at)}
                 </div>
               </div>
@@ -149,6 +158,7 @@ export function OpsSettingsGroups({
 
       <div className="grid grid-cols-2 gap-x-4">
         {filteredGroups.map((group) => {
+          const hiddenCount = group.items.filter((item) => item.name === "[숨김]").length;
           const exclusiveSet =
             group.id === "skills"
               ? exclusiveSkills
@@ -166,6 +176,9 @@ export function OpsSettingsGroups({
               <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-medium text-fg-strong">
                 <span>
                   {GROUP_LABELS[group.id]}
+                  {hiddenCount > 0 && (
+                    <span className="block text-xs text-muted">이름 숨김 {hiddenCount}개</span>
+                  )}
                   {exclusiveCount > 0 ? (
                     <span className="block text-xs font-normal text-accent">
                       이 기기에만 {exclusiveCount}개
@@ -189,7 +202,7 @@ export function OpsSettingsGroups({
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="font-mono text-fg-strong break-all">{item.name}</span>
                           {isExclusive ? (
-                            <span className="rounded-full border border-accent/40 bg-accent-soft px-1.5 py-0.2 text-[10px] text-accent">
+                            <span className="rounded-full border border-accent/40 bg-accent-soft px-1.5 py-0.2 text-xs text-accent">
                               {hostLabel}에만 있음
                             </span>
                           ) : null}

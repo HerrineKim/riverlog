@@ -3,18 +3,25 @@
 import { useMemo, useState } from "react";
 import type { HostId, SourceId } from "@/lib/ops/contract";
 import type { AutomationTableRow } from "@/lib/ops/view-model";
-import { kindLabel, sourceLabel, StatusBadge } from "./OpsStatusBadge";
+import { kindLabel, resultMeta, sourceLabel, StatusBadge } from "./OpsStatusBadge";
 
 type StatusFilter =
   "skipped" | "all" | "failed" | "attention" | "no-record" | "running" | "success";
 
 function scheduledTime(row: AutomationTableRow, compact = false) {
+  if (row.kind === "always-on") return "상시";
   if (row.elapsedKst) return `${row.elapsedKst.slice(0, 11)} 지남 · ${row.scheduleLabel}`;
   if (!row.nextRunKst) return "미정";
-  return compact ? `다음 실행 ${row.nextRunKst.slice(0, 11)}` : row.nextRunKst;
+  return `다음 실행 ${compact ? row.nextRunKst.slice(0, 11) : row.nextRunKst}`;
 }
 
-export function OpsFilterTable({ rows, partial }: { rows: AutomationTableRow[]; partial: boolean }) {
+export function OpsFilterTable({
+  rows,
+  partial,
+}: {
+  rows: AutomationTableRow[];
+  partial: boolean;
+}) {
   const [hostFilter, setHostFilter] = useState<"all" | HostId>("all");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [sourceFilter, setSourceFilter] = useState<"all" | SourceId>("all");
@@ -25,9 +32,9 @@ export function OpsFilterTable({ rows, partial }: { rows: AutomationTableRow[]; 
     return rows.filter((row) => {
       if (hostFilter !== "all" && row.host !== hostFilter) return false;
       if (sourceFilter !== "all" && row.source !== sourceFilter) return false;
-      const res = row.effectiveResult;
+      const res = row.subsequentResult ?? row.effectiveResult;
       if (statusFilter === "skipped" && res !== "skipped") return false;
-      if (statusFilter === "failed" && res !== "failed") return false;
+      if (statusFilter === "failed" && row.effectiveResult !== "failed") return false;
       if (statusFilter === "running" && res !== "running") return false;
       if (statusFilter === "success" && res !== "success") return false;
       if (statusFilter === "no-record" && res !== null) return false;
@@ -49,9 +56,11 @@ export function OpsFilterTable({ rows, partial }: { rows: AutomationTableRow[]; 
     statusFilter !== "all" ||
     Boolean(query.trim());
   const priority = filtered.filter(
-    (r) => r.effectiveResult && !["skipped", "success"].includes(r.effectiveResult),
+    (r) =>
+      r.subsequentResult ||
+      (r.effectiveResult && !["skipped", "success"].includes(r.effectiveResult)),
   );
-  const visible = filtering || expanded ? filtered : priority;
+  const visible = filtering || expanded || !priority.length ? filtered : priority;
   return (
     <div className="space-y-2">
       <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-row sm:flex-wrap sm:items-center">
@@ -117,15 +126,14 @@ export function OpsFilterTable({ rows, partial }: { rows: AutomationTableRow[]; 
         />
       </div>
 
-      <p className="text-xs text-muted">
+      <p role="status" className="text-xs text-muted">
         {partial && "읽은 범위에서 "}표시 {visible.length}개 / {partial ? "확인" : "전체"}{" "}
-        {rows.length}개 (실패 · 실행 중 · 결과 확인 필요 · 다음 실행
-        가까운 순)
+        {rows.length}개 (실패 · 실행 중 · 결과 확인 필요 · 다음 실행 가까운 순)
       </p>
 
-      {filtered.length === 0 ? (
+      {visible.length === 0 ? (
         <p className="rounded-xl border border-line bg-bg-elev px-4 py-6 text-center text-sm text-muted">
-          {partial && "읽은 범위에서 "}조건에 맞는 정기 자동화가 없습니다.
+          {partial && "읽은 범위에서 "}조건에 맞는 자동화가 없습니다.
         </p>
       ) : (
         <>
@@ -133,11 +141,21 @@ export function OpsFilterTable({ rows, partial }: { rows: AutomationTableRow[]; 
             <table className="w-full border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-line text-xs text-muted">
-                  <th className="px-4 py-3 font-semibold">기기</th>
-                  <th className="px-4 py-3 font-semibold">이름 · 출처</th>
-                  <th className="px-4 py-3 font-semibold">일정</th>
-                  <th className="px-4 py-3 font-semibold">마지막 결과 · 시각</th>
-                  <th className="px-4 py-3 font-semibold">실행 예정 시각</th>
+                  <th scope="col" className="px-4 py-3 font-semibold">
+                    기기
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-semibold">
+                    이름 · 출처
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-semibold">
+                    일정
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-semibold">
+                    마지막 결과 · 시각
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-semibold">
+                    실행 예정 시각
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
@@ -162,7 +180,14 @@ export function OpsFilterTable({ rows, partial }: { rows: AutomationTableRow[]; 
                         <StatusBadge result={row.effectiveResult} />
                         <span className="font-mono text-xs text-muted tabular-nums">
                           {row.lastRunKst}
-                          {row.latestSkipped && <small className="block">이후 건너뜀</small>}
+                          {row.subsequentResult && (
+                            <span className="block">
+                              이후 {resultMeta(row.subsequentResult).label}
+                            </span>
+                          )}
+                          {row.latestSkipped && (
+                            <small className="block text-xs">이후 건너뜀</small>
+                          )}
                         </span>
                       </div>
                     </td>
@@ -186,13 +211,15 @@ export function OpsFilterTable({ rows, partial }: { rows: AutomationTableRow[]; 
                 </div>
                 <div className="break-words">
                   {row.host === "macbook" ? "MacBook" : "Mac mini"} ·{" "}
+                  {row.owner && `${row.owner} · `}
                   {row.scheduleText ?? kindLabel(row.kind)} · {scheduledTime(row, true)}{" "}
+                  {row.subsequentResult && `· 이후 ${resultMeta(row.subsequentResult).label}`}
                   {row.latestSkipped && "· 이후 건너뜀"}
                 </div>
               </li>
             ))}
           </ul>
-          {!filtering && filtered.length > priority.length && (
+          {!filtering && priority.length > 0 && filtered.length > priority.length && (
             <button
               type="button"
               aria-expanded={expanded}

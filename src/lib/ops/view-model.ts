@@ -51,6 +51,7 @@ export type TimelineEvent = {
   kind: "run" | "upcoming";
   automationId: string;
   automationName: string;
+  owner: string | null;
   scheduleLabel: string | null;
   source: SourceId;
   result: RunResult | null;
@@ -77,6 +78,7 @@ export type HostTimelineLane = {
   frequent: FrequentJob[];
   discreteSlots: DiscreteTimelineSlot[];
   discreteRunCount: number;
+  skippedCount: number;
   upcomingCount: number;
 };
 
@@ -237,7 +239,7 @@ function timeToPct(ms: number, windowStartMs: number, spanMs: number): number {
 
 function scheduleLabel(ms: number, collectedMs: number, nowMs: number) {
   if (ms < collectedMs) return "실행 여부 불명";
-  return ms < nowMs ? "수집 뒤 예정" : "다음 실행";
+  return ms <= nowMs ? "수집 뒤 예정" : "다음 실행";
 }
 
 function buildHostLane(
@@ -263,6 +265,7 @@ function buildHostLane(
     events: [],
   }));
   let discreteRunCount = 0;
+  let skippedCount = 0;
   let upcomingCount = 0;
   for (const a of automations) {
     if (!a.enabled) continue;
@@ -288,11 +291,13 @@ function buildHostLane(
       if (result === null) {
         slot.hasUpcoming = true;
         upcomingCount++;
-      } else discreteRunCount++;
+      } else if (result === "skipped") skippedCount++;
+      else discreteRunCount++;
       slot.events.push({
         kind: result === null ? "upcoming" : "run",
         automationId: a.id,
         automationName: a.name,
+        owner: a.owner,
         scheduleLabel: result === null ? scheduleLabel(ms, collectedMs, nowMs) : null,
         source: a.source,
         result,
@@ -317,6 +322,7 @@ function buildHostLane(
     frequent,
     discreteSlots,
     discreteRunCount,
+    skippedCount,
     upcomingCount,
   };
 }
@@ -369,7 +375,12 @@ function buildHostView(host: HostId, readResult: ReadHostResult, nowMs: number):
     status: "ok",
     errorMessage: null,
     collectedAtKst: formatKstDateTime(snap.collectedAt),
-    relativeAge: formatRelativeAge(snap.collectedAt, nowMs),
+    relativeAge: formatRelativeAge(
+      collectedMs <= Date.parse(readResult.record.storedAt)
+        ? snap.collectedAt
+        : readResult.record.storedAt,
+      nowMs,
+    ),
     isStale,
     unreadSources,
     settings: snap.settings,
@@ -408,9 +419,9 @@ function toAutomationRow(
     latestSkipped: runs[0]?.result === "skipped" && run !== runs[0],
     lastRunKst: lastRunIso ? formatKstDateTime(lastRunIso) : null,
     scheduleLabel: scheduleLabel(nextMs, Date.parse(collectedAt), nowMs),
-    elapsedKst: nextMs < nowMs ? formatKstDateTime(nextMs) : null,
-    nextRunKst: nextMs >= nowMs ? formatKstDateTime(nextMs) : null,
-    nextRunAtMs: nextMs >= nowMs ? nextMs : null,
+    elapsedKst: nextMs <= nowMs ? formatKstDateTime(nextMs) : null,
+    nextRunKst: nextMs > nowMs ? formatKstDateTime(nextMs) : null,
+    nextRunAtMs: nextMs > nowMs ? nextMs : null,
   };
 }
 
@@ -423,7 +434,9 @@ function collectExclusiveNames(
   const bSet = new Set(
     (bSettings.groups.find((g) => g.id === groupId)?.items ?? []).map((i) => i.name),
   );
-  return aItems.filter((item) => !bSet.has(item.name)).map((item) => item.name);
+  return aItems
+    .filter((item) => item.name !== "[숨김]" && !bSet.has(item.name))
+    .map((item) => item.name);
 }
 
 export function buildOpsDashboardModel(
@@ -574,7 +587,7 @@ export function buildOpsDashboardModel(
     const mbRev = hosts.macbook.settings.revision;
     const mmRev = hosts["mac-mini"].settings.revision;
     settingsDiff =
-      mbRev === mmRev
+      mbRev.startsWith(mmRev) || mmRev.startsWith(mbRev)
         ? { status: "same", revision: mbRev }
         : {
             status: "different",
