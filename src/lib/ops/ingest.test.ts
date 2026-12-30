@@ -1,3 +1,4 @@
+import { makeFictionalStoreRecords } from "./fixture";
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import os from "node:os";
@@ -333,3 +334,26 @@ it("never overwrites after a read error", async () => {
   expect(result.status).toBe(500);
   expect(writeHost).not.toHaveBeenCalled();
 });
+
+it.each(["duplicate id", "duplicate source", "empty sources", "invalid date"])(
+  "rejects %s",
+  async (kind) => {
+    setupTokens();
+    const snapshot = makeSnapshot();
+    if (kind === "duplicate id") {
+      const job = makeFictionalStoreRecords().macbook.snapshot.automations[0]!;
+      snapshot.automations = [job, job];
+    }
+    if (kind === "duplicate source") snapshot.sources.push(snapshot.sources[0]!);
+    if (kind === "empty sources") snapshot.sources = [];
+    if (kind === "invalid date") snapshot.collectedAt = "2026-02-31T12:00:00+09:00";
+    const result = await handleIngest({
+      authHeader: `Bearer ${MACBOOK_TOKEN}`,
+      rawBody: JSON.stringify(snapshot),
+      contentLengthHeader: null,
+      store: createMemoryOpsStore(),
+      nowMs: Date.parse(makeSnapshot().collectedAt),
+    });
+    expect(result.status).toBe(400);
+  },
+);

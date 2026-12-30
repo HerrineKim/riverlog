@@ -28,7 +28,7 @@ describe("ops auth configuration and password verification", () => {
     expect(verifyOpsPassword("anything")).toBe(false);
 
     process.env.OPS_PASSWORD = "short-password";
-    process.env.OPS_SESSION_SECRET = "secret-key-123456";
+    process.env.OPS_SESSION_SECRET = "x".repeat(32);
     expect(isOpsAuthConfigured()).toBe(false);
     expect(verifyOpsPassword("short-password")).toBe(false);
 
@@ -42,7 +42,7 @@ describe("ops auth configuration and password verification", () => {
 describe("session token signing and verification", () => {
   it("creates and verifies a 30-day signed session token", () => {
     process.env.OPS_PASSWORD = "correct-horse-battery-staple";
-    process.env.OPS_SESSION_SECRET = "super-secret-signing-key";
+    process.env.OPS_SESSION_SECRET = "fictional-super-secret-signing-key";
     const now = 1_700_000_000_000;
     const token = createSessionToken(now);
     expect(token).not.toBeNull();
@@ -52,7 +52,7 @@ describe("session token signing and verification", () => {
 
   it("rejects tampered tokens", () => {
     process.env.OPS_PASSWORD = "correct-horse-battery-staple";
-    process.env.OPS_SESSION_SECRET = "super-secret-signing-key";
+    process.env.OPS_SESSION_SECRET = "fictional-super-secret-signing-key";
     const now = 1_700_000_000_000;
     const token = createSessionToken(now)!;
     const [payload, sig] = token.split(".");
@@ -63,7 +63,7 @@ describe("session token signing and verification", () => {
 
   it("invalidates previous cookies when OPS_PASSWORD changes", () => {
     process.env.OPS_PASSWORD = "first-password-16chars";
-    process.env.OPS_SESSION_SECRET = "super-secret-signing-key";
+    process.env.OPS_SESSION_SECRET = "fictional-super-secret-signing-key";
     const now = 1_700_000_000_000;
     const token = createSessionToken(now)!;
     expect(verifySessionToken(token, now + 1000)).toBe(true);
@@ -126,10 +126,29 @@ describe("authenticateIngestToken", () => {
     expect(authenticateIngestToken("Bearer abc")).toBeNull();
 
     const macbookToken = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
-    process.env.OPS_INGEST_SHA256_MACBOOK = crypto.createHash("sha256").update(macbookToken, "utf8").digest("hex");
+    process.env.OPS_INGEST_SHA256_MACBOOK = crypto
+      .createHash("sha256")
+      .update(macbookToken, "utf8")
+      .digest("hex");
     expect(authenticateIngestToken(null)).toBeNull();
     expect(authenticateIngestToken("Basic abc")).toBeNull();
     expect(authenticateIngestToken("Bearer wrong")).toBeNull();
     expect(authenticateIngestToken(`Bearer ${macbookToken}`)).toBe("macbook");
   });
+});
+
+it("prunes expired failures when another address fails", () => {
+  for (let i = 0; i < 5; i++) recordLoginFailure("first", 1000);
+  expect(checkLoginRateLimit("first", 1001).allowed).toBe(false);
+  recordLoginFailure("second", 1000 + 15 * 60000);
+  expect(checkLoginRateLimit("first", 1001).allowed).toBe(true);
+});
+
+it("invalidates all cookies after signing key rotation", () => {
+  process.env.OPS_PASSWORD = "fictional-password";
+  process.env.OPS_SESSION_SECRET = "a".repeat(32);
+  const token = createSessionToken();
+  expect(verifySessionToken(token!)).toBe(true);
+  process.env.OPS_SESSION_SECRET = "b".repeat(32);
+  expect(verifySessionToken(token!)).toBe(false);
 });

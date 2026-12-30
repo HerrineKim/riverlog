@@ -79,3 +79,26 @@ it("sets private proxy headers", () => {
   expect(headers.get("cache-control")).toBe("private, no-store");
   expect(headers.get("x-robots-tag")).toBe("noindex, nofollow");
 });
+
+it("requires 32 secret characters", async () => {
+  vi.stubEnv("OPS_SESSION_SECRET", "🌊".repeat(31));
+  expect((await login(request())).status).toBe(503);
+});
+it("rejects oversized login streams without a length header", async () => {
+  expect((await login(request(undefined, "🌊".repeat(1024)))).status).toBe(413);
+});
+it("ignores local paths on Vercel and logs missing storage", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.stubEnv("VERCEL", "1");
+  vi.stubEnv("OPS_LOCAL_STORE_DIR", "fictional-unused");
+  const store = getOpsStore();
+  expect(log).toHaveBeenCalledWith("[ops-store] storage not configured");
+  expect(await store.readHost("macbook")).toMatchObject({ status: "error" });
+});
+it("logs the blob error class without trusting message text", async () => {
+  class StorageError extends Error {}
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  blob.get.mockRejectedValue(new StorageError("service not found"));
+  expect(await createVercelBlobOpsStore().readHost("macbook")).toMatchObject({ status: "error" });
+  expect(log).toHaveBeenCalledWith("[ops-store] read failed host=macbook error=StorageError");
+});

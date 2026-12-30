@@ -40,14 +40,12 @@ function logStoreError(op: "read" | "write", host: HostId, err: unknown): void {
     typeof code === "string" && code.length > 0
       ? code
       : err instanceof Error
-        ? err.name
+        ? err.constructor.name
         : "UnknownError";
   console.error(`[ops-store] ${op} failed host=${host} error=${errorKind}`);
 }
 
-export function createMemoryOpsStore(
-  initial?: Partial<Record<HostId, StoredSnapshot>>,
-): OpsStore {
+export function createMemoryOpsStore(initial?: Partial<Record<HostId, StoredSnapshot>>): OpsStore {
   const map = new Map<HostId, StoredSnapshot>();
   if (initial?.macbook) map.set("macbook", initial.macbook);
   if (initial?.["mac-mini"]) map.set("mac-mini", initial["mac-mini"]);
@@ -97,16 +95,13 @@ export function createVercelBlobOpsStore(): OpsStore {
       try {
         const { get } = await import("@vercel/blob");
         const res = await get(BLOB_PATHS[host], { access: "private", useCache: false });
-        if (!res || !res.stream) {
+        if (!res) {
           return { status: "missing" };
         }
+        if (!res.stream) throw new Error("Missing blob stream");
         const text = await new Response(res.stream).text();
         return decodeRecord(host, text);
       } catch (err) {
-        const msg = err instanceof Error ? err.message : "";
-        if (msg.includes("BlobNotFoundError") || msg.includes("not found")) {
-          return { status: "missing" };
-        }
         logStoreError("read", host, err);
         return { status: "error", message: "Failed to read Vercel Blob ops store" };
       }
@@ -141,11 +136,12 @@ export function createErrorOpsStore(message: string): OpsStore {
 
 export function getOpsStore(): OpsStore {
   const localDir = process.env.OPS_LOCAL_STORE_DIR;
-  if (localDir) {
+  if (localDir && !process.env.VERCEL) {
     return createFileOpsStore(localDir);
   }
   if (process.env.BLOB_READ_WRITE_TOKEN) {
     return createVercelBlobOpsStore();
   }
+  console.error("[ops-store] storage not configured");
   return createErrorOpsStore("Ops storage is not configured");
 }

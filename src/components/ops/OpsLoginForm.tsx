@@ -28,7 +28,7 @@ export function OpsLoginForm({ disabled = false }: { disabled?: boolean }) {
       if (res.status === 429) {
         setError("로그인 시도가 너무 많습니다. 잠시 후 다시 시도하세요.");
       } else if (res.status === 503) {
-        setError("서버 인증 설정이 비어 있어 로그인을 닫아 두었습니다.");
+        setError("서버의 인증 설정을 확인하세요.");
       } else if (res.status === 401) {
         setError("비밀번호가 맞지 않습니다.");
       } else {
@@ -50,8 +50,11 @@ export function OpsLoginForm({ disabled = false }: { disabled?: boolean }) {
         </p>
 
         {disabled ? (
-          <p role="alert" className="mt-4 rounded-lg border border-danger/40 bg-bg-sunken px-3 py-2.5 text-sm text-danger">
-            환경 변수 또는 비밀번호 길이 조건(16자 이상)이 맞지 않아 로그인을 닫아 두었습니다.
+          <p
+            role="alert"
+            className="mt-4 rounded-lg border border-danger/40 bg-bg-sunken px-3 py-2.5 text-sm text-danger"
+          >
+            로그인하려면 비밀번호는 16자 이상, 세션 서명 키는 32자 이상으로 설정해야 합니다.
           </p>
         ) : (
           <form onSubmit={handleSubmit} className="mt-5 space-y-4">

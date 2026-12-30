@@ -1,3 +1,5 @@
+import { readBodyWithLimit } from "@/lib/ops/body";
+import { isRecord } from "@/lib/guards";
 import { NextResponse } from "next/server";
 import {
   checkLoginRateLimit,
@@ -45,14 +47,26 @@ export async function POST(request: Request) {
     );
   }
 
+  const maxBytes = 4096;
+  if (Number(request.headers.get("content-length")) > maxBytes) {
+    return NextResponse.json({ error: "Payload too large" }, { status: 413, headers: OPS_HEADERS });
+  }
+  const input = await readBodyWithLimit(request, maxBytes);
+  if (!input.ok)
+    return NextResponse.json(
+      { error: input.error },
+      { status: input.status, headers: OPS_HEADERS },
+    );
   let password = "";
   const contentType = request.headers.get("content-type") ?? "";
   try {
     if (contentType.includes("application/json")) {
-      const body = (await request.json()) as { password?: unknown };
-      if (typeof body?.password === "string") password = body.password;
+      const body: unknown = JSON.parse(input.text);
+      if (isRecord(body) && typeof body.password === "string") password = body.password;
     } else {
-      const formData = await request.formData();
+      const formData = await new Response(input.text, {
+        headers: { "Content-Type": contentType },
+      }).formData();
       const raw = formData.get("password");
       if (typeof raw === "string") password = raw;
     }
@@ -63,7 +77,10 @@ export async function POST(request: Request) {
   if (!verifyOpsPassword(password)) {
     recordLoginFailure(clientIp);
     await sleep(450);
-    return NextResponse.json({ error: "Invalid credentials" }, { status: 401, headers: OPS_HEADERS });
+    return NextResponse.json(
+      { error: "Invalid credentials" },
+      { status: 401, headers: OPS_HEADERS },
+    );
   }
 
   clearLoginFailures(clientIp);

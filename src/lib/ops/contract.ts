@@ -77,8 +77,7 @@ const RESULTS = new Set<string>(["success", "failed", "running", "started", "ski
 const SYNC_RESULTS = new Set<string>(["success", "failed", "partial"]);
 const GROUP_IDS = new Set<string>(["rules", "guides", "skills", "bots", "plugins", "commands"]);
 
-const ISO_TZ_RE =
-  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
+const ISO_TZ_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
 
 function hasOnlyKeys(obj: Record<string, unknown>, allowed: readonly string[]): boolean {
   const allowedSet = new Set(allowed);
@@ -92,7 +91,15 @@ function hasOnlyKeys(obj: Record<string, unknown>, allowed: readonly string[]): 
 }
 
 export function isIsoWithTimezone(value: unknown): value is string {
-  return typeof value === "string" && value.length <= 64 && ISO_TZ_RE.test(value) && !Number.isNaN(Date.parse(value));
+  if (
+    typeof value !== "string" ||
+    value.length > 64 ||
+    !ISO_TZ_RE.test(value) ||
+    !Number.isFinite(Date.parse(value))
+  )
+    return false;
+  const date = value.slice(0, 10);
+  return new Date(date).toISOString().slice(0, 10) === date && value.slice(11, 13) !== "24";
 }
 
 function isBoundedString(value: unknown, maxLen: number): value is string {
@@ -151,15 +158,28 @@ function validateAutomation(raw: unknown): raw is Automation {
   if (typeof raw.kind !== "string" || !KINDS.has(raw.kind)) return false;
   if (typeof raw.enabled !== "boolean") return false;
   if (!isNullableBoundedString(raw.scheduleText, 80)) return false;
-  if (raw.everyMinutes !== null && (typeof raw.everyMinutes !== "number" || !Number.isFinite(raw.everyMinutes) || raw.everyMinutes <= 0)) {
+  if (
+    raw.everyMinutes !== null &&
+    (typeof raw.everyMinutes !== "number" ||
+      !Number.isFinite(raw.everyMinutes) ||
+      raw.everyMinutes <= 0)
+  ) {
     return false;
   }
   if (raw.nextRunAt !== null && !isIsoWithTimezone(raw.nextRunAt)) return false;
-  if (!Array.isArray(raw.upcoming) || raw.upcoming.length > 28 || !raw.upcoming.every(isIsoWithTimezone)) {
+  if (
+    !Array.isArray(raw.upcoming) ||
+    raw.upcoming.length > 28 ||
+    !raw.upcoming.every(isIsoWithTimezone)
+  ) {
     return false;
   }
   if (raw.lastRun !== null && !validateRun(raw.lastRun)) return false;
-  if (!Array.isArray(raw.recentRuns) || raw.recentRuns.length > 14 || !raw.recentRuns.every(validateRun)) {
+  if (
+    !Array.isArray(raw.recentRuns) ||
+    raw.recentRuns.length > 14 ||
+    !raw.recentRuns.every(validateRun)
+  ) {
     return false;
   }
   return true;
@@ -177,7 +197,11 @@ function validateSettingsGroup(raw: unknown): raw is SettingsGroup {
   if (!isRecord(raw)) return false;
   if (!hasOnlyKeys(raw, ["id", "items"])) return false;
   if (typeof raw.id !== "string" || !GROUP_IDS.has(raw.id)) return false;
-  if (!Array.isArray(raw.items) || raw.items.length > 400 || !raw.items.every(validateSettingsItem)) {
+  if (
+    !Array.isArray(raw.items) ||
+    raw.items.length > 400 ||
+    !raw.items.every(validateSettingsItem)
+  ) {
     return false;
   }
   return true;
@@ -206,10 +230,14 @@ function validateSettings(raw: unknown): raw is Settings {
   if (raw.lastSync !== null) {
     if (!isRecord(raw.lastSync) || !hasOnlyKeys(raw.lastSync, ["at", "result"])) return false;
     if (!isIsoWithTimezone(raw.lastSync.at)) return false;
-    if (typeof raw.lastSync.result !== "string" || !SYNC_RESULTS.has(raw.lastSync.result)) return false;
+    if (typeof raw.lastSync.result !== "string" || !SYNC_RESULTS.has(raw.lastSync.result))
+      return false;
   }
   if (raw.verify !== null) {
-    if (!isRecord(raw.verify) || !hasOnlyKeys(raw.verify, ["at", "ok", "attention", "failed", "unknown"])) {
+    if (
+      !isRecord(raw.verify) ||
+      !hasOnlyKeys(raw.verify, ["at", "ok", "attention", "failed", "unknown"])
+    ) {
       return false;
     }
     if (!isIsoWithTimezone(raw.verify.at)) return false;
@@ -229,27 +257,50 @@ function validateSettings(raw: unknown): raw is Settings {
   ) {
     return false;
   }
-  if (!Array.isArray(raw.groups) || raw.groups.length > 6 || !raw.groups.every(validateSettingsGroup)) {
+  if (
+    !Array.isArray(raw.groups) ||
+    raw.groups.length > 6 ||
+    !raw.groups.every(validateSettingsGroup)
+  ) {
     return false;
   }
   return true;
 }
 
-export function validateSnapshot(raw: unknown): { ok: true; data: Snapshot } | { ok: false; error: string } {
+export function validateSnapshot(
+  raw: unknown,
+): { ok: true; data: Snapshot } | { ok: false; error: string } {
   if (!isRecord(raw)) return { ok: false, error: "Invalid snapshot payload" };
-  if (!hasOnlyKeys(raw, ["schemaVersion", "host", "collectedAt", "sources", "automations", "settings"])) {
+  if (
+    !hasOnlyKeys(raw, [
+      "schemaVersion",
+      "host",
+      "collectedAt",
+      "sources",
+      "automations",
+      "settings",
+    ])
+  ) {
     return { ok: false, error: "Invalid snapshot fields" };
   }
   if (raw.schemaVersion !== 1) return { ok: false, error: "Unsupported schema version" };
-  if (typeof raw.host !== "string" || !HOSTS.has(raw.host)) return { ok: false, error: "Invalid host" };
+  if (typeof raw.host !== "string" || !HOSTS.has(raw.host))
+    return { ok: false, error: "Invalid host" };
   if (!isIsoWithTimezone(raw.collectedAt)) return { ok: false, error: "Invalid collectedAt" };
-  if (!Array.isArray(raw.sources) || raw.sources.length > 4 || !raw.sources.every(validateSource)) {
+  if (
+    !Array.isArray(raw.sources) ||
+    raw.sources.length === 0 ||
+    raw.sources.length > 4 ||
+    !raw.sources.every(validateSource) ||
+    new Set(raw.sources.map((s) => s.id)).size !== raw.sources.length
+  ) {
     return { ok: false, error: "Invalid sources" };
   }
   if (
     !Array.isArray(raw.automations) ||
     raw.automations.length > 300 ||
-    !raw.automations.every(validateAutomation)
+    !raw.automations.every(validateAutomation) ||
+    new Set(raw.automations.map((a) => a.id)).size !== raw.automations.length
   ) {
     return { ok: false, error: "Invalid automations" };
   }

@@ -23,7 +23,7 @@ const failureBuckets = new Map<string, FailureRecord>();
 function getAuthSecrets(): { password: string; secret: string } | null {
   const password = process.env.OPS_PASSWORD ?? "";
   const secret = process.env.OPS_SESSION_SECRET ?? "";
-  if (password.length < MIN_PASSWORD_LENGTH || secret.length === 0) {
+  if (password.length < MIN_PASSWORD_LENGTH || [...secret].length < 32) {
     return null;
   }
   return { password, secret };
@@ -165,6 +165,9 @@ export function checkLoginRateLimit(
 
 export function recordLoginFailure(key: string, nowMs = Date.now()): void {
   const rec = failureBuckets.get(key);
+  for (const [ip, entry] of failureBuckets) {
+    if (nowMs - entry.firstAt >= RATE_WINDOW_MS) failureBuckets.delete(ip);
+  }
   if (!rec || nowMs - rec.firstAt >= RATE_WINDOW_MS) {
     failureBuckets.set(key, { count: 1, firstAt: nowMs });
     return;
@@ -183,7 +186,9 @@ export function resetLoginRateLimitForTests(): void {
 function matchSha256Hex(tokenDigest: Buffer, expectedHex: string | undefined): boolean {
   if (!expectedHex || !/^[0-9a-f]{64}$/.test(expectedHex)) return false;
   const expectedBuf = Buffer.from(expectedHex, "hex");
-  return expectedBuf.length === tokenDigest.length && crypto.timingSafeEqual(tokenDigest, expectedBuf);
+  return (
+    expectedBuf.length === tokenDigest.length && crypto.timingSafeEqual(tokenDigest, expectedBuf)
+  );
 }
 
 export function authenticateIngestToken(authHeader: string | null): HostId | null {
