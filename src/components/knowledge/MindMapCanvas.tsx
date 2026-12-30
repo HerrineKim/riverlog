@@ -1,6 +1,7 @@
 "use client";
 
 import IntentLink from "@/components/IntentLink";
+import UrlStateSync from "@/components/UrlStateSync";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import useMediaQuery from "@/hooks/useMediaQuery";
 import useSearchOnEnter from "@/hooks/useSearchOnEnter";
@@ -231,7 +232,7 @@ export default function MindMapCanvas({
           <CategoryLegend
             categories={categories}
             dark={dark}
-            layout={low || compact || (selected && cardBesideLegend) ? (selected ? "line-beside-card" : "line") : "wrap"}
+            layout={low || !wide || (selected && cardBesideLegend) ? (selected ? "line-beside-card" : "line") : "wrap"}
             ref={legendRef}
             onPick={(id) => {
               const n = byId.get(id);
@@ -259,6 +260,7 @@ export default function MindMapCanvas({
       </div>
 
       {!selected && <MapHint theme={theme} brief={low} />}
+      <UrlStateSync />
     </div>
   );
 }

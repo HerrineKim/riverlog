@@ -1,6 +1,14 @@
 import { expect, test, type BrowserContext, type Locator, type Page } from "@playwright/test";
 
-const notes = ["kubernetes-request-path", "kubernetes-workloads", "kubernetes-security"];
+const pagerCases = [
+  { path: "/knowledge/dictionary/devops/kubernetes/kubernetes-request-path", cards: 2 },
+  { path: "/knowledge/dictionary/devops/kubernetes/kubernetes-workloads", cards: 2 },
+  { path: "/knowledge/dictionary/devops/kubernetes/kubernetes-security", cards: 2 },
+  { path: "/knowledge/dictionary/frontend/web/html-links-navigation", cards: 2 },
+  { path: "/knowledge/dictionary/backend/web-basics/api-security", cards: 2 },
+  { path: "/knowledge/dictionary/computer-science/programming-languages/python-internals", cards: 1 },
+  { path: "/knowledge/dictionary/devops/delivery/twelve-factor-app", cards: 1 },
+];
 const widths = [320, 390, 768, 1440];
 const blog = "/blog/2023nyeon-hoego";
 const mapUrl = "/knowledge?node=backend%2Fdatabases%2Fsql-basics";
@@ -69,28 +77,106 @@ async function visibleInCard(text: Locator) {
   });
 }
 
-for (const slug of [...notes, "blog"]) {
-  const path = slug === "blog" ? blog : `/knowledge/dictionary/devops/kubernetes/${slug}`;
+for (const entry of [...pagerCases, { path: blog, cards: 0 }]) {
+  const { path, cards: expectedCards } = entry;
   test(`${path} fits each viewport`, async ({ page }) => {
     const response = await page.goto(path);
     expect(response?.status(), `${path} response`).toBe(200);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    if (slug !== "blog") {
+    if (expectedCards > 0) {
       const links = page.getByRole("navigation", { name: "이전·다음 항목" }).getByRole("link");
-      await expect(links).toHaveCount(2);
-      const titles = await links.allTextContents();
-      expect(Math.max(...titles.map((title) => title.length)), `${path} needs a long pager title`).toBeGreaterThan(25);
+      await expect(links).toHaveCount(expectedCards);
     }
+    const cdp = expectedCards > 0 ? await page.context().newCDPSession(page) : null;
     await rendered(page);
+    let maxLines = 0;
     for (const width of widths) {
       await test.step(`${width}x900`, async () => {
         await resizeAndSettle(page, width, 900, ["main", "h1", "nav[aria-label='이전·다음 항목']"]);
+        if (expectedCards > 0) {
+          const cards = page.getByRole("navigation", { name: "이전·다음 항목" }).getByRole("link");
+          await expect(cards).toHaveCount(expectedCards);
+          const metrics = await cards.evaluateAll((elements) =>
+            elements.map((card) => {
+              const title = card.querySelector(":scope > span:last-child")!;
+              const style = getComputedStyle(title);
+              const lineHeight = parseFloat(style.lineHeight);
+              const walker = document.createTreeWalker(title, NodeFilter.SHOW_TEXT);
+              const nodes: { node: Text; start: number; end: number }[] = [];
+              let fullText = "";
+              for (let current = walker.nextNode() as Text | null; current; current = walker.nextNode() as Text | null) {
+                nodes.push({ node: current, start: fullText.length, end: fullText.length + current.data.length });
+                fullText += current.data;
+              }
+              const brokenWords: string[] = [];
+              for (const match of fullText.matchAll(/[A-Za-z0-9]+/g)) {
+                const start = match.index!;
+                const end = start + match[0].length;
+                const first = nodes.find((n) => start >= n.start && start < n.end)!;
+                const last = nodes.find((n) => end > n.start && end <= n.end)!;
+                const range = document.createRange();
+                range.setStart(first.node, start - first.start);
+                range.setEnd(last.node, end - last.start);
+                const rects = [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0);
+                const lineTops: number[] = [];
+                for (const rect of rects) {
+                  if (!lineTops.some((top) => Math.abs(top - rect.top) < 2)) lineTops.push(rect.top);
+                }
+                const wordWidth = rects.reduce((sum, rect) => sum + rect.width, 0);
+                if (lineTops.length > 1 && wordWidth <= title.clientWidth) {
+                  brokenWords.push(match[0]);
+                }
+              }
+              const titleText = title.textContent ?? "";
+              const dirText = card.querySelector(":scope > span:first-child")?.textContent?.replace(/[←→\s]/g, "") ?? "";
+              return {
+                cardHeight: card.getBoundingClientRect().height,
+                clipped: title.scrollWidth > title.clientWidth || title.scrollHeight > title.clientHeight,
+                leading: lineHeight / parseFloat(style.fontSize),
+                lines: Math.round(title.getBoundingClientRect().height / lineHeight),
+                brokenWords,
+                accessibleName: `${dirText} ${titleText}`,
+                noZeroWidth: !/[\u200B-\u200D\uFEFF]/.test(titleText),
+              };
+            }),
+          );
+          const { nodes } = await cdp!.send("Accessibility.getFullAXTree");
+          const byId = new Map(nodes.map((node) => [node.nodeId, node]));
+          const nav = nodes.find((node) => node.role?.value === "navigation" && node.name?.value === "이전·다음 항목");
+          const axNames: string[] = [];
+          const collectLinks = (id: string) => {
+            const node = byId.get(id);
+            if (!node) return;
+            if (node.role?.value === "link") {
+              axNames.push(node.name?.value ?? "");
+              return;
+            }
+            for (const childId of node.childIds ?? []) collectLinks(childId);
+          };
+          if (nav) collectLinks(nav.nodeId);
+          for (const [index, item] of metrics.entries()) {
+            maxLines = Math.max(maxLines, item.lines);
+            expect.soft(item.clipped, `${path} at ${width}px: full pager title`).toBe(false);
+            expect.soft(item.leading, `${path} at ${width}px: pager line height`).toBeGreaterThanOrEqual(1.4);
+            expect.soft(item.lines, `${path} at ${width}px: pager title lines`).toBeLessThanOrEqual(4);
+            expect.soft(item.brokenWords, `${path} at ${width}px: mid-word break`).toEqual([]);
+            expect.soft(item.noZeroWidth, `${path} at ${width}px: zero-width character in title`).toBe(true);
+            expect.soft(axNames[index], `${path} at ${width}px: pager accessible name`).toBe(item.accessibleName);
+          }
+          if (width >= 768 && metrics.length === 2) {
+            const [first, second] = metrics;
+            expect.soft(first?.cardHeight, `${path} at ${width}px: equal pager card height`).toBe(second?.cardHeight);
+          }
+        }
         const { scrollWidth, clientWidth } = await page.evaluate(() => ({
           scrollWidth: document.documentElement.scrollWidth,
           clientWidth: document.documentElement.clientWidth,
         }));
         expect.soft(scrollWidth, `${path} ${width}x900: document ${scrollWidth}px exceeds viewport ${clientWidth}px by ${scrollWidth - clientWidth}px`).toBeLessThanOrEqual(clientWidth);
       });
+    }
+    if (expectedCards > 0) {
+      expect(maxLines, `${path} needs at least one wrapped pager title`).toBeGreaterThanOrEqual(2);
     }
   });
 }
