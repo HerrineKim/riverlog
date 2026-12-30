@@ -8,7 +8,7 @@ import useSearchOnEnter from "@/hooks/useSearchOnEnter";
 import useStickyBarOffset from "@/hooks/useStickyBarOffset";
 import useUrlState from "@/hooks/useUrlState";
 import { formatDate } from "@/lib/format";
-import { type DateKey, type FlatNote, DICTIONARY_URL, withDetails, flattenNotes, groupByInitial, sortByDate } from "@/lib/knowledge-dictionary";
+import { type DateKey, type FlatNote, DICTIONARY_URL, countMatchingNotes, withDetails, flattenNotes, groupByInitial, sortByDate } from "@/lib/knowledge-dictionary";
 import { isRecord } from "@/lib/guards";
 import { makeMatcher } from "@/lib/search";
 import type { LiteNode } from "./types";
@@ -24,9 +24,17 @@ export default function DictionaryBrowser({ tree: outline }: { tree: LiteNode })
   // View, sort and search live in the URL, so "the index, filtered to #react" is a shareable link
   const { query, draft, inputProps, clear, focus } = useSearchOnEnter("q");
   const [modeParam, setMode] = useUrlState("view", "tree");
+  const [openParam, setOpenParam] = useUrlState("open", "");
   const [dateParam, setDateKey] = useUrlState("date", "created");
   const [order, setOrder] = useUrlState("order", "new");
   const mode = oneOf<Mode>(modeParam, ["tree", "index", "date"], "tree");
+  const openIds = useMemo(() => new Set(openParam.split(",").filter(Boolean)), [openParam]);
+  const toggleCategory = (id: string) => {
+    const next = new Set(openIds);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    setOpenParam([...next].join(","));
+  };
   const dateKey = oneOf<DateKey>(dateParam, ["created", "updated"], "created");
   const newestFirst = order !== "old";
   const barRef = useStickyBarOffset<HTMLDivElement>();
@@ -35,11 +43,13 @@ export default function DictionaryBrowser({ tree: outline }: { tree: LiteNode })
     focus();
   };
 
+  const isSearching = query.trim().length > 0;
+  const shouldLoadDetails = isSearching || draft.trim().length > 0 || mode !== "tree" || openIds.size > 0;
   const [details, setDetails] = useState(() => cachedDetails);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    if (details) return;
+    if (details || !shouldLoadDetails) return;
     const controller = new AbortController();
     async function load() {
       try {
@@ -56,7 +66,7 @@ export default function DictionaryBrowser({ tree: outline }: { tree: LiteNode })
     }
     void load();
     return () => controller.abort();
-  }, [details, attempt]);
+  }, [details, shouldLoadDetails, attempt]);
 
   const loaded = details !== null;
   const tree = useMemo(() => details ? withDetails(outline, details) : outline, [outline, details]);
@@ -78,7 +88,7 @@ export default function DictionaryBrowser({ tree: outline }: { tree: LiteNode })
   const index = useMemo(() => groupByInitial(matched), [matched]);
   const byDate = useMemo(() => sortByDate(matched, dateKey, newestFirst), [matched, dateKey, newestFirst]);
 
-  const resultCount = matches ? matches.size : all.length;
+  const resultCount = matched.length;
 
   return (
     <div>
@@ -131,7 +141,7 @@ export default function DictionaryBrowser({ tree: outline }: { tree: LiteNode })
             setAttempt((n) => n + 1);
           }}>요약과 태그 다시 불러오기</button>
         </p>
-      ) : !loaded && (
+      ) : shouldLoadDetails && !loaded && (
         <p role="status" className="mt-4 text-sm text-muted">노트 요약과 태그를 불러오는 중이에요.</p>
       )}
 
@@ -142,22 +152,53 @@ export default function DictionaryBrowser({ tree: outline }: { tree: LiteNode })
       )}
 
       {mode === "tree" ? (
-        <div className="below-sticky-bar mt-8 space-y-14">
-          {tree.children.filter(visible).map((cat) => (
-            <section key={cat.id} id={`cat-${cat.id}`}>
-              <header className="flex items-baseline gap-3 border-b border-line pb-3">
-                <span className="size-2.5 shrink-0 translate-y-[-2px] rounded-full" style={{ background: cat.color, boxShadow: `0 0 12px ${cat.color}` }} />
-                <h2 className="text-2xl font-bold text-fg-strong">
-                  <IntentLink href={cat.href} className="hover:text-accent pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
-                    {cat.name}
+        <div className="below-sticky-bar mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {tree.children.filter(visible).map((cat) => {
+            const isOpen = isSearching || openIds.has(cat.id);
+            const catCount = countMatchingNotes(cat, matches);
+            const panelId = `panel-${cat.id}`;
+            return (
+              <section key={cat.id} id={`cat-${cat.id}`} className={`rounded-2xl border border-line bg-bg-elev ${isOpen ? "sm:col-span-2" : ""}`}>
+                <div className="flex items-center justify-between gap-2 px-4 py-3 sm:px-5">
+                  <button
+                    type="button"
+                    data-category={cat.id}
+                    aria-expanded={isOpen}
+                    aria-controls={panelId}
+                    onClick={() => toggleCategory(cat.id)}
+                    className="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-left"
+                  >
+                    <span className="size-2.5 shrink-0 rounded-full" style={{ background: cat.color }} aria-hidden />
+                    <h2 className="truncate text-lg font-bold text-fg-strong sm:text-xl">{cat.name}</h2>
+                    <span data-category-count={cat.id} className="shrink-0 text-sm text-muted tabular-nums">
+                      {catCount}
+                    </span>
+                    <svg
+                      viewBox="0 0 16 16"
+                      className={`ml-auto size-4 shrink-0 text-muted transition-transform duration-150 motion-reduce:transition-none ${isOpen ? "rotate-180" : ""}`}
+                      fill="currentColor"
+                      aria-hidden
+                    >
+                      <path d="M3.5 6 8 10.5 12.5 6z" />
+                    </svg>
+                  </button>
+                  <IntentLink
+                    href={cat.href}
+                    aria-label={`${cat.name} 분야 페이지로 이동`}
+                    className="inline-flex min-h-11 shrink-0 items-center rounded-lg px-2.5 text-xs font-medium text-muted hover:text-accent"
+                  >
+                    분야 보기
                   </IntentLink>
-                </h2>
-                <span className="text-sm text-muted tabular-nums">{cat.docCount}</span>
-              </header>
-              {cat.excerpt && <p className="mt-3 text-sm text-muted">{cat.excerpt}</p>}
-              <Entries nodes={cat.children} visible={visible} level={0} />
-            </section>
-          ))}
+                </div>
+                {isOpen && (
+                  <div id={panelId} className="border-t border-line px-4 pt-4 pb-6 sm:px-5">
+                    {cat.excerpt && <p className="mb-4 text-sm text-muted">{cat.excerpt}</p>}
+                    <Entries nodes={cat.children} visible={visible} matches={matches} level={0} />
+                  </div>
+                )}
+              </section>
+            );
+          })}
         </div>
       ) : mode === "date" ? (
         <ol className="below-sticky-bar mt-8 divide-y divide-line/60">
@@ -225,11 +266,11 @@ function NoteTitle({ node, trail }: FlatNote) {
   );
 }
 
-function Entries({ nodes, visible, level }: { nodes: LiteNode[]; visible: (n: LiteNode) => boolean; level: number }) {
+function Entries({ nodes, visible, matches, level }: { nodes: LiteNode[]; visible: (n: LiteNode) => boolean; matches: Set<string> | null; level: number }) {
   const docs = nodes.filter((n) => n.children.length === 0 && visible(n));
   const groups = nodes.filter((n) => n.children.length > 0 && visible(n));
   return (
-    <div className={level === 0 ? "mt-5" : "mt-3"}>
+    <div className={level === 0 ? "mt-1" : "mt-3"}>
       {docs.length > 0 && (
         <dl className="grid gap-x-8 sm:grid-cols-2">
           {docs.map((d) => (
@@ -250,10 +291,10 @@ function Entries({ nodes, visible, level }: { nodes: LiteNode[]; visible: (n: Li
             <IntentLink href={g.href} className="hover:text-accent pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
               {g.name}
             </IntentLink>
-            <span className="text-xs font-normal text-muted tabular-nums">{g.docCount}</span>
+            <span className="text-xs font-normal text-muted tabular-nums">{countMatchingNotes(g, matches)}</span>
           </h3>
           {g.excerpt && <p className="mt-1 line-clamp-2 text-sm text-muted">{g.excerpt}</p>}
-          <Entries nodes={g.children} visible={visible} level={level + 1} />
+          <Entries nodes={g.children} visible={visible} matches={matches} level={level + 1} />
         </div>
       ))}
     </div>
