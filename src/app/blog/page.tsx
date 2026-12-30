@@ -1,47 +1,28 @@
 import type { Metadata } from "next";
-import IntentLink from "@/components/IntentLink";
+import BlogList from "@/components/blog/BlogList";
 import SiteFooter from "@/components/SiteFooter";
-import { getAllPosts } from "@/lib/blog";
-import { formatDate } from "@/lib/format";
+import { collectBlogTags, getAllPosts } from "@/lib/blog";
 import { pageMeta } from "@/lib/seo";
 
 export const metadata: Metadata = pageMeta({ title: "Blog", description: "River가 개발하며 겪고 배운 것을 적은 글", path: "/blog" });
 
 export default function BlogIndex() {
-  const posts = getAllPosts();
+  const allPosts = getAllPosts();
+  const posts = allPosts.map(({ slug, title, date, description, tags }) => ({
+    slug,
+    title,
+    date,
+    description,
+    tags,
+  }));
+  const tags = collectBlogTags(posts);
+
   return (
     <>
       <main className="mx-auto w-full max-w-3xl px-4 py-14 sm:px-6 sm:py-20">
-        <h1 className="font-display text-5xl text-fg-strong sm:text-6xl">글</h1>
+        <h1 className="text-4xl font-bold tracking-tight text-fg-strong sm:text-5xl">글</h1>
         <p className="mt-4 text-muted">생각과 회고, 만들면서 배운 것들.</p>
-
-        <ul className="mt-12 divide-y divide-line border-y border-line">
-          {posts.map((p) => (
-            <li key={p.slug}>
-              <IntentLink href={`/blog/${p.slug}`} className="group block py-7">
-                <div className="flex items-center gap-3 text-xs text-muted">
-                  <time dateTime={p.date}>{formatDate(p.date)}</time>
-                  <span aria-hidden>·</span>
-                  <span>{p.readingMinutes}분 읽기</span>
-                </div>
-                <h2 className="mt-2 text-xl font-semibold text-fg-strong transition group-hover:text-accent">
-                  {p.title}
-                </h2>
-                <p className="mt-2 line-clamp-2 text-muted">{p.description}</p>
-                {p.tags.length > 0 && (
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    {p.tags.map((t) => (
-                      <span key={t} className="rounded-full border border-line px-2.5 py-0.5 text-xs text-muted">
-                        #{t}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </IntentLink>
-            </li>
-          ))}
-          {posts.length === 0 && <li className="py-10 text-muted">아직 글이 없어요.</li>}
-        </ul>
+        <BlogList posts={posts} tags={tags} />
       </main>
       <SiteFooter />
     </>

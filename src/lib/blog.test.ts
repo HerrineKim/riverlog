@@ -11,7 +11,7 @@ vi.mock("./vault", async (importOriginal) => ({
   cachedRead: <T>(read: () => T) => read,
 }));
 
-const { getAllPosts } = await import("./blog");
+const { getAllPosts, groupPostsByYear, collectBlogTags, adjacentPosts } = await import("./blog");
 
 const post = (file: string, data: Record<string, unknown> = {}, content = "본문") => ({
   file,
@@ -94,5 +94,55 @@ describe("getAllPosts", () => {
     const tags = Object.fromEntries(getAllPosts().map((p) => [p.slug, p.tags]));
 
     expect(tags).toEqual({ a: ["react", "css"], b: [] });
+  });
+});
+
+describe("groupPostsByYear", () => {
+  it("shouldGroupNewestFirstPostsByYearWithUndatedLast", () => {
+    const posts = [
+      { slug: "p1", date: "2026-03-01" },
+      { slug: "p2", date: "2026-01-15" },
+      { slug: "p3", date: "2024-11-20" },
+      { slug: "p4", date: "" },
+    ];
+
+    expect(groupPostsByYear(posts)).toEqual([
+      { year: "2026", posts: [posts[0], posts[1]] },
+      { year: "2024", posts: [posts[2]] },
+      { year: "기타", posts: [posts[3]] },
+    ]);
+  });
+});
+
+describe("collectBlogTags", () => {
+  it("shouldCountAndSortTagsByFrequencyThenKoreanOrder", () => {
+    const posts = [
+      { tags: ["회고", "SSAFY"] },
+      { tags: ["회고", "커리어"] },
+      { tags: ["SSAFY", "가나다"] },
+    ];
+
+    expect(collectBlogTags(posts)).toEqual([
+      { tag: "회고", count: 2 },
+      { tag: "SSAFY", count: 2 },
+      { tag: "가나다", count: 1 },
+      { tag: "커리어", count: 1 },
+    ]);
+  });
+});
+
+describe("adjacentPosts", () => {
+  it("shouldReturnOlderAsPrevAndNewerAsNextFromNewestFirstList", () => {
+    state.entries = [
+      post("oldest.md", { date: "2024-01-01" }),
+      post("middle.md", { date: "2025-01-01" }),
+      post("newest.md", { date: "2026-01-01" }),
+    ];
+
+    const all = getAllPosts();
+    expect(adjacentPosts(all, "newest")).toEqual({ prev: all[1], next: undefined });
+    expect(adjacentPosts(all, "middle")).toEqual({ prev: all[2], next: all[0] });
+    expect(adjacentPosts(all, "oldest")).toEqual({ prev: undefined, next: all[1] });
+    expect(adjacentPosts(all, "missing")).toEqual({ prev: undefined, next: undefined });
   });
 });
