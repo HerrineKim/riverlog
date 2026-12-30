@@ -36,7 +36,7 @@ export default function TagExplorer({ groups, panels }: { groups: Groups; panels
   useLayoutEffect(() => {
     const button = selectedRef.current;
     const preview = panelRef.current;
-    if (!narrow || !button || !preview) return;
+    if (!narrow || q || !button || !preview) return;
     if (selected !== panel?.tag) {
       preview.hidePopover();
       return;
@@ -48,7 +48,7 @@ export default function TagExplorer({ groups, panels }: { groups: Groups; panels
     openerRef.current = button;
     button.scrollIntoView({ block: "center", behavior: "instant" });
     openPreview(button, preview, closeRef.current);
-  }, [narrow, panel, selected]);
+  }, [narrow, panel, selected, q]);
 
   const pick = (tag: string, button: HTMLButtonElement) => {
     setSelected(tag);

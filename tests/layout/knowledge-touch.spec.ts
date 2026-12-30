@@ -212,3 +212,14 @@ for (const width of [320, 390]) {
     await expect(preview.getByRole("heading", { name: "#react" })).toBeVisible();
   });
 }
+
+test("clearing a tag search restores the preview named in the URL", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/knowledge/tags?tag=react&q=react");
+  const search = page.getByRole("searchbox");
+  await expect(search).toHaveValue("react");
+  await expect(page.getByRole("group", { name: "미리 볼 태그 고르기" })).toHaveCount(0);
+  await search.clear();
+  await expect(page).toHaveURL(/\?tag=react$/);
+  await expect(page.getByRole("complementary", { name: "#react", exact: true })).toBeInViewport();
+});
