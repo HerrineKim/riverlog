@@ -232,7 +232,7 @@ export default function MindMapCanvas({
           <CategoryLegend
             categories={categories}
             dark={dark}
-            layout={low || compact || (selected && cardBesideLegend) ? (selected ? "line-beside-card" : "line") : "wrap"}
+            layout={low || !wide || (selected && cardBesideLegend) ? (selected ? "line-beside-card" : "line") : "wrap"}
             ref={legendRef}
             onPick={(id) => {
               const n = byId.get(id);

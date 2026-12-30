@@ -99,7 +99,7 @@ export default function KnowledgeOverviewPage() {
               <h2 id="recent-h" className="text-sm font-semibold text-muted">
                 최근 정리한 노트
               </h2>
-              <IntentLink href={`${DICTIONARY}?view=date`} className="py-2.5 text-sm text-accent hover:underline">
+              <IntentLink href={`${DICTIONARY}?view=date`} className="py-2.5 pointer-coarse:min-h-11 text-sm text-accent hover:underline">
                 최근 노트 전체 보기
               </IntentLink>
             </div>
@@ -151,7 +151,7 @@ export default function KnowledgeOverviewPage() {
                 <li key={t.tag}>
                   <IntentLink
                     href={tagHref(t.tag)}
-                    className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line bg-bg-elev px-3.5 text-sm text-fg transition hover:border-accent hover:text-accent"
+                    className="inline-flex min-h-10 pointer-coarse:min-h-11 items-center gap-1.5 rounded-full border border-line bg-bg-elev px-3.5 text-sm text-fg transition hover:border-accent hover:text-accent"
                   >
                     #{t.tag}
                     <span className="text-xs text-muted tabular-nums">{t.notes.length}</span>

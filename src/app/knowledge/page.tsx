@@ -27,7 +27,7 @@ export default function KnowledgeMapPage() {
     <main className="flex min-h-[calc(100dvh-3.5rem)] flex-col sm:h-[calc(100dvh-3.5rem)] sm:has-[[aria-label='선택한_노드']]:min-h-[20.5rem] sm:pointer-coarse:min-h-[13.375rem]">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line/70 px-4 py-3 sm:px-6">
         <div className="flex items-baseline gap-3">
-          <h1 className="font-display text-3xl text-fg-strong">지식 창고</h1>
+          <h1 className="text-3xl font-bold tracking-tight text-fg-strong">지식 창고</h1>
           <p className="text-sm text-muted">
             {stats.categories}개 분야 · {stats.notes}개 노트
           </p>
