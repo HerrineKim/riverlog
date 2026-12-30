@@ -69,7 +69,7 @@ export function MobileToc({ items, className = "" }: { items: TocItem[]; classNa
       onToggle={(e) => setOpen(e.currentTarget.open)}
       className={`group rounded-xl border border-line bg-bg-elev text-sm ${className}`}
     >
-      <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 font-medium text-fg [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 py-3 font-medium text-fg [&::-webkit-details-marker]:hidden">
         목차
         <span className="ml-auto text-xs font-normal text-muted">{items.length}개 항목</span>
         <svg viewBox="0 0 16 16" className="size-3 text-muted transition group-open:rotate-180" fill="currentColor" aria-hidden>
@@ -83,39 +83,39 @@ export function MobileToc({ items, className = "" }: { items: TocItem[]; classNa
   );
 }
 
-/**
- * Below the wide layout, a button pinned to the bottom opens a sheet with the TOC and whatever the page passes
- * (the note's connections). A native modal dialog gives Escape, focus return and an inert page for free.
- */
-export function NoteSheet({ items, children, label }: { items: TocItem[]; children?: ReactNode; label: string }) {
+export function NoteSheet({ items, children }: { items: TocItem[]; children?: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const [connections, setConnections] = useState(false);
   const active = useActiveHeading(items);
-  const hasToc = items.length >= 2;
-  if (!hasToc && !children) return null;
   const close = () => ref.current?.close();
+  function open(showConnections: boolean) {
+    setConnections(showConnections);
+    ref.current?.showModal();
+  }
+
   return (
-    <div className="xl:hidden">
-      {/* Room under the last row of the page so the pinned button never covers it */}
-      <div aria-hidden className="h-20" />
-      <button
-        type="button"
-        aria-haspopup="dialog"
-        onClick={() => ref.current?.showModal()}
-        className="fixed bottom-5 left-1/2 z-30 inline-flex min-h-12 -translate-x-1/2 items-center gap-2 rounded-full border border-line bg-bg-elev px-5 text-sm font-semibold text-fg-strong shadow-lg shadow-black/20 transition hover:border-accent"
-      >
-        {label}
-      </button>
+    <div className="sticky top-[calc(3.5rem+1px)] z-30 -mt-8 mb-6 flex [&>button+button]:border-l [&>button+button]:border-line border-b border-line bg-bg text-sm xl:hidden">
+      {items.length >= 2 && (
+        <button type="button" aria-haspopup="dialog" className="min-h-11 flex-1 font-semibold hover:text-accent" onClick={() => open(false)}>
+          목차
+        </button>
+      )}
+      {children && (
+        <button type="button" aria-haspopup="dialog" className="min-h-11 flex-1 font-semibold hover:text-accent" onClick={() => open(true)}>
+          연결된 노트
+        </button>
+      )}
       <dialog
         ref={ref}
         aria-labelledby="note-sheet-title"
         onClick={(e) => e.target === e.currentTarget && close()}
         className="fixed inset-x-0 top-auto bottom-0 m-0 max-h-[80dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-2xl border border-line bg-bg-elev p-0 text-fg backdrop:bg-black/50"
       >
-        <div className="px-5 pt-3 pb-8">
+        <div className="px-5 pt-3 pb-[max(2rem,env(safe-area-inset-bottom))]">
           <span aria-hidden className="mx-auto block h-1 w-10 rounded-full bg-line" />
           <div className="mt-2 flex items-center justify-between">
             <h2 id="note-sheet-title" className="text-base font-bold text-fg-strong">
-              이 노트
+              {connections ? "연결된 노트" : "목차"}
             </h2>
             <button type="button" onClick={close} className="-mr-2 flex size-11 items-center justify-center rounded-full text-muted hover:text-fg-strong">
               <span className="sr-only">닫기</span>
@@ -124,15 +124,14 @@ export function NoteSheet({ items, children, label }: { items: TocItem[]; childr
               </svg>
             </button>
           </div>
-          {hasToc && (
+          {connections ? (
+            <div className="mt-3" onClick={(e) => e.target instanceof Element && e.target.closest("a") && close()}>
+              {children}
+            </div>
+          ) : (
             <nav aria-label="목차" className="mt-3 text-sm">
               <TocList items={items} active={active} onNavigate={close} />
             </nav>
-          )}
-          {children && (
-            <div className={hasToc ? "mt-6 border-t border-line pt-5" : "mt-3"} onClick={(e) => (e.target as HTMLElement).closest("a") && close()}>
-              {children}
-            </div>
           )}
         </div>
       </dialog>
