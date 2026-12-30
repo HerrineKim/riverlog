@@ -28,7 +28,11 @@ export default function DictionaryBrowser({ tree: outline }: { tree: LiteNode })
   const [dateParam, setDateKey] = useUrlState("date", "created");
   const [order, setOrder] = useUrlState("order", "new");
   const mode = oneOf<Mode>(modeParam, ["tree", "index", "date"], "tree");
-  const openIds = useMemo(() => new Set(openParam.split(",").filter(Boolean)), [openParam]);
+  const categoryIds = useMemo(() => new Set(outline.children.map((c) => c.id)), [outline]);
+  const openIds = useMemo(
+    () => new Set(openParam.split(",").filter((id) => categoryIds.has(id))),
+    [openParam, categoryIds],
+  );
   const toggleCategory = (id: string) => {
     const next = new Set(openIds);
     if (next.has(id)) next.delete(id);
@@ -43,7 +47,8 @@ export default function DictionaryBrowser({ tree: outline }: { tree: LiteNode })
     focus();
   };
 
-  const isSearching = query.trim().length > 0;
+  const activeMatcher = useMemo(() => makeMatcher(query), [query]);
+  const isSearching = activeMatcher !== null;
   const shouldLoadDetails = isSearching || draft.trim().length > 0 || mode !== "tree" || openIds.size > 0;
   const [details, setDetails] = useState(() => cachedDetails);
   const [failed, setFailed] = useState(false);
@@ -59,6 +64,7 @@ export default function DictionaryBrowser({ tree: outline }: { tree: LiteNode })
         if (controller.signal.aborted) return;
         if (!isRecord(data)) throw new Error("Invalid dictionary");
         if (process.env.NODE_ENV !== "development") cachedDetails = data;
+        setFailed(false);
         setDetails(data);
       } catch {
         if (!controller.signal.aborted) setFailed(true);
@@ -72,14 +78,14 @@ export default function DictionaryBrowser({ tree: outline }: { tree: LiteNode })
   const tree = useMemo(() => details ? withDetails(outline, details) : outline, [outline, details]);
   const all = useMemo(() => flattenNotes(tree), [tree]);
   const matches = useMemo(() => {
-    const match = makeMatcher(query);
-    if (!match || !loaded) return null;
+    if (!activeMatcher || !loaded) return null;
     return new Set(
       all
-        .filter(({ node, trail }) => match([node.name, node.excerpt ?? "", trail.join(" ")].join(" "), node.tags ?? []))
+        .filter(({ node, trail }) => activeMatcher([node.name, node.excerpt ?? "", trail.join(" ")].join(" "), node.tags ?? []))
         .map((f) => f.node.id),
     );
-  }, [all, query, loaded]);
+  }, [all, activeMatcher, loaded]);
+  const searchReady = matches !== null;
 
   const visible = (n: LiteNode): boolean =>
     !matches || matches.has(n.id) || n.children.some(visible);
@@ -127,61 +133,73 @@ export default function DictionaryBrowser({ tree: outline }: { tree: LiteNode })
           </>
         )}
         <span className="text-xs text-muted tabular-nums" aria-live="polite">
-          {query && !loaded ? (failed ? "검색할 수 없음" : "검색 대기 중") : `${resultCount}개 항목`}
+          {isSearching && !loaded ? (failed ? "검색할 수 없음" : "검색 대기 중") : `${resultCount}개 항목`}
           {draft.trim() && draft.trim() !== query && <span className="ml-1.5 text-accent">· Enter로 검색</span>}
         </span>
       </div>
 
       {failed ? (
         <p role="alert" className="mt-4 text-sm">
-          노트 요약과 태그를 불러오지 못해 전체 목록을 보여 드려요.{" "}
+          노트 요약과 태그를 불러오지 못했어요.{" "}
           <button type="button" className="text-accent underline" onClick={() => {
             focus();
             setFailed(false);
             setAttempt((n) => n + 1);
-          }}>요약과 태그 다시 불러오기</button>
+          }}>다시 불러오기</button>
         </p>
       ) : shouldLoadDetails && !loaded && (
         <p role="status" className="mt-4 text-sm text-muted">노트 요약과 태그를 불러오는 중이에요.</p>
       )}
 
-      {resultCount === 0 && (
-        <NoResults className="py-16" searched={!!query} onClear={clearSearch}>
-          “{query}”에 해당하는 노트가 없어요.
+      {searchReady && resultCount === 0 && (
+        <NoResults className="py-16" searched={isSearching} onClear={clearSearch}>
+          “{query.trim()}”에 해당하는 노트가 없어요.
         </NoResults>
       )}
 
       {mode === "tree" ? (
-        <div className="below-sticky-bar mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="below-sticky-bar mt-8 divide-y divide-line/60 border-y border-line/60">
           {tree.children.filter(visible).map((cat) => {
-            const isOpen = isSearching || openIds.has(cat.id);
+            const isOpen = searchReady || openIds.has(cat.id);
             const catCount = countMatchingNotes(cat, matches);
             const panelId = `panel-${cat.id}`;
             return (
-              <section key={cat.id} id={`cat-${cat.id}`} className={`rounded-2xl border border-line bg-bg-elev ${isOpen ? "sm:col-span-2" : ""}`}>
-                <div className="flex items-center justify-between gap-2 px-4 py-3 sm:px-5">
-                  <button
-                    type="button"
-                    data-category={cat.id}
-                    aria-expanded={isOpen}
-                    aria-controls={panelId}
-                    onClick={() => toggleCategory(cat.id)}
-                    className="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-left"
-                  >
-                    <span className="size-2.5 shrink-0 rounded-full" style={{ background: cat.color }} aria-hidden />
-                    <h2 className="truncate text-lg font-bold text-fg-strong sm:text-xl">{cat.name}</h2>
-                    <span data-category-count={cat.id} className="shrink-0 text-sm text-muted tabular-nums">
-                      {catCount}
-                    </span>
-                    <svg
-                      viewBox="0 0 16 16"
-                      className={`ml-auto size-4 shrink-0 text-muted transition-transform duration-150 motion-reduce:transition-none ${isOpen ? "rotate-180" : ""}`}
-                      fill="currentColor"
-                      aria-hidden
-                    >
-                      <path d="M3.5 6 8 10.5 12.5 6z" />
-                    </svg>
-                  </button>
+              <section key={cat.id} id={`cat-${cat.id}`}>
+                <div className="flex items-center justify-between gap-2 py-1.5">
+                  <h2 className="min-w-0 flex-1 text-lg font-bold text-fg-strong sm:text-xl">
+                    {searchReady ? (
+                      <span className="flex min-h-11 items-center gap-3">
+                        <span className="size-2.5 shrink-0 rounded-full" style={{ background: cat.color }} aria-hidden />
+                        <span>{cat.name}</span>
+                        <span data-category-count={cat.id} className="shrink-0 text-sm font-normal text-muted tabular-nums">
+                          {catCount}
+                        </span>
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        data-category={cat.id}
+                        aria-expanded={isOpen}
+                        aria-controls={isOpen ? panelId : undefined}
+                        onClick={() => toggleCategory(cat.id)}
+                        className="flex min-h-11 w-full items-center gap-3 text-left"
+                      >
+                        <span className="size-2.5 shrink-0 rounded-full" style={{ background: cat.color }} aria-hidden />
+                        <span>{cat.name}</span>
+                        <span data-category-count={cat.id} className="shrink-0 text-sm font-normal text-muted tabular-nums">
+                          {catCount}
+                        </span>
+                        <svg
+                          viewBox="0 0 16 16"
+                          className={`ml-auto size-4 shrink-0 text-muted transition-transform duration-150 motion-reduce:transition-none ${isOpen ? "rotate-180" : ""}`}
+                          fill="currentColor"
+                          aria-hidden
+                        >
+                          <path d="M3.5 6 8 10.5 12.5 6z" />
+                        </svg>
+                      </button>
+                    )}
+                  </h2>
                   <IntentLink
                     href={cat.href}
                     aria-label={`${cat.name} 분야 페이지로 이동`}
@@ -191,7 +209,7 @@ export default function DictionaryBrowser({ tree: outline }: { tree: LiteNode })
                   </IntentLink>
                 </div>
                 {isOpen && (
-                  <div id={panelId} className="border-t border-line px-4 pt-4 pb-6 sm:px-5">
+                  <div id={panelId} className="pt-2 pb-6 sm:pl-5">
                     {cat.excerpt && <p className="mb-4 text-sm text-muted">{cat.excerpt}</p>}
                     <Entries nodes={cat.children} visible={visible} matches={matches} level={0} />
                   </div>
