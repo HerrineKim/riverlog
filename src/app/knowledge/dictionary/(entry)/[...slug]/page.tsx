@@ -5,7 +5,7 @@ import Comments from "@/components/Comments";
 import JsonLd from "@/components/JsonLd";
 import { PathTrail } from "@/components/PathNav";
 import Prose from "@/components/Prose";
-import Toc, { MobileToc, NoteSheet } from "@/components/Toc";
+import Toc, { NoteSheet } from "@/components/Toc";
 import NoteConnections from "@/components/knowledge/NoteConnections";
 import ReadingPath from "@/components/knowledge/ReadingPath";
 import { formatDate } from "@/lib/format";
@@ -58,13 +58,19 @@ export default async function KnowledgeEntry({ params }: PageProps<"/knowledge/d
   const conn = doc ? noteConnections(node.id, getNoteRefs()) : { linked: [], tagged: [] };
   const hasConn = conn.linked.length + conn.tagged.length > 0;
   const readingPath = node.depth === 1 && doc?.readingOrder ? resolveReadingOrder(doc.readingOrder, node.children) : [];
-  const sheetLabel = [toc.length >= 2 && "목차", hasConn && "연결된 노트"].filter(Boolean).join(" · ");
+  const hasSheet = toc.length >= 2 || hasConn;
 
   // The sidebar comes from (entry)/layout.tsx; this page fills the note and TOC columns
   return (
     <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_13rem]">
       <main className="min-w-0">
-          {doc && <JsonLd data={articleLd(noteSeo(node))} />}
+        {doc && <JsonLd data={articleLd(noteSeo(node))} />}
+        {hasSheet && (
+          <NoteSheet items={toc}>
+            {hasConn ? <NoteConnections {...conn} compact /> : null}
+          </NoteSheet>
+        )}
+        <div className={hasSheet ? "max-xl:below-sticky-bar [--sticky-bar:calc(2.75rem+1px)]" : undefined}>
           <PathTrail
             steps={[
               { href: KNOWLEDGE_BASE, label: "사전" },
@@ -77,7 +83,7 @@ export default async function KnowledgeEntry({ params }: PageProps<"/knowledge/d
               <span className="size-2 shrink-0 rounded-full" style={{ background: color, boxShadow: `0 0 10px ${color}` }} />
               {trail[0]?.name}
             </div>
-            <h1 className="mt-3 text-3xl leading-tight font-bold text-balance text-fg-strong sm:text-4xl">
+            <h1 className="mt-3 text-4xl leading-tight font-bold tracking-tight text-balance text-fg-strong sm:text-5xl">
               {doc?.title ?? node.name}
             </h1>
             {doc && (
@@ -107,10 +113,9 @@ export default async function KnowledgeEntry({ params }: PageProps<"/knowledge/d
 
           {doc && (
             <article className="mt-8">
-              <MobileToc items={toc} className="mb-8 xl:hidden" />
               {lead && (
                 <details className="group mb-8 rounded-xl border border-line bg-bg-elev text-sm">
-                  <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 font-medium text-fg [&::-webkit-details-marker]:hidden">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 py-3 font-medium text-fg [&::-webkit-details-marker]:hidden">
                     출처와 참고
                     <svg viewBox="0 0 16 16" className="ml-auto size-3 text-muted transition group-open:rotate-180" fill="currentColor" aria-hidden>
                       <path d="M3.5 6 8 10.5 12.5 6z" />
@@ -141,7 +146,7 @@ export default async function KnowledgeEntry({ params }: PageProps<"/knowledge/d
               )}
               {doc.sources.length > 0 && (
                 <details className="group mt-14 rounded-xl border border-line bg-bg-elev text-sm text-muted">
-                  <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 font-medium text-fg [&::-webkit-details-marker]:hidden">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 py-3 font-medium text-fg [&::-webkit-details-marker]:hidden">
                     원본 기록
                     <span className="text-xs font-normal text-muted">{doc.sources.length}</span>
                     <svg viewBox="0 0 16 16" className="ml-auto size-3 text-muted transition group-open:rotate-180" fill="currentColor" aria-hidden>
@@ -173,12 +178,7 @@ export default async function KnowledgeEntry({ params }: PageProps<"/knowledge/d
               {next && <Pager node={next} dir="next" />}
             </nav>
           )}
-
-          {sheetLabel && (
-            <NoteSheet items={toc} label={sheetLabel}>
-              {hasConn ? <NoteConnections {...conn} compact /> : null}
-            </NoteSheet>
-          )}
+        </div>
       </main>
       <div className="hidden xl:block">
         <div className="sticky top-20 max-h-[calc(100dvh-6rem)] overflow-y-auto pb-8 [scrollbar-width:thin] [scrollbar-gutter:stable]">

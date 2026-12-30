@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import MetricValue from "@/components/portfolio/MetricValue";
 import IntentLink from "@/components/IntentLink";
 import { notFound } from "next/navigation";
 import { BackNav } from "@/components/PathNav";
@@ -43,7 +44,7 @@ export default async function WorkPage({ params }: PageProps<"/portfolio/[slug]"
             <BackNav href={`/portfolio#${work.slug}`} label="포트폴리오로 돌아가기" />
             <div className="mt-10 grid gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1fr)_17rem]">
               <div>
-                <h1 className="text-5xl font-bold tracking-tight text-fg-strong sm:text-7xl">{work.company}</h1>
+                <h1 className="text-4xl font-bold tracking-tight text-fg-strong sm:text-5xl">{work.company}</h1>
                 <p className="mt-4 text-lg text-accent">{work.role}</p>
                 <p className="mt-8 max-w-2xl text-xl leading-relaxed text-fg">{work.summary}</p>
               </div>
@@ -76,9 +77,11 @@ export default async function WorkPage({ params }: PageProps<"/portfolio/[slug]"
             {work.highlights.length > 0 && (
               <dl className="mt-14 grid grid-cols-2 gap-x-8 gap-y-8 border-t border-line pt-10 sm:grid-cols-4">
                 {work.highlights.map((h) => (
-                  <div key={h.label} className="flex flex-col-reverse">
+                  <div key={h.label} className="flex flex-col-reverse justify-end">
                     <dt className="mt-2 text-sm leading-snug text-muted">{h.label}</dt>
-                    <dd className="font-display text-4xl leading-none text-accent tabular-nums sm:text-5xl">{h.value}</dd>
+                    <dd className="font-display text-4xl leading-none text-accent tabular-nums sm:text-5xl">
+                      <MetricValue value={h.value} />
+                    </dd>
                   </div>
                 ))}
               </dl>
