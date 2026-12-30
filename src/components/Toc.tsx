@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import type { TocItem } from "@/lib/markdown";
 
 /** Id of the last heading scrolled past the top of the viewport. */
-function useActiveHeading(items: TocItem[]) {
+function useActiveHeading(items: TocItem[], bar?: RefObject<HTMLDivElement | null>) {
   const [active, setActive] = useState<string>();
   useEffect(() => {
     const headings = items.map((t) => document.getElementById(t.id)).filter((el): el is HTMLElement => !!el);
@@ -13,7 +13,8 @@ function useActiveHeading(items: TocItem[]) {
     const update = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        const passed = headings.filter((h) => h.getBoundingClientRect().top < 120);
+        const threshold = 120 + (bar?.current?.offsetHeight ?? 0);
+        const passed = headings.filter((h) => h.getBoundingClientRect().top < threshold);
         setActive(passed.at(-1)?.id);
       });
     };
@@ -23,7 +24,7 @@ function useActiveHeading(items: TocItem[]) {
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", update);
     };
-  }, [items]);
+  }, [items, bar]);
   return active;
 }
 
@@ -86,7 +87,8 @@ export function MobileToc({ items, className = "" }: { items: TocItem[]; classNa
 export function NoteSheet({ items, children }: { items: TocItem[]; children?: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [connections, setConnections] = useState(false);
-  const active = useActiveHeading(items);
+  const bar = useRef<HTMLDivElement>(null);
+  const active = useActiveHeading(items, bar);
   const close = () => ref.current?.close();
   function open(showConnections: boolean) {
     setConnections(showConnections);
@@ -94,7 +96,7 @@ export function NoteSheet({ items, children }: { items: TocItem[]; children?: Re
   }
 
   return (
-    <div className="sticky top-[calc(3.5rem+1px)] z-30 -mt-8 mb-6 flex [&>button+button]:border-l [&>button+button]:border-line border-b border-line bg-bg text-sm xl:hidden">
+    <div ref={bar} className="sticky [@media(scripting:none)]:hidden top-[calc(3.5rem+1px)] z-30 -mt-8 mb-6 flex [&>button+button]:border-l [&>button+button]:border-line border-b border-line bg-bg text-sm xl:hidden">
       {items.length >= 2 && (
         <button type="button" aria-haspopup="dialog" className="min-h-11 flex-1 font-semibold hover:text-accent" onClick={() => open(false)}>
           목차

@@ -70,7 +70,7 @@ export default async function KnowledgeEntry({ params }: PageProps<"/knowledge/d
             {hasConn ? <NoteConnections {...conn} compact /> : null}
           </NoteSheet>
         )}
-        <div className={hasSheet ? "max-xl:below-sticky-bar [--sticky-bar:2.75rem]" : undefined}>
+        <div className={hasSheet ? "max-xl:below-sticky-bar [--sticky-bar:calc(2.75rem+1px)]" : undefined}>
           <PathTrail
             steps={[
               { href: KNOWLEDGE_BASE, label: "사전" },

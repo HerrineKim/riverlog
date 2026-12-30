@@ -44,7 +44,7 @@ UI 작업 전에 읽는 방향 문서. 다이얼과 결정은 소유자(River)�
 - 본문: Pretendard Variable. 한글 본문 가독성이 목적이고, 동적 서브셋이라 페이지에 나온 글자만 받는다.
 - 한글이 들어간 페이지 제목(`h1`)은 Pretendard로 쓰고 `text-4xl sm:text-5xl font-bold tracking-tight`를 적용한다. 한 화면에 지도를 담는 지식 지도(`/knowledge`)는 `text-3xl font-bold tracking-tight`를 쓴다.
 - Instrument Serif(`font-display`)는 로고 `riverlog`, 라틴 문자로만 쓴 제목, 포트폴리오 숫자에 쓴다.
-- 포트폴리오 숫자는 목록에서 `text-3xl sm:text-4xl`, 상세에서 `text-4xl sm:text-5xl`로 쓴다. 숫자 뒤 한글 단위는 Pretendard `text-[0.55em] font-medium`으로 숫자와 기준선을 맞춘다.
+- 포트폴리오 숫자는 목록에서 `text-3xl sm:text-4xl`, 상세에서 `text-4xl sm:text-5xl`로 쓴다. 숫자와 함께 쓰는 한글은 앞뒤 모두 Pretendard `text-[0.55em] font-medium`으로 숫자와 기준선을 맞춘다. 숫자가 없는 값은 원래 크기를 유지한다.
 - 코드: JetBrains Mono, 코드 블록에만.
 - 소제목은 대문자나 넓은 자간 없이 `text-sm font-semibold text-muted`로 쓴다.
 - 입력칸(검색창, 폼)의 글자가 `text-sm`이면 `pointer-coarse:text-base`를 함께 붙여 터치 기기에서 16px로 키운다. iOS Safari는 16px보다 작은 입력칸에 포커스가 가면 화면을 확대한다.
