@@ -141,9 +141,9 @@ X가 천천히 출발할 때 Y는 빠르게 솟아, 합친 궤적이 호를 그�
 
 | 규칙 | 이유와 방법 |
 | --- | --- |
-| `transform`과 `opacity`만 움직인다 | 레이아웃·페인트를 건너뛰고 합성만 다시 한다. 크기는 `scale`, 이동은 `translate`로 |
+| `transform`과 `opacity`만 움직인다 | 별도 레이어에서 합성만으로 처리할 수 있다. 개발자 도구로 레이아웃·페인트가 생기는지 확인한다. 크기는 `scale`, 이동은 `translate`로 |
 | 숨길 때 `display: none`을 바로 쓰지 않는다 | 과거에는 `opacity: 0` + `pointer-events: none`으로 숨겼다. 지금은 `transition-behavior: allow-discrete`와 `@starting-style`로 `display` 전환에도 애니메이션을 건다. 숨긴 영역은 `inert`로 포커스·클릭을 막는다 |
-| 스크롤 이벤트에 직접 묶지 않는다 | 매 스크롤마다 JS가 돌며 끊긴다. 스크롤 기반 애니메이션(`animation-timeline: view()`)이나 IntersectionObserver를 쓴다([[intersection-observer\|Intersection Observer와 관찰자 API]]) |
+| 스크롤 이벤트에 직접 묶지 않는다 | 매 스크롤마다 JS가 돌며 끊긴다. 스크롤 진행도에 맞춰 움직일 때는 스크롤 기반 애니메이션(`animation-timeline: view()`)을, 화면 진입·이탈을 감지할 때는 IntersectionObserver를 쓴다([[intersection-observer\|Intersection Observer와 관찰자 API]]) |
 | 큰 네트워크 요청과 겹치지 않게 | 이미지 수십 장이 로드되는 순간 애니메이션이 버벅인다. 미리 받거나 애니메이션 뒤로 미룬다 |
 | 모바일·저사양 기기에서 자주 시험 | 화면 밀도, 창 크기, 하드웨어가 성능을 크게 바꾼다 |
 | 화면을 녹화해 다시 본다 | 느린 재생으로 3인칭 시점에서 어색한 프레임을 찾는다 |
