@@ -165,7 +165,7 @@ function isUserMentioned(mentions, user) {
   return mentioned
 }
 
-// After: 조회가 잦다면 Set으로 O(1)
+// After: 조회가 잦다면 Set을 쓴다. 평균 조회 시간은 선형 미만이다
 const mentionedUsers = new Set(mentions.map((m) => m.user))
 const isUserMentioned = (user) => mentionedUsers.has(user)
 ```

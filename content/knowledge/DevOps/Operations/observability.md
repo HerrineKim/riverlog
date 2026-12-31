@@ -64,7 +64,7 @@ flowchart LR
 ```mermaid
 flowchart LR
   prom["Prometheus"] -->|"scrape"| app["앱 /metrics"]
-  prom -->|"규칙 평가"| am["Alertmanager"]
+  prom -->|"규칙을 평가해 발생한 알림을 전달"| am["Alertmanager"]
   am --> notify["메일·SMS·Slack"]
   prom -->|"query"| graf["Grafana 대시보드"]
 ```
@@ -76,7 +76,7 @@ flowchart LR
 | 지표 | 왜 보나 | 얻는 법 |
 | --- | --- | --- |
 | 이벤트 루프 지연·사용률 | 단일 스레드라 동기 작업 하나가 모든 요청을 늦춘다 | `perf_hooks.monitorEventLoopDelay()`, `performance.eventLoopUtilization()` |
-| 힙 사용량과 GC 시간 | 메모리 누수는 힙이 계단식으로 계속 늘고 GC 시간도 함께 늘다가 한도에 닿아 프로세스가 죽는 모양으로 나타난다 | `process.memoryUsage()`, 힙 스냅숏 두 개(`v8.writeHeapSnapshot()`)를 Chrome DevTools 비교 모드로 열어 늘어난 객체를 찾는다 |
+| 힙 사용량과 GC 시간 | 메모리 누수는 힙이 계단식으로 계속 늘고 GC 시간도 함께 늘다가 한도에 닿아 프로세스가 죽는 모양으로 나타난다 | 힙 사용량은 `process.memoryUsage()`로, GC 시간은 `perf_hooks`의 `PerformanceObserver`로 수집한 `gc` 항목의 `duration`으로 확인한다. 힙 스냅숏 두 개(`v8.writeHeapSnapshot()`)를 Chrome DevTools 비교 모드로 열어 늘어난 객체를 찾는다 |
 | CPU 프로파일 | 느려진 원인 함수 찾기 | `node --cpu-prof`, APM의 연속 프로파일링 |
 | 의존성 취약점 | npm 패키지가 공격 경로가 된다 | `npm audit`, Dependabot([[devsecops\|DevSecOps]]) |
 

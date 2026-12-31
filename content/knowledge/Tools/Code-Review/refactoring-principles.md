@@ -64,7 +64,7 @@ sources: ["https://riverkim.kr/240", "https://riverkim.kr/274", "https://hellowo
 5. 백업 파일을 빼고 커밋
 ```
 
-이력을 덮는 일괄 포맷 커밋을 꼭 해야 한다면 그 커밋을 `.git-blame-ignore-revs`에 등록해 `git blame`에서 건너뛰게 한다.
+이력을 덮는 일괄 포맷 커밋을 꼭 해야 한다면 그 커밋을 `.git-blame-ignore-revs`에 등록해 `git blame`에서 건너뛰게 한다. Git 2.98.0부터는 저장소 루트의 이 파일을 자동으로 읽는다. 이전 버전에서는 `git config blame.ignoreRevsFile .git-blame-ignore-revs`로 파일을 지정한다.
 
 ## 정리
 

@@ -19,7 +19,7 @@ Android 앱은 시스템이 띄우고 거두는 구성 요소로 이뤄지고, �
 
 ## 앱 구성 요소와 인텐트
 
-Android 앱은 시스템이 직접 띄우고 거둘 수 있는 **네 가지 구성 요소**로 이뤄진다. 모두 `AndroidManifest.xml`에 선언한다(앱 이름·버전·권한도 여기에 둔다).
+Android 앱은 시스템이 직접 띄우고 거둘 수 있는 **네 가지 구성 요소**로 이뤄진다. Activity·Service·ContentProvider는 `AndroidManifest.xml`에 선언한다(앱 이름·버전·권한도 여기에 둔다). BroadcastReceiver는 매니페스트에 선언하거나 코드에서 동적으로 등록한다.
 
 | 구성 요소 | 역할 | 예 |
 | --- | --- | --- |
@@ -82,7 +82,7 @@ UI는 **메인(UI) 스레드 하나**에서만 그리고 고친다. 메인 스�
 
 - **LiveData의 장점은 단순함**이다. 생명주기를 알아서 처리해 메모리 누수와 죽은 화면 갱신을 막고, 러닝 커브가 낮다. 대신 변환 연산이 빈약하고, 도메인·데이터 계층에서 쓰기에는 Android 의존성이 생긴다.
 - **스트림 처리**(네트워크 호출을 이어 붙이기, 디바운스, 여러 소스 합치기)는 Flow나 RxJava의 연산자로 쓴다. 데이터 계층은 `Flow`, UI 계층에 노출하는 상태는 `StateFlow`(또는 LiveData)로 나누는 것이 일반적인 구성이다.
-- **현재 값만 기억하는 홀더**(LiveData, StateFlow)는 채팅 메시지나 일회성 이벤트처럼 **모든 값이 빠짐없이 전달되어야 하는** 흐름에 맞지 않는다. 빠르게 연달아 바뀌면 중간 값이 합쳐진다. 이런 흐름은 `SharedFlow`나 `Channel`로 다루거나, 목록 자체를 상태로 둔다.
+- **현재 값만 기억하는 홀더**(LiveData, StateFlow)는 채팅 메시지나 일회성 이벤트처럼 **모든 값이 빠짐없이 전달되어야 하는** 흐름에 맞지 않는다. StateFlow를 수집하는 쪽이 느리면 중간 값을 건너뛴다. LiveData는 메인 스레드가 반영하기 전에 `postValue`를 여러 번 호출하면 마지막 값만 전달한다. 이런 흐름은 `SharedFlow`나 `Channel`로 다루거나, 목록 자체를 상태로 둔다.
 
 ```kotlin
 class ChatViewModel(repo: ChatRepository) : ViewModel() {
@@ -105,7 +105,7 @@ val state by viewModel.uiState.collectAsStateWithLifecycle()
 | --- | --- | --- |
 | 호출 스레드 | **메인 스레드에서만** (아니면 예외) | 아무 스레드 |
 | 반영 시점 | 즉시. 바로 다음 줄의 `getValue()`가 새 값이다 | 메인 스레드에 작업을 예약해 나중에 반영 |
-| 연속 호출 | 매번 관찰자에게 전달 | 반영 전에 여러 번 부르면 **마지막 값만** 전달된다 |
+| 연속 호출 | 매번 활성 관찰자에게 전달 | 반영 전에 여러 번 부르면 **마지막 값만** 전달된다 |
 
 `postValue` 직후 `getValue()`를 읽으면 아직 옛 값일 수 있다. 백그라운드에서 계산한 결과를 넘길 때만 `postValue`를 쓰고, 코루틴이라면 `withContext(Dispatchers.Main)`에서 `setValue`하거나 StateFlow의 `value`(스레드 안전)를 쓰는 편이 예측 가능하다.
 

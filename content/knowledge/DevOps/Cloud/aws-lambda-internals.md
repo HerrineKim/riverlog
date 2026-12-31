@@ -46,7 +46,7 @@ flowchart TB
 ```mermaid
 flowchart TB
   caller["호출자"] --> fe["Frontend"]
-  fe --> q["요청 인증 후 내부 큐(SQS)에 이벤트를 넣고 바로 접수 응답"]
+  fe --> q["요청 인증 후 Lambda 내부 큐에 이벤트를 넣고 바로 접수 응답"]
   q --> p["폴러(poller)들이 큐에서 꺼내"]
   p --> s["동기 호출 경로로 실행"]
   s -->|"실패하면"| rt["재시도"]
