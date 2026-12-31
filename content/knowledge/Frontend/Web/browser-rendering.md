@@ -5,10 +5,10 @@ summary: "브라우저의 구성 요소와, HTML을 DOM으로·CSS를 CSSOM으�
 tags: ["frontend", "browser", "dom", "rendering", "performance"]
 source: mixed
 date: "2026-10-21"
-sources: ["https://web.dev/articles/critical-rendering-path", "https://web.dev/articles/howbrowserswork", "https://developer.mozilla.org/ko/docs/Web/Performance/How_browsers_work", "https://webactually.com/2020/06/22/%EC%84%9C%EB%B2%84%EC%97%90%EC%84%9C-%ED%81%B4%EB%9D%BC%EC%9D%B4%EC%96%B8%ED%8A%B8%EB%A1%9C/", "https://d2.naver.com/helloworld/59361", "https://wormwlrm.github.io/2021/03/27/How-browsers-work.html", "https://web.dev/learn/performance/understanding-the-critical-path", "https://bytebytego.com/guides/how-does-the-browser-render-a-web-page", "https://dbaron.org/talks/2012-03-11-sxsw/master.xhtml", "https://web.dev/articles/rendering-performance", "https://www.phpied.com/css-and-the-critical-path/", "https://developer.chrome.com/blog/css-containment", "https://developer.mozilla.org/en-US/docs/Web/CSS/contain", "https://developer.chrome.com/docs/lighthouse/performance/critical-request-chains", "https://github.com/junh0328/prepare_frontend_interview"]
+sources: ["https://web.dev/articles/critical-rendering-path", "https://web.dev/articles/howbrowserswork", "https://developer.mozilla.org/ko/docs/Web/Performance/How_browsers_work", "https://webactually.com/2020/06/22/%EC%84%9C%EB%B2%84%EC%97%90%EC%84%9C-%ED%81%B4%EB%9D%BC%EC%9D%B4%EC%96%B8%ED%8A%B8%EB%A1%9C/", "https://d2.naver.com/helloworld/59361", "https://wormwlrm.github.io/2021/03/27/How-browsers-work.html", "https://web.dev/learn/performance/understanding-the-critical-path", "https://bytebytego.com/guides/how-does-the-browser-render-a-web-page", "https://dbaron.org/talks/2012-03-11-sxsw/master.xhtml", "https://web.dev/articles/rendering-performance", "https://www.phpied.com/css-and-the-critical-path/", "https://developer.chrome.com/blog/css-containment", "https://developer.mozilla.org/en-US/docs/Web/CSS/contain", "https://developer.chrome.com/docs/lighthouse/performance/critical-request-chains", "https://github.com/junh0328/prepare_frontend_interview", "https://web.dev/articles/stick-to-compositor-only-properties-and-manage-layer-count", "https://web.dev/articles/animations-overview"]
 ---
 
-> 브라우저 구조·파서·레이아웃 최적화 부분은 Tali Garsiel의 「[브라우저는 어떻게 동작하는가?](https://d2.naver.com/helloworld/59361)」(NAVER D2 번역, 2012.05)와 재그지그의 「[프론트엔드 개발자라면 알고 있어야 할 브라우저의 동작 과정](https://wormwlrm.github.io/2021/03/27/How-browsers-work.html)」(2021.03)을 바탕으로 재구성한 노트다. 첫 렌더링이 기다리는 자원은 web.dev의 「[Learn Performance](https://web.dev/learn/performance)」 강좌 중 「Understanding the critical path」 모듈로 보강했다. 전체 흐름 요약은 ByteByteGo의 System Design 101 가이드 「[How Browsers Render Web Pages](https://bytebytego.com/guides/how-does-the-browser-render-a-web-page)」도 참고했다. 속성별로 다시 도는 단계는 David Baron의 발표 「[Fast CSS: How Browsers Lay Out Web Pages](https://dbaron.org/talks/2012-03-11-sxsw/master.xhtml)」와 web.dev의 「[Rendering performance](https://web.dev/articles/rendering-performance)」, CSS가 곧 중요 경로라는 관점은 「[CSS and the critical path](https://www.phpied.com/css-and-the-critical-path/)」, containment는 「[CSS containment in Chrome 52](https://developer.chrome.com/blog/css-containment)」와 MDN으로 보강했다. junh0328의 「[prepare_frontend_interview](https://github.com/junh0328/prepare_frontend_interview)」 면접 핸드북에서 리플로우와 리페인트의 구분을 보강했다.
+> 브라우저 구조·파서·레이아웃 최적화 부분은 Tali Garsiel의 「[브라우저는 어떻게 동작하는가?](https://d2.naver.com/helloworld/59361)」(NAVER D2 번역, 2012.05)와 재그지그의 「[프론트엔드 개발자라면 알고 있어야 할 브라우저의 동작 과정](https://wormwlrm.github.io/2021/03/27/How-browsers-work.html)」(2021.03)을 바탕으로 재구성한 노트다. 첫 렌더링이 기다리는 자원은 web.dev의 「[Learn Performance](https://web.dev/learn/performance)」 강좌 중 「Understanding the critical path」 모듈로 보강했다. 전체 흐름 요약은 ByteByteGo의 System Design 101 가이드 「[How Browsers Render Web Pages](https://bytebytego.com/guides/how-does-the-browser-render-a-web-page)」도 참고했다. 속성별로 다시 도는 단계는 David Baron의 발표 「[Fast CSS: How Browsers Lay Out Web Pages](https://dbaron.org/talks/2012-03-11-sxsw/master.xhtml)」와 web.dev의 「[Rendering performance](https://web.dev/articles/rendering-performance)」, CSS가 곧 중요 경로라는 관점은 「[CSS and the critical path](https://www.phpied.com/css-and-the-critical-path/)」, containment는 「[CSS containment in Chrome 52](https://developer.chrome.com/blog/css-containment)」와 MDN으로 보강했다. junh0328의 「[prepare_frontend_interview](https://github.com/junh0328/prepare_frontend_interview)」 면접 핸드북에서 리플로우와 리페인트의 구분을 보강했다. `transform`·`opacity`의 합성 조건은 web.dev의 「[Stick to compositor-only properties and manage layer count](https://web.dev/articles/stick-to-compositor-only-properties-and-manage-layer-count)」와 「[Animations overview](https://web.dev/articles/animations-overview)」로 확인했다.
 
 ## 한눈에 보기
 
@@ -202,7 +202,7 @@ flowchart LR
 
 ## 6. 합성
 
-브라우저는 페이지를 여러 **레이어**로 나눠 그린 뒤, 컴포지터 스레드(대개 GPU)에서 순서대로 겹쳐 최종 화면을 만든다. `transform`·`opacity`만 바꾸는 애니메이션은 레이아웃과 페인팅을 건너뛰고 합성만 다시 하므로 메인 스레드가 바빠도 부드럽다. `will-change: transform`으로 레이어 분리를 미리 알릴 수 있지만, 레이어마다 메모리를 쓰므로 필요한 요소에만 쓴다. 컴포지터 스레드가 타일·래스터를 다루는 방식과 레이어 승격의 비용은 [[browser-architecture|브라우저 아키텍처]]에 있다.
+브라우저는 페이지를 여러 **레이어**로 나눠 그린 뒤, 컴포지터 스레드(대개 GPU)에서 순서대로 겹쳐 최종 화면을 만든다. 요소가 별도 컴포지터 레이어에 있으면 `transform`·`opacity`만 바꾸는 애니메이션은 레이아웃과 페인팅을 건너뛰고 합성만으로 처리할 수 있다. 그중 컴포지터 스레드가 처리하는 애니메이션은 메인 스레드가 바빠도 끊기지 않는다. CSS 애니메이션과 Web Animations가 보통 여기에 든다. `requestAnimationFrame`으로 매 프레임 값을 바꾸는 애니메이션은 메인 스레드에서 JavaScript를 실행해야 하므로 이 이점이 없다. `will-change: transform`으로 레이어 분리를 미리 알릴 수 있지만, 레이어마다 메모리를 쓰므로 필요한 요소에만 쓴다. 컴포지터 스레드가 타일·래스터를 다루는 방식과 레이어 승격의 비용은 [[browser-architecture|브라우저 아키텍처]]에 있다.
 
 ## 변경이 다시 도는 단계
 
@@ -216,14 +216,14 @@ flowchart LR
 | DOM 노드 추가·삭제 | 그 노드 주변의 레이아웃과 페인팅 |
 | `html`의 글꼴 크기, 뷰포트 크기 | 캐시를 버리고 트리 전체를 레이아웃·페인팅 |
 | `display`, `position`, `float`·`transform`을 `none`과 다른 값 사이로 바꿈 | 렌더 트리(박스) 재구성부터 전부 |
-| `transform`·`opacity` | 합성만 |
+| 별도 컴포지터 레이어에 있는 요소에서 `transform`을 `none`이 아닌 값끼리 바꾸거나 `opacity`를 바꿈 | 합성만으로 처리할 수 있다 |
 
 화면은 디스플레이 주사율에 맞춰 갱신된다. 60Hz면 프레임당 약 16.7ms 안에 JS, 스타일, 레이아웃, 페인트를 모두 끝내야 끊김이 없다. 시각적 변경은 `requestAnimationFrame` 안에서 하면 다음 프레임 직전에 모아 처리된다. React·Vue의 **가상 DOM**은 변경을 메모리에서 먼저 비교해 바뀐 부분만 한 번에 DOM에 적용한다. DOM 변경을 직접 모아 실행하는 일을 자동화한 것이다. Svelte·Solid는 컴파일러와 시그널로 바뀐 노드만 직접 갱신한다.
 
 ## 정리
 
 - 브라우저는 UI·브라우저 엔진·렌더링 엔진·네트워킹·JS 엔진·UI 백엔드·저장소로 나뉜다. 렌더링과 JS는 같은 메인 스레드를 쓴다.
-- HTML → DOM, CSS → CSSOM, 둘을 합쳐 렌더 트리 → 레이아웃 → 페인팅 → 합성. 위치·크기가 바뀌면 레이아웃부터, 색만 바뀌면 페인팅부터, `transform`·`opacity`만 바뀌면 합성만 다시 한다.
+- HTML → DOM, CSS → CSSOM, 둘을 합쳐 렌더 트리 → 레이아웃 → 페인팅 → 합성. 위치·크기가 바뀌면 레이아웃부터, 색만 바뀌면 페인팅부터, 별도 컴포지터 레이어에 있는 요소의 `transform`·`opacity`만 바뀌면 합성만으로 처리할 수 있다.
 - HTML 파서는 오류를 표준대로 고치며 점진적으로 파싱한다. CSS는 끝까지 받아야 해서 렌더링을 막고, 속성 없는 `<script>`는 파싱을 막는다.
 - 브라우저는 더티 비트로 레이아웃을 모아 처리한다. **레이아웃 값 읽기와 스타일 쓰기를 섞지 않는 것**이 이 최적화를 살리는 방법이다.
 
