@@ -5,10 +5,10 @@ summary: "상태 변화를 부드럽게 잇는 transition과, 여러 단계를 �
 tags: ["css", "frontend", "animation", "performance"]
 source: other
 date: "2026-10-21"
-sources: ["https://nanati.me/css-animation-library/", "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_animations/Using_CSS_animations", "https://web.dev/learn/css/transitions", "https://web.dev/learn/css/animations", "https://developer.mozilla.org/en-US/docs/Web/CSS/will-change", "https://dev.opera.com/articles/css-will-change-property/"]
+sources: ["https://nanati.me/css-animation-library/", "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_animations/Using_CSS_animations", "https://web.dev/learn/css/transitions", "https://web.dev/learn/css/animations", "https://developer.mozilla.org/en-US/docs/Web/CSS/will-change", "https://dev.opera.com/articles/css-will-change-property/", "https://web.dev/articles/stick-to-compositor-only-properties-and-manage-layer-count"]
 ---
 
-> nanati의 「[CSS Animation을 간단하게 만들어주는 라이브러리 모음](https://nanati.me/css-animation-library/)」(2021.09)의 라이브러리 목록에 CSS 애니메이션 기본 개념을 더해 재구성한 노트다. 라이브러리 링크는 2026년 10월에 다시 확인했다. transition·animation 속성의 세부 동작은 web.dev 「[Learn CSS](https://web.dev/learn/css)」 강좌의 Transitions·Animations 모듈로 보강했다. `will-change` 쓰는 법은 MDN과 「[Everything You Need to Know About the CSS will-change Property](https://dev.opera.com/articles/css-will-change-property/)」로 보강했다.
+> nanati의 「[CSS Animation을 간단하게 만들어주는 라이브러리 모음](https://nanati.me/css-animation-library/)」(2021.09)의 라이브러리 목록에 CSS 애니메이션 기본 개념을 더해 재구성한 노트다. 라이브러리 링크는 2026년 10월에 다시 확인했다. transition·animation 속성의 세부 동작은 web.dev 「[Learn CSS](https://web.dev/learn/css)」 강좌의 Transitions·Animations 모듈로 보강했다. `will-change` 쓰는 법은 MDN과 「[Everything You Need to Know About the CSS will-change Property](https://dev.opera.com/articles/css-will-change-property/)」로 보강했다. `transform`·`opacity`의 합성 조건은 web.dev의 「[Stick to compositor-only properties and manage layer count](https://web.dev/articles/stick-to-compositor-only-properties-and-manage-layer-count)」로 확인했다.
 
 ## 두 가지 방법
 
@@ -96,7 +96,7 @@ sources: ["https://nanati.me/css-animation-library/", "https://developer.mozilla
 
 ## 부드럽게 만드는 원칙
 
-- **`transform`과 `opacity`만 움직인다.** 합성만 다시 돌기 때문이다([[browser-rendering#변경이 다시 도는 단계|변경이 다시 도는 단계]]). `width`·`top`·`margin`은 매 프레임 레이아웃을 다시 한다. 함수는 [[transform|transform: 이동·회전·확대·기울이기]]에 있다.
+- **`transform`과 `opacity`만 움직인다.** 요소가 별도 컴포지터 레이어에 있으면 합성만 다시 돌기 때문이다([[browser-rendering#변경이 다시 도는 단계|변경이 다시 도는 단계]]). `width`·`top`·`margin`은 매 프레임 레이아웃을 다시 한다. 함수는 [[transform|transform: 이동·회전·확대·기울이기]]에 있다.
 - `will-change`는 곧 움직일 요소에만 잠깐 쓴다. 아래 「will-change 쓰는 법」을 따른다.
 - 짧게 쓴다. UI 피드백은 100~300ms 안팎이면 충분하다.
 - **움직임 줄이기 설정을 존중한다.** 전정 장애가 있는 사용자는 큰 움직임에 어지러움을 느낀다.
