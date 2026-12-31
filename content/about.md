@@ -9,25 +9,25 @@ role: "Staff Engineer · Taply"
 
 ## 일해 온 곳
 
-- **Taply** · Staff Engineer · 2026.09 ~ 현재
+- <span>**Taply** · Staff Engineer</span> <span class="career-period">2026.09 ~ 현재</span>
 
-- **남광토건** AX팀 · 풀스택 개발 · 2026.02 ~ 2026.09
+- <span>**남광토건** AX팀 · 풀스택 개발</span> <span class="career-period">2026.02 ~ 2026.09</span>
 
   엑셀과 종이로 돌던 건설사 업무를 사내 시스템으로 옮겼습니다. 콘크리트 품질, 경력 산정, 기술인력 배치, 회의록, 경비, 출결 시스템을 만들어 포털 하나와 공통 조직 데이터 위에 올렸어요.
 
-- **Earnest** Growth 팀 · Software Engineer · 2025.01 ~ 2026.02
+- <span>**Earnest** Growth 팀 · Software Engineer</span> <span class="career-period">2025.01 ~ 2026.02</span>
 
   미국 학자금 재융자 회사에서 회사 웹사이트를 WordPress에서 Next.js와 Storyblok으로 옮기고, SEO와 온보딩 퍼널 실험을 맡았습니다.
 
-- **Going Merry** · Web Application Engineer · 2023.06 ~ 2024.12
+- <span>**Going Merry** · Web Application Engineer</span> <span class="career-period">2023.06 ~ 2024.12</span>
 
   미국 장학금 검색·지원 플랫폼에서 학생, 학부모, 카운슬러, 장학금 제공자가 쓰는 화면을 만들었습니다. Earnest와 Going Merry 모두 한국에서 원격으로 미국 팀과 일했어요.
 
-- **키트웍스** · 웹/앱 프론트엔드 · 2022.12 ~ 2023.05
+- <span>**키트웍스** · 웹/앱 프론트엔드</span> <span class="career-period">2022.12 ~ 2023.05</span>
 
   첫 회사입니다. 여러 고객사의 서비스를 만드는 개발사에서 서울대 행복연구센터, 현대자동차 캐스퍼, 스터디모아의 웹·앱·서버를 맡았습니다.
 
-- **SSAFY 7기** · 2022.01 ~ 2022.12
+- <span>**SSAFY 7기**</span> <span class="career-period">2022.01 ~ 2022.12</span>
 
   팀 프로젝트 네 번에서 모두 프론트엔드를 맡았고, 그중 두 번은 팀장이었습니다.
 

@@ -138,3 +138,36 @@ test("home has no horizontal overflow across responsive widths and keeps 44px to
     await context.close();
   }
 });
+
+for (const width of [320, 390, 640, 1440]) {
+  test(`career periods align without wrapping at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    await page.evaluate(() => document.fonts.ready);
+
+    const periods = await page.locator("main section:first-of-type .prose > ul:first-of-type > li > p:first-child").evaluateAll((rows) =>
+      rows.map((row) => {
+        const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) {
+          const node = walker.currentNode;
+          const match = node.textContent?.match(/\d{4}\.\d{2} ~ (현재|\d{4}\.\d{2})/);
+          if (match?.index === undefined) continue;
+          const range = document.createRange();
+          range.setStart(node, match.index);
+          range.setEnd(node, match.index + match[0].length);
+          const { x, top } = range.getBoundingClientRect();
+          return { x, lines: range.getClientRects().length, below: top >= row.querySelector("strong")!.getBoundingClientRect().bottom };
+        }
+        throw new Error(`Missing career period in ${row.textContent}`);
+      }),
+    );
+
+    expect(periods).toHaveLength(6);
+    expect(new Set(periods.map(({ x }) => x)).size).toBe(1);
+    for (const period of periods) {
+      expect(period.lines).toBe(1);
+      expect(period.below).toBe(width < 640);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}
