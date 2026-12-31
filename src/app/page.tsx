@@ -38,11 +38,19 @@ const CAREER_TIMELINE_DOT =
 const CAREER_TIMELINE_TEXT =
   "[&>ul:first-of-type>li>p:first-child]:mt-0 [&>ul:first-of-type>li>p:first-child]:mb-1 [&>ul:first-of-type>li>p:first-child]:font-medium [&>ul:first-of-type>li>p:first-child]:text-fg-strong [&>ul:first-of-type>li>p+p]:my-0 [&>ul:first-of-type>li>p+p]:text-[0.9375rem] [&>ul:first-of-type>li>p+p]:leading-[1.7] [&>ul:first-of-type>li>p+p]:text-muted";
 
+const CAREER_TIMELINE_HEADER =
+  "sm:[&>ul:first-of-type>li>p:first-child]:flex sm:[&>ul:first-of-type>li>p:first-child]:items-baseline sm:[&>ul:first-of-type>li>p:first-child]:justify-between sm:[&>ul:first-of-type>li>p:first-child]:gap-4";
+
+const CAREER_TIMELINE_PERIOD =
+  "[&_.career-period]:block [&_.career-period]:whitespace-nowrap [&_.career-period]:text-[0.875rem] [&_.career-period]:font-normal [&_.career-period]:text-muted [&_.career-period]:tabular-nums sm:[&_.career-period]:w-32 sm:[&_.career-period]:flex-none";
+
 const CAREER_TIMELINE_CLASS = [
   CAREER_TIMELINE_LIST,
   CAREER_TIMELINE_ITEM,
   CAREER_TIMELINE_DOT,
   CAREER_TIMELINE_TEXT,
+  CAREER_TIMELINE_HEADER,
+  CAREER_TIMELINE_PERIOD,
 ].join(" ");
 
 export default function AboutPage() {
