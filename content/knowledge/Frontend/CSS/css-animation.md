@@ -96,7 +96,7 @@ sources: ["https://nanati.me/css-animation-library/", "https://developer.mozilla
 
 ## 부드럽게 만드는 원칙
 
-- **`transform`과 `opacity`만 움직인다.** 요소가 별도 컴포지터 레이어에 있으면 합성만 다시 돌기 때문이다([[browser-rendering#변경이 다시 도는 단계|변경이 다시 도는 단계]]). `width`·`top`·`margin`은 매 프레임 레이아웃을 다시 한다. 함수는 [[transform|transform: 이동·회전·확대·기울이기]]에 있다.
+- **`transform`과 `opacity`만 움직인다.** 요소가 별도 컴포지터 레이어에 있으면 합성만으로 처리할 수 있기 때문이다([[browser-rendering#변경이 다시 도는 단계|변경이 다시 도는 단계]]). `width`·`top`·`margin`은 매 프레임 레이아웃을 다시 한다. 함수는 [[transform|transform: 이동·회전·확대·기울이기]]에 있다.
 - `will-change`는 곧 움직일 요소에만 잠깐 쓴다. 아래 「will-change 쓰는 법」을 따른다.
 - 짧게 쓴다. UI 피드백은 100~300ms 안팎이면 충분하다.
 - **움직임 줄이기 설정을 존중한다.** 전정 장애가 있는 사용자는 큰 움직임에 어지러움을 느낀다.
