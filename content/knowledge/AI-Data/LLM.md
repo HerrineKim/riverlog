@@ -17,6 +17,6 @@ LLM 노트는 모델이 다음 토큰을 예측하는 방식에서 시작해, �
 - [시스템 프롬프트 설계 패턴](AI-Data/LLM/system-prompt-patterns.md): 정체성 → 거절 → 출력 형식 → 환경·도구의 골격, 유출된 제품 프롬프트에서 보이는 설계 패턴과 보안 교훈
 - [프롬프트 작성법 치트시트](AI-Data/LLM/prompt-cheat-sheet.md): 목표·맥락·과제·제약·형식·예시 7칸, 이유 붙이기·금지 대신 할 일 같은 원칙, 어조·문체·형식 목록과 제약 템플릿, 제로샷·퓨샷·생각의 사슬·자기 성찰 기법, 결과가 기대에 못 미칠 때 보는 흔한 실수 점검표
 - [LLM 동작은 왜 날마다 다른가](AI-Data/LLM/llm-behavior-variability.md): 가중치 위의 층, MoE·배치 잡음, 2025년 인프라 버그 세 건, seed 없는 결정성, CLI와 SDK의 시스템 프롬프트 차이, 카나리
-- [검색 증강 생성(RAG): 구성, 검색 품질, 답이 틀릴 때 진단](AI-Data/LLM/retrieval-augmented-generation.md): 롱 컨텍스트와 RAG 고르기, 청크·임베딩·벡터 검색, BM25 하이브리드·맥락 붙인 청크·리랭킹, 라우터, 엉뚱한 답의 진단 순서
+- [검색 증강 생성(RAG): 구성, 청킹, GraphRAG, 답이 틀릴 때 진단](AI-Data/LLM/retrieval-augmented-generation.md): 롱 컨텍스트와 RAG 고르기, 청크·임베딩·벡터 검색, 청킹 방법과 작게 찾고 크게 넘기기, BM25 하이브리드·맥락 붙인 청크·리랭킹, 기본·Advanced·Modular RAG와 라우터, GraphRAG, 검색 지표와 일곱 가지 실패 지점으로 보는 진단 순서
 - [로컬 LLM 실행과 선택 기준](AI-Data/LLM/local-llm.md): 로컬 실행의 이유, 양자화·GGUF와 메모리 어림셈, llama.cpp·Ollama·LM Studio·MLX, 로컬과 프런티어 모델의 분업
 - [예측형 AI와 생성형 AI](AI-Data/LLM/predictive-vs-generative-ai.md): 출력 공간과 모델 차이, 이탈 예측·글쓰기 도우미로 본 두 개발 루프, 흔한 함정과 대응
