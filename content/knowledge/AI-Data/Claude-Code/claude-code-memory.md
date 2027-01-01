@@ -4,11 +4,11 @@ concept: "Claude Code Memory"
 summary: "Claude Code가 세션을 넘어 기억하는 네 가지 장치(사람이 쓰는 CLAUDE.md와 .claude/rules, Claude가 쓰는 자동 메모리, 서브에이전트별 에이전트 메모리)를 비교하고, 모노레포에서 CLAUDE.md가 조상은 즉시·하위는 필요할 때·형제는 읽히지 않는 로딩 규칙, paths로 지연 로드하는 rules, 에이전트 메모리의 user·project·local 범위와 MEMORY.md 200줄 규칙, 그리고 CLAUDE.md를 짧고 살아 있게 유지하는 운영법을 정리했다."
 tags: ["ai", "claude-code", "agentic-coding", "context-engineering", "llm"]
 source: other
-date: "2026-11-15"
-sources: ["https://github.com/shanraisshan/claude-code-best-practice/blob/main/best-practice/claude-memory.md", "https://github.com/shanraisshan/claude-code-best-practice/blob/main/reports/claude-agent-memory.md", "https://github.com/shanraisshan/claude-code-best-practice/tree/main/tips", "https://code.claude.com/docs/en/memory", "https://code.claude.com/docs/en/sub-agents"]
+date: "2027-01-01"
+sources: ["https://github.com/shanraisshan/claude-code-best-practice/blob/main/best-practice/claude-memory.md", "https://github.com/shanraisshan/claude-code-best-practice/blob/main/reports/claude-agent-memory.md", "https://github.com/shanraisshan/claude-code-best-practice/tree/main/tips", "https://code.claude.com/docs/en/memory", "https://code.claude.com/docs/en/sub-agents", "https://claude.dev/blog/rethinking-claude-code-best-practices/"]
 ---
 
-> shanraisshan의 「[claude-code-best-practice](https://github.com/shanraisshan/claude-code-best-practice)」(MIT) 중 메모리 문서, 에이전트 메모리 리포트, Boris Cherny·Dex Horthy의 팁 모음을 바탕으로 공식 [Memory](https://code.claude.com/docs/en/memory) 문서와 대조해 재구성한 노트다.
+> shanraisshan의 「[claude-code-best-practice](https://github.com/shanraisshan/claude-code-best-practice)」(MIT) 중 메모리 문서, 에이전트 메모리 리포트, Boris Cherny·Dex Horthy의 팁 모음을 바탕으로 공식 [Memory](https://code.claude.com/docs/en/memory) 문서와 대조해 재구성한 노트다. CLAUDE.md에서 덜어 낼 것(코드 설명, 강조어, 단계별 절차)은 hyunjun의 bookmarks에서 찾은 Lydia Hallie의 「[Rethinking Claude Code best practices](https://claude.dev/blog/rethinking-claude-code-best-practices/)」(2026.12)로 보강했다.
 
 ## 메모리란
 
@@ -70,6 +70,9 @@ sources: ["https://github.com/shanraisshan/claude-code-best-practice/blob/main/b
 | --- | --- |
 | **짧게** | 파일당 200줄 안쪽이 목표다. 60줄로 유지하는 팀도 있다. 길어지면 Claude가 도메인 규칙을 무시하기 시작한다 |
 | **넣을 것만 넣는다** | 이 코드베이스에서 일하려면 알아야 할 것: 설치·빌드·테스트 명령, 아키텍처 결정, 핵심 파일. 누구든 Claude를 켜고 「테스트 돌려」라고 했을 때 첫 시도에 돼야 한다. 안 되면 명령이 빠진 것이다 |
+| **코드를 설명하지 않는다** | 폴더 구조나 기술 스택 설명은 Claude가 코드를 직접 읽으면 알 수 있고 금방 낡는다. 코드에서 보이지 않는 것만 남긴다 |
+| **강조어를 쌓지 않는다** | `IMPORTANT`, `NEVER` 같은 대문자 강조는 최신 모델이 필요 이상으로 넓게 적용한다. 평범한 문장으로 쓰고 이유를 함께 적는다 |
+| **절차 대신 목표** | 단계별 절차는 목표로 바꿔 적고, 릴리스처럼 순서가 정해진 절차는 [[claude-skill-building-guide\|스킬]]로 옮긴다. 「깊이 생각해」 같은 문구 대신 추론 강도(effort)를 정한다 |
 | **틀릴 때마다 고친다** | 교정한 뒤 「다시는 그 실수를 하지 않게 CLAUDE.md를 고쳐」로 마무리한다. Claude는 자기 규칙을 쓰는 데 능하다 |
 | **리뷰에서 바로 새긴다** | 동료 PR에서 막을 수 있던 실수를 보면 PR에 `@claude`를 태그해 「이걸 CLAUDE.md에 추가해」라고 단다(GitHub Action). 린트로 잡을 수 있으면 린트 규칙을 쓰게 한다 |
 | **비대해지면 지우고 다시** | 커졌다는 경고가 뜨면 통째로 지우고, 모델이 엇나갈 때마다 조금씩 다시 넣는다. 모델이 좋아질수록 넣을 것이 줄어든다 |

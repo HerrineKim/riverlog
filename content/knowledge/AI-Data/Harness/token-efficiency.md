@@ -4,11 +4,11 @@ concept: "Token Efficiency"
 summary: "토큰 사용량은 많이 쓸수록 좋은 지표가 아니다(토큰맥싱). 코딩 에이전트의 토큰은 대부분 도구 출력, 통째로 읽은 파일, 매 회차 다시 실리는 맥락에서 샌다. 출력 거르기, 필요한 부분만 읽기, 서브에이전트로 격리, 앞부분을 고정한 캐시, 작업에 맞는 모델 라우팅, 급하지 않은 요청의 배치 처리로 줄이고, 비용은 사용량이 아니라 작업당 비용으로 잰다."
 tags: ["ai", "agent", "agentic-coding", "performance", "productivity", "claude-code"]
 source: other
-date: "2026-11-25"
-sources: ["https://blog.pragmaticengineer.com/the-pulse-tokenmaxxing-as-a-weird-new-trend/", "https://github.com/rtk-ai/rtk", "https://code.claude.com/docs/en/costs", "https://docs.claude.com/en/docs/build-with-claude/batch-processing"]
+date: "2027-01-01"
+sources: ["https://blog.pragmaticengineer.com/the-pulse-tokenmaxxing-as-a-weird-new-trend/", "https://github.com/rtk-ai/rtk", "https://code.claude.com/docs/en/costs", "https://docs.claude.com/en/docs/build-with-claude/batch-processing", "https://a2sys.ai/blog/where-does-an-agents-money-go/", "https://docs.claude.com/en/docs/build-with-claude/prompt-caching"]
 ---
 
-> Gergely Orosz(The Pragmatic Engineer)의 「[The Pulse: 'Tokenmaxxing' as a weird new trend](https://blog.pragmaticengineer.com/the-pulse-tokenmaxxing-as-a-weird-new-trend/)」(2026.04)와 Korean FE Article이 소개한 「5가지 도구, 커스텀 훅, 강제 적용으로 Claude Code 토큰 사용량을 90% 이상 줄인 방법」(2026.05), 전종현의 인사이트 #121(2026.07)의 토큰 효율성 논의를 바탕으로, Claude Code 기능은 [공식 비용 관리 문서](https://code.claude.com/docs/en/costs)로 확인해 재구성한 노트다. 배치 처리는 Anthropic의 「[Batch processing](https://docs.claude.com/en/docs/build-with-claude/batch-processing)」 문서로 확인했다.
+> Gergely Orosz(The Pragmatic Engineer)의 「[The Pulse: 'Tokenmaxxing' as a weird new trend](https://blog.pragmaticengineer.com/the-pulse-tokenmaxxing-as-a-weird-new-trend/)」(2026.04)와 Korean FE Article이 소개한 「5가지 도구, 커스텀 훅, 강제 적용으로 Claude Code 토큰 사용량을 90% 이상 줄인 방법」(2026.05), 전종현의 인사이트 #121(2026.07)의 토큰 효율성 논의를 바탕으로, Claude Code 기능은 [공식 비용 관리 문서](https://code.claude.com/docs/en/costs)로 확인해 재구성한 노트다. 배치 처리는 Anthropic의 「[Batch processing](https://docs.claude.com/en/docs/build-with-claude/batch-processing)」 문서로 확인했다. 턴별 비용 식과 맥락 관리의 비용·통과율 실험은 hyunjun의 bookmarks에서 찾은 a2sys의 「[Where Does an Agent's Money Go?](https://a2sys.ai/blog/where-does-an-agents-money-go/)」(Sunghwan Joo·Gunho Park, 2026.12)에서 가져왔고, 캐시 쓰기와 읽기 단가는 Anthropic의 [프롬프트 캐싱 문서](https://docs.claude.com/en/docs/build-with-claude/prompt-caching)로 확인했다.
 
 ## 토큰 효율이란
 
@@ -42,6 +42,23 @@ sources: ["https://blog.pragmaticengineer.com/the-pulse-tokenmaxxing-as-a-weird-
 | **과한 병렬** | 서브에이전트·병렬 에이전트는 각자 맥락을 새로 채우므로 사용량이 몇 배로 는다 |
 | **캐시 깨짐** | 대화 중간에 도구 목록·모델·설정을 바꿔 앞부분이 달라지면 캐시 할인을 못 받는다 |
 
+### 비용 식: 턴마다 다시 읽는 맥락
+
+에이전트 작업 하나의 비용은 모든 턴의 합이다.
+
+```text
+작업 비용 = Σ(턴마다) 새 입력 토큰 × 입력 단가 + 캐시 쓰기 토큰 × 캐시 쓰기 단가 + 캐시 읽기 토큰 × 캐시 읽기 단가 + 출력 토큰 × 출력 단가
+```
+
+| 토큰 | 무엇인가 | 단가 |
+| --- | --- | --- |
+| 새 입력 | 이번 턴에 처음 들어온 요청과 직전 도구 결과 | 기준 |
+| 캐시 쓰기 | 이번 턴에 캐시에 새로 올리는 맥락. 캐시를 켜면 새로 들어온 부분이 여기에 잡히고, 캐시가 만료되거나 압축으로 앞부분이 바뀌면 맥락 전체를 다시 올린다 | Anthropic API는 기준 입력가의 1.25배(5분 보관)나 2배(1시간 보관)다. 쓰기를 따로 매기지 않는 API에서는 이 항이 없다 |
+| 캐시 읽기 | 앞선 턴에서 이미 처리한 맥락. 서빙 쪽이 KV 캐시를 다시 쓴다 | 가장 싸다. Anthropic API는 기준 입력가의 10%가 표준이고, Opus·Sonnet 5.5와 5.6은 5%, Fable·Mythos 5.1과 5.2는 2.5%다 |
+| 출력 | 추론, 도구 호출, 최종 답. 한 토큰씩 생성한다 | 가장 비싸다 |
+
+캐시 읽기는 단가가 가장 싸지만 **턴마다 쌓인 맥락 전체를 다시 읽으므로 양이 압도적이다.** 터미널 작업 벤치마크(Terminal-Bench, 89개 작업)를 맥락 관리 없이 돌린 실험에서 전체 토큰의 93%, 청구액의 59%가 캐시 읽기였다. 한 턴의 출력도 맥락에 남아 이후 모든 턴에서 캐시로 다시 읽힌다. 긴 프로그램을 한 번에 쓴 턴의 값은 그 턴의 출력 비용으로 끝나지 않는다. 그래서 비용은 **턴 수 × 턴당 읽고 쓰는 토큰 × 단가**로 보고, 하나를 줄이면 다른 것이 늘 수 있다는 점을 함께 본다.
+
 ## 줄이는 방법
 
 **핵심은 더 나은 기본값, 더 나은 라우팅, 더 나은 캐싱이다.** 사용을 막거나 비용 경고를 띄우는 방식으로는 사용량이 늘어나는 흐름을 이기지 못한다.
@@ -73,6 +90,8 @@ sources: ["https://blog.pragmaticengineer.com/the-pulse-tokenmaxxing-as-a-weird-
 | 힌트를 준 압축 | `/compact <남길 것>`으로 필요한 것만 남긴다. 압축도 대화 전체를 읽는 큰 요청이므로, 이어 갈 필요가 없으면 압축보다 `/clear`가 싸다. 압축 전에 진행 상태를 파일로 넘겨 두면 압축 뒤에도 이어 간다 |
 | 서브에이전트로 격리 | 탐색·조사처럼 출력이 큰 일은 서브에이전트에 맡기고 요약만 받는다. 메인 맥락이 깨끗하게 유지된다. 다만 서브에이전트 자체도 토큰을 쓰므로 결과가 다시 필요 없는 큰 탐색에만 쓴다([[claude-code-extensions\|커맨드·스킬·서브에이전트 고르기]]) |
 
+압축은 다시 읽는 양을 줄여 캐시 비용을 깎는다. 캐시 쓰기를 따로 매기는 API에서는 압축한 뒤 바뀐 앞부분을 캐시에 다시 올리는 비용이 붙는다. 위 실험에서 맥락이 한도의 75%에 닿을 때마다 대화를 요약하고 새 대화로 이어 가게 하자, 턴은 조금 늘었지만 한 작업의 비용이 약 60% 줄었다. 대신 한도를 32K로 좁히면 통과율이 약 5%p 떨어졌다. 모델이 스스로 맥락을 지우게만 하고 하네스가 한도 경고나 되돌리기를 주지 않는 구성은 가장 쌌지만 통과율도 가장 낮았다. **맥락 관리는 비용과 성공률을 함께 재서 정한다.**
+
 ### 4. 캐시를 살린다
 
 프롬프트 캐시는 앞부분이 정확히 같을 때만 맞고, 캐시된 입력은 일반 입력보다 훨씬 싸다. 세션 중간에 모델·도구 목록·시스템 지시를 바꾸지 않는다. 바뀌는 내용은 프롬프트 뒤쪽에 둔다. 원리는 [[harness-engineering|프롬프트에서 하네스로]]의 KV 캐시 절에 있다.
@@ -82,6 +101,7 @@ sources: ["https://blog.pragmaticengineer.com/the-pulse-tokenmaxxing-as-a-weird-
 - **평소에는 가격 대비 성능이 좋은 모델, 필요할 때만 상위 모델.** 기획·설계·어려운 디버깅은 상위 모델, 계획대로 구현하거나 반복 작업은 저렴한 모델에 맡긴다.
 - 추론 강도(effort)도 같다. 간단한 작업에 높은 추론을 쓰지 않는다.
 - 모델 선택은 토큰 **단가**만이 아니라 **작업을 끝내기까지의 총 토큰**으로 본다. 단가가 싸도 단계가 많이 필요하면 비싸다. 같은 작업을 더 적은 단계로 끝내는 모델이 실제로는 쌀 수 있다.
+- 양자화나 전문가 가지치기(expert pruning)로 압축한 모델도 같다. 출력 단가는 내려가지만 도구 호출 형식을 틀려 재시도하면 턴이 는다. MoE 모델의 전문가 75%를 쳐낸 실험에서는 턴 수가 1.41배로 늘어 기대만큼 싸지지 않았다.
 
 ### 6. 출력을 짧게 한다
 
